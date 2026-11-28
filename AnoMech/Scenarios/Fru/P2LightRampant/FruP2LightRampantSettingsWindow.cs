@@ -1,3 +1,4 @@
+using System.Linq;
 using AnoMech.Core.Game.Party;
 using Dalamud.Bindings.ImGui;
 
@@ -19,10 +20,12 @@ public sealed class FruP2LightRampantSettingsWindow
         if (SettingsGrid.Begin("##frup2lightrampant"))
         {
             if (solo) DrawDuty();
+            DrawHammerBaits();
             DrawOrbs();
             DrawBanish();
             SettingsGrid.End();
         }
+        if (solo) SettingsGrid.ConflictRows(Overrides.Validate());
     }
 
     public void DrawPerPlayer()
@@ -43,6 +46,7 @@ public sealed class FruP2LightRampantSettingsWindow
     {
         Overrides.NorthOrbsFirst = null;
         Overrides.Pairs = null;
+        Overrides.HammerBaits = null;
         Overrides.Duty.Mine = null;
     }
 
@@ -55,6 +59,29 @@ public sealed class FruP2LightRampantSettingsWindow
         if (ImGui.RadioButton("Tether##lrduty", v == LightRampantDuty.Tether)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Tether);
         ImGui.SameLine();
         if (ImGui.RadioButton("Bait##lrduty", v == LightRampantDuty.Bait)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Bait);
+    }
+
+    private void DrawHammerBaits()
+    {
+        var picked = Overrides.HammerBaits ?? [];
+        SettingsGrid.Row("Hammer baits:");
+        foreach (var role in PerRole.All)
+        {
+            var on = picked.Contains(role);
+            if (role != PerRole.All[0]) ImGui.SameLine();
+            ImGui.BeginDisabled(!on && picked.Length >= 2);
+            if (ImGui.Checkbox($"{SettingsGrid.RoleLabel(role)}##lrbait", ref on))
+                Overrides.HammerBaits = Toggled(picked, role, on);
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                ImGui.SetTooltip("Up to two seats who get the Luminous Hammer baits; open picks are rolled.");
+            ImGui.EndDisabled();
+        }
+    }
+
+    private static PartyRole[]? Toggled(PartyRole[] picked, PartyRole role, bool on)
+    {
+        var next = (on ? picked.Append(role) : picked.Where(r => r != role)).OrderBy(r => (int)r).ToArray();
+        return next.Length > 0 ? next : null;
     }
 
     private void DrawOrbs()

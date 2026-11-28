@@ -24,6 +24,7 @@ internal static class GameNatives
         Natives.PlayerConditions = new PlayerConditions();
         Natives.LimitBreak = new LimitBreakController();
         Natives.Waymarks = new Waymarks();
+        Natives.HeadMarkers = new HeadMarkers();
         Natives.Bgm = new Bgm();
     }
 }

@@ -11,7 +11,7 @@ namespace AnoMech.Scenarios.Fru.P4DarklitDragonsong;
 
 public sealed class FruP4DarklitDragonsongJpAi : IScenarioAi<FruP4DarklitDragonsongState>
 {
-    public string Name => "JP · Mana";
+    public string Name => "Nukemaru";
     public string Group => "JP";
 
     private const float S = 1f / 2.358f;

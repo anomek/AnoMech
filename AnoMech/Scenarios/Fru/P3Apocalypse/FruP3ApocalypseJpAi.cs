@@ -11,7 +11,7 @@ namespace AnoMech.Scenarios.Fru.P3Apocalypse;
 
 public sealed class FruP3ApocalypseJpAi : IScenarioAi<FruP3ApocalypseState>
 {
-    public string Name => "JP · Mana";
+    public string Name => "Lily Doll";
     public string Group => "JP";
 
     private static readonly PartyRole[] ZOrder =

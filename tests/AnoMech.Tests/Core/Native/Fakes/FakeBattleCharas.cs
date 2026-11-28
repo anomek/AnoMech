@@ -39,6 +39,8 @@ internal sealed class FakeBattleCharas : IBattleCharas
 
     public IBattleCharaProxy LocalPlayer { get; }
 
+    public FakeHeadMarkers HeadMarkers { get; } = new();
+
     public SimTimeline Timeline { get; }
 
     public FakeBattleCharas(SimTimeline? timeline = null)

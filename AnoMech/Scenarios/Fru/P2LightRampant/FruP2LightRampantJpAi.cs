@@ -12,7 +12,7 @@ namespace AnoMech.Scenarios.Fru.P2LightRampant;
 
 public sealed class FruP2LightRampantJpAi : IScenarioAi<FruP2LightRampantState>, IFruP2LightRampantChainRing
 {
-    public string Name => "JP · Mana";
+    public string Name => "Lily Doll";
     public string Group => "JP";
 
     public IReadOnlyList<PartyRole> ClockwiseRing { get; } =
@@ -40,8 +40,8 @@ public sealed class FruP2LightRampantJpAi : IScenarioAi<FruP2LightRampantState>,
         state = stateParam;
         world = worldParam;
         var ai = new AiManager(world);
-        ai.Move(3f, () => ByRole(RingAroundTheBoss), arrivalTime: 8.75f);
-        ai.Move(9.75f, () => ByRole(role => state.BaitsHammer(role) ? PuddleDrop(role, 0) : null), arrivalTime: HammerSnapshotAt(0));
+        ai.Move(3f, () => ByRole(RingAroundTheBoss), arrivalTime: 6.5f);
+        ai.Move(9.75f, () => ByRole(role => state.BaitsHammer(role) ? PuddleDrop(role, 0) : null), arrivalTime: 13f);
         ai.Move(10.75f, () => ByRole(role => state.BaitsHammer(role) ? null : TowerAtTheArenaEdge(role)), jitter: 0f);
         for (var wave = 0; wave < HammerWaves - 1; wave++)
         {
@@ -49,11 +49,10 @@ public sealed class FruP2LightRampantJpAi : IScenarioAi<FruP2LightRampantState>,
             ai.Move(HammerSnapshotAt(wave) + 0.05f, () => ByRole(role => state.BaitsHammer(role) ? PuddleDrop(role, next) : null), jitter: 0f,
                 arrivalTime: HammerSnapshotAt(next));
         }
-        ai.Move(HammerSnapshotAt(HammerWaves - 1) + 0.05f, () => ByRole(role => state.BaitsHammer(role) ? NorthNortheastOrSouthSouthwest(role) : null),
-            arrivalTime: PowerfulLightAt);
-        ai.Move(19.1f, () => ByRole(role => state.BaitsHammer(role) ? null : NorthNortheastOrSouthSouthwest(role)), arrivalTime: PowerfulLightAt);
-        ai.Move(PowerfulLightAt + 0.05f, () => ByRole(role => OrbSafeSpot(role, first: true)), jitter: 0f, arrivalTime: 27.1f);
-        ai.Move(27.2f, () => ByRole(role => OrbSafeSpot(role, first: false)), jitter: 0f, arrivalTime: 30.1f);
+        ai.Move(HammerSnapshotAt(HammerWaves - 1) + 0.05f, () => ByRole(role => state.BaitsHammer(role) ? NorthNortheastOrSouthSouthwest(role) : null));
+        ai.Move(19.1f, () => ByRole(role => state.BaitsHammer(role) ? null : NorthNortheastOrSouthSouthwest(role)));
+        ai.Move(PowerfulLightAt + 0.05f, () => ByRole(role => OrbSafeSpot(role, first: true)), jitter: 0f);
+        ai.Move(27.2f, () => ByRole(role => OrbSafeSpot(role, first: false)), jitter: 0f);
         ai.Move(30.15f, () => ByRole(role => Stacks(role) == 2 ? Vector3.Zero : null), arrivalTime: 33.8f);
         ai.Move(LastPuddleFadedAt, () => ByRole(role => Stacks(role) == 2 ? null : BanishSpot(role)), arrivalTime: 37.1f);
         ai.Move(33.85f, () => ByRole(BanishSpot), arrivalTime: 37.1f);

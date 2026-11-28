@@ -12,7 +12,7 @@ namespace AnoMech.Scenarios.Fru.P3UltimateRelativity;
 
 public sealed class FruP3UltimateRelativityJpAi : IScenarioAi<FruP3UltimateRelativityState>
 {
-    public string Name => "JP · Mana";
+    public string Name => "Lily Doll";
     public string Group => "JP";
 
     private const float S = 1f / 2.358f;
@@ -22,11 +22,12 @@ public sealed class FruP3UltimateRelativityJpAi : IScenarioAi<FruP3UltimateRelat
     private const float GapBetweenPressesLongest = 1f;
 
     private FruP3UltimateRelativityState state = null!;
-    private readonly Dictionary<PartyRole, Sign> selfMarks = new();
+    private SimWorld world = null!;
 
-    public void Run(FruP3UltimateRelativityState stateParam, SimWorld world)
+    public void Run(FruP3UltimateRelativityState stateParam, SimWorld worldParam)
     {
         state = stateParam;
+        world = worldParam;
         SelfMarkInTheOrderEveryonePressesTheirMacro(world);
         var ai = new AiManager(world);
         ai.Move(1f, () => ByRole(CenterSpot));
@@ -45,17 +46,14 @@ public sealed class FruP3UltimateRelativityJpAi : IScenarioAi<FruP3UltimateRelat
 
     private void SelfMarkInTheOrderEveryonePressesTheirMacro(SimWorld world)
     {
-        selfMarks.Clear();
         var reactions = world.Stream("relativity-self-marks");
         var pressedAfter = Between(reactions, FirstPressEarliest, FirstPressLatest);
         foreach (var role in reactions.Shuffle(Enum.GetValues<PartyRole>()))
         {
-            var sign = MacroMark(role);
-            selfMarks[role] = sign;
             world.Events.Add(AssignAt + pressedAfter, () =>
             {
                 if (world.Party.Get(role) is { } member && member.IsAlive() && world.Party.IsBotDriven(member))
-                    world.Party.Mark(sign, member);
+                    world.Party.Mark(MacroMark(role), member);
             });
             pressedAfter += Between(reactions, GapBetweenPressesShortest, GapBetweenPressesLongest);
         }
@@ -65,15 +63,25 @@ public sealed class FruP3UltimateRelativityJpAi : IScenarioAi<FruP3UltimateRelat
 
     private Sign MacroMark(PartyRole role) => state.Debuff(role) switch
     {
-        RelativityDebuff.ShortDps => NextFree(Sign.Attack1, Sign.Attack2),
+        RelativityDebuff.ShortDps => LowestFree(Sign.Attack1, Sign.Attack2),
         RelativityDebuff.ShortSupport => Sign.Attack3,
         RelativityDebuff.MediumSupport => Sign.Ignore1,
         RelativityDebuff.MediumDps => Sign.Ignore2,
-        RelativityDebuff.LongSupport => NextFree(Sign.Bind1, Sign.Bind2),
+        RelativityDebuff.LongSupport => LowestFree(Sign.Bind1, Sign.Bind2),
         _ => Sign.Bind3,
     };
 
-    private Sign NextFree(params Sign[] numbered) => numbered.First(sign => !selfMarks.ContainsValue(sign));
+    private Sign LowestFree(Sign first, Sign second) => world.Party.IsMarked(first) ? second : first;
+
+    private Sign? MarkOf(PartyRole role) => world.Party.Get(role) is { } member ? world.Party.MarkOf(member) : null;
+
+    private bool HoldsFirstNumber(PartyRole role, Sign first, Sign second)
+    {
+        var partner = Enum.GetValues<PartyRole>().First(other => other != role && state.Debuff(other) == state.Debuff(role));
+        if (MarkOf(role) == first || MarkOf(partner) == second) return true;
+        if (MarkOf(role) == second || MarkOf(partner) == first) return false;
+        return role < partner;
+    }
 
     private void LeaveLaserNowOthersArriveBy(AiManager ai, float time, int laserWave, Func<PartyRole, Vector3?> at, float arrivalTime)
     {
@@ -98,9 +106,9 @@ public sealed class FruP3UltimateRelativityJpAi : IScenarioAi<FruP3UltimateRelat
     private int HourglassClock(PartyRole role) => HourglassClockFromSingleYellowTetherNorth(state.Debuff(role) switch
     {
         RelativityDebuff.LongDps => 0,
-        RelativityDebuff.ShortDps => selfMarks[role] == Sign.Attack1 ? 7 : 1,
+        RelativityDebuff.ShortDps => HoldsFirstNumber(role, Sign.Attack1, Sign.Attack2) ? 7 : 1,
         RelativityDebuff.MediumDps => 2,
-        RelativityDebuff.LongSupport => selfMarks[role] == Sign.Bind1 ? 5 : 3,
+        RelativityDebuff.LongSupport => HoldsFirstNumber(role, Sign.Bind1, Sign.Bind2) ? 5 : 3,
         RelativityDebuff.ShortSupport => 4,
         _ => 6,
     });
