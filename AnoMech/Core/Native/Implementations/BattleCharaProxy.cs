@@ -237,6 +237,7 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
             PositionZ = MathUtil.QuantizePosition(cast.Position.Z),
         };
         PacketDispatcherPointers.HandleActorCastPacket(obj->GetGameObjectId().ObjectId, &packet);
+        ActLogBridge.Cast(obj->EntityId, cast);
     }
 
     // ActionEffect32 is the largest the server sends.
@@ -288,6 +289,7 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         }
         var position = effect.Position;
         ActionEffectHandler.Receive(obj->GetGameObjectId().ObjectId, (Character*)obj, &position, &header, targetEffects, targetIds);
+        ActLogBridge.Effect(obj->EntityId, effect, sequence);
         return sequence;
     }
 
@@ -312,6 +314,7 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         var obj = Ptr;
         if (obj == null) return;
         PacketDispatcher.HandleActorControlPacket(obj->EntityId, category, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, NoTarget, false);
+        ActLogBridge.ActorControl(obj->EntityId, category, arg1, arg2, arg3);
     }
 
     public void ActorControlTarget(uint category, GameObjectId target, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0)
@@ -414,6 +417,7 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
             entry->SourceEntityId = statuses[i].SourceEntityId;
         }
         PacketDispatcherPointers.HandleStatusEffectListDoublePacket(((GameObject*)obj)->EntityId, &packet, 0);
+        ActLogBridge.StatusList(((GameObject*)obj)->EntityId, statuses);
     }
 
     // ── Effects ──────────────────────────────────────────────────────────────
