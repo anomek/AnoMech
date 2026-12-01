@@ -1,5 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 using static AnoMech.Core.EnemyActions.Severity;
@@ -119,6 +124,130 @@ public static class DsrActions
         Effects = [Damage(Lethal)],
         Timing = new() { DamageDelay = 0.52f },
         DeathExplanation = "in front of Nidhogg for Drachenlance",
+    };
+
+    // Only the doomed take it; the server picks them.
+    public static EnemyAction Deathstorm(IReadOnlySet<PartyRole> doomed) => new(ActionId.Deathstorm)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new()
+        {
+            CastTypeOverride = CastType.Circle,
+            AdjustTargets = (_, hits) => hits.Where(h => h is ISimPartyMember m && doomed.Contains(m.Role)).ToList(),
+        },
+        Effects = [ApplyStatus(StatusId.Doom, 25.9f, delayToEffectResult: true)],
+        Timing = new() { DamageDelay = 0.75f },
+    };
+
+    // A ring hit is Damage Down and a stun. UNVERIFIED: the first circle's delay; only a later ring
+    // was ever seen to hit.
+    public static readonly EnemyAction HeavyImpactHit = new(ActionId.HeavyImpactHit)
+    {
+        Cast = new() { AnimationLock = 1.9f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 0.7f },
+        DeathExplanation = "caught by a Heavy Impact ring; follow behind the wave",
+    };
+
+    public static readonly EnemyAction[] HeavyImpactRings =
+    [
+        .. ActionId.HeavyImpactRings.Select((id, i) => new EnemyAction(id)
+        {
+            Cast = new() { AnimationLock = 1.9f },
+            Area = new() { Size = 6f * (i + 1) },
+            Effects = [Damage(Lethal)],
+            Timing = new() { DamageDelay = 0.4f },
+            DeathExplanation = "caught by a Heavy Impact ring; follow behind the wave",
+        }),
+    ];
+
+    public static readonly EnemyAction SpearOfTheFury = new(ActionId.SpearOfTheFury)
+    {
+        Cast = new() { AnimationLock = 4.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 1.1f },
+        DeathExplanation = "in Ser Zephirin's Spear of the Fury line",
+    };
+
+    public static readonly EnemyAction TwistingDive = new(ActionId.TwistingDive)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 0.97f },
+        DeathExplanation = "in Vedrfolnir's Twisting Dive line",
+    };
+
+    public static readonly EnemyAction Cauterize = new(ActionId.Cauterize)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 1.1f },
+        DeathExplanation = "in Darkscale's Cauterize line",
+    };
+
+    public static readonly EnemyAction LightningStormHit = new(ActionId.LightningStormHit)
+    {
+        Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
+        Effects =
+        [
+            Damage(VulnerableTo(StatusId.LightningResistanceDownII)),
+            ApplyStatus(StatusId.LightningResistanceDownII, 3f),
+        ],
+        Timing = new() { DamageDelay = 0.21f },
+        DeathExplanation = "Lightning Storm spreads overlapped",
+    };
+
+    // Resolves so the puddle can follow. UNVERIFIED: what the drop does to anyone under it; no pull
+    // shows it hitting.
+    public static readonly EnemyAction WingsOfSalvationHit = new(ActionId.WingsOfSalvationHit)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(NoHit)],
+    };
+
+    // Looking at either is Damage Down.
+    private static EnemyAction DragonsGaze(uint actionId, float damageDelay) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Gaze(lookAway: true)],
+        Timing = new() { DamageDelay = damageDelay },
+    };
+
+    public static readonly EnemyAction DragonsGazeHit = DragonsGaze(ActionId.DragonsGazeHit, 0.45f);
+    public static readonly EnemyAction DragonsGlory = DragonsGaze(ActionId.DragonsGlory, 1.29f);
+
+    public static readonly EnemyAction FaithUnmoving = new(ActionId.FaithUnmoving)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(), Knockback(KnockbackId.FaithUnmoving, knockbackDelay: 0.54f)],
+        Timing = new() { DamageDelay = 0.92f },
+    };
+
+    public static readonly EnemyAction HeavensflameHit = new(ActionId.HeavensflameHit)
+    {
+        Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
+        Effects =
+        [
+            Damage(VulnerableTo(StatusId.FireResistanceDownII)),
+            ApplyStatus(StatusId.FireResistanceDownII, 3f),
+        ],
+        Timing = new() { DamageDelay = 0.66f },
+        DeathExplanation = "Heavensflame spreads overlapped",
+    };
+
+    // One raidwide on whoever still holds Burning Chains about three seconds after they went out:
+    // Damage Down.
+    public static readonly EnemyAction HolyChain = new(ActionId.HolyChain)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new()
+        {
+            CastTypeOverride = CastType.Circle,
+            AdjustTargets = (_, hits) => hits.Where(h => h.HasStatus(StatusId.BurningChains)).ToList(),
+        },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 0.8f },
+        DeathExplanation = "Burning Chains held; the knockback has to carry you 36y from your partner",
     };
 
     // Both go off together: one tank holding both tethers takes the second on the first's vuln.

@@ -99,6 +99,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
                 ["knockback"] = string.Join("/", Entries(effect, KnockbackEffectType).Select(e => e.Value.ToString()).Distinct()),
                 // Not a replay column: the hits by entity id, for comparing two clients' rows.
                 ["targets"] = string.Join(" ", (effect.Targets ?? []).Select(t => Id(t.Id).ToString("X8"))),
+                ["effects"] = EffectSignatures(effect),
             });
         owner.RecordEffect(sequence, EntityId, effect.ActionId);
         if (Actor is { } caster)
@@ -114,6 +115,16 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
 
     private static IEnumerable<ActionEffectEntry> Entries(ActionEffectData effect, params byte[] types)
         => (effect.Targets ?? []).SelectMany(t => t.Effects ?? []).Where(e => types.Contains(e.Type));
+
+    // As the replay's `effects` column: each target's class and entry types, in packet order.
+    private string EffectSignatures(ActionEffectData effect)
+        => string.Join(" ", (effect.Targets ?? []).Select(t =>
+        {
+            var id = Id(t.Id);
+            var cls = id == EntityId ? "self" : id >> 28 == 1 ? "party" : "enemy";
+            var types = (t.Effects ?? []).Select(e => e.Type).Where(type => type != 0).Distinct().Order().Select(type => type.ToString("X2"));
+            return $"{cls}:" + (string.Join("/", types) is { Length: > 0 } joined ? joined : "-");
+        }));
 
     // Directions 1 (sheet angle) and 2 (random) aren't faked; 6 comes as the push packet.
     private static (float Heading, KnockbackRow Row)? KnockbackHeading(uint knockbackId, FakeCharacter source, FakeCharacter pushed)
