@@ -302,7 +302,7 @@ internal sealed class PeerProxy(IBattleCharaProxy inner, PeerSeat seat, Action<P
 
     public uint ReceiveActionEffect(ActionEffectData effect) => 0;
 
-    public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health) { }
+    public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health, IReadOnlyList<EffectResultStatus>? statuses = null) { }
 
     public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0)
     {

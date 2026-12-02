@@ -22,24 +22,24 @@ public sealed record KefkaCast(EnemyAction Damage, uint OmenAction, uint Lockon)
 
 public sealed record MysteryCast(KefkaCast Blizzard, KefkaCast Lightning, int BlizzardOffset, int LightningOffset, float LightningOrientation);
 
-public sealed record ChaosCast(uint Action, EnemyAction Raidwide, ushort Status, float DurationFirst, float DurationSecond, EnemyAction TrueSolution, EnemyAction FakeSolution)
+public sealed record ChaosCast(EnemyAction Action, EnemyAction Raidwide, ushort Status, float DurationFirst, float DurationSecond, EnemyAction TrueSolution, EnemyAction FakeSolution)
 {
-    public static ChaosCast Inferno = new(ActionId.Inferno, UmadActions.InfernoRaidwide, StatusId.Entropy, 60, 45, UmadActions.StrayFlamesChariot, UmadActions.StrayFlamesDonut);
-    public static ChaosCast Tsunami = new(ActionId.Tsunami, UmadActions.TsunamiRaidwide, StatusId.DynamicFluid, 84, 69, UmadActions.StraySprayDonut, UmadActions.StraySprayChariot);
+    public static ChaosCast Inferno = new(UmadActions.Inferno, UmadActions.InfernoRaidwide, StatusId.Entropy, 60, 45, UmadActions.StrayFlamesChariot, UmadActions.StrayFlamesDonut);
+    public static ChaosCast Tsunami = new(UmadActions.Tsunami, UmadActions.TsunamiRaidwide, StatusId.DynamicFluid, 84, 69, UmadActions.StraySprayDonut, UmadActions.StraySprayChariot);
 }
 
 
-public sealed record Antilight(EnemyAction DebuffsTrue, EnemyAction DebuffsLie, uint FloodReal, uint FloodFake)
+public sealed record Antilight(EnemyAction DebuffsTrue, EnemyAction DebuffsLie, EnemyAction FloodReal, EnemyAction FloodFake)
 {
-   public static Antilight White = new(UmadActions.WhiteAntilight, UmadActions.WhiteAntilightLie, ActionId.FloodOfNaught_WhiteTrue, ActionId.FloodOfNaught_BlackFake);
-   public static Antilight Black = new(UmadActions.BlackAntilight, UmadActions.BlackAntilightLie, ActionId.FloodOfNaught_BlackTrue, ActionId.FloodOfNaught_WhiteFake);
+   public static Antilight White = new(UmadActions.WhiteAntilight, UmadActions.WhiteAntilightLie, UmadActions.FloodOfNaughtWhiteTrue, UmadActions.FloodOfNaughtBlackFake);
+   public static Antilight Black = new(UmadActions.BlackAntilight, UmadActions.BlackAntilightLie, UmadActions.FloodOfNaughtBlackTrue, UmadActions.FloodOfNaughtWhiteFake);
 }
 
 public sealed record MysteryAntilight(Antilight Antilight, bool DebuffTrue, bool CastTrue)
 {
     public EnemyAction Action => DebuffTrue ? Antilight.DebuffsTrue : Antilight.DebuffsLie;
 
-    public uint ResolveFloodAction => CastTrue ? Antilight.FloodReal : Antilight.FloodFake;
+    public EnemyAction ResolveFloodAction => CastTrue ? Antilight.FloodReal : Antilight.FloodFake;
 }
 
 public sealed record ChaosMystery(ChaosCast Cast, bool IsTrue)

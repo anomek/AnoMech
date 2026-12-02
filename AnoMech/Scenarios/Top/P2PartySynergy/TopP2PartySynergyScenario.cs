@@ -113,18 +113,10 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
         world.Events.Add(8.02f, () => omegaM?.PlayActionTimeline(ActionTimelineId.WarpStart));
         world.Events.Add(10.07f, () => omegaM?.SetPosition(new Placement(new Vector3(0.000f, 0.000f, 0.000f), -0.000f)));
         world.Events.Add(10.16f, () => omegaM?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(14.48f, () => omegaM?.Cast(ActionId.SubjectSimulationF, animationLock: 2.1f));
-        world.Events.Add(15.54f, () => omegaM?.SetModelState((byte)0x06));
-        world.Events.Add(15.54f, () => omegaM?.RemoveStatus(StatusId.OmegaM_D7E));
-        world.Events.Add(15.54f, () => omegaM?.AddStatus(StatusId.Superfluid, stacks: (ushort)493, overrideStacks: true));
-        world.Events.Add(16.61f, () => omegaM?.Cast(ActionId.SubjectSimulationFWarpDown, animationLock: 4.1f));
-        world.Events.Add(17.15f, () => omegaM?.SetModelState((byte)0x0B));
-        world.Events.Add(20.72f, () => omegaM?.Cast(ActionId.SubjectSimulationFWarpUp, animationLock: 4.1f));
-        world.Events.Add(24.41f, () => omegaM?.SetModelState((byte)0x05));
-        world.Events.Add(24.41f, () => omegaM?.RemoveStatus(StatusId.Superfluid));
-        world.Events.Add(24.41f, () => omegaM?.AddStatus(StatusId.OmegaF, stacks: (ushort)491, overrideStacks: true));
-        world.Events.Add(24.82f, () => omegaM?.Cast(ActionId.Unknown7b20, animationLock: 2.1f));
-        world.Events.Add(25.44f, () => omegaM?.SetModelState((byte)0x0B));
+        world.Events.Add(14.48f, () => omegaM?.Cast(Actions.SubjectSimulationF));
+        world.Events.Add(16.61f, () => omegaM?.Cast(Actions.SubjectSimulationFWarpDown));
+        world.Events.Add(20.72f, () => omegaM?.Cast(Actions.SubjectSimulationFWarpUp));
+        world.Events.Add(24.82f, () => omegaM?.Cast(Actions.Unknown7b20));
         world.Events.Add(28.93f, () => omegaM?.Cast(Actions.Discharger));
         world.Events.Add(36.50f, () => omegaM?.SetTargetable(true));
     }
@@ -139,18 +131,10 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
         world.Events.Add(8.02f, () => omegaF?.PlayActionTimeline(ActionTimelineId.WarpStart));
         world.Events.Add(10.07f, () => omegaF?.SetPosition(state.NewNorthB.Apply(new Placement(new Vector3(0f, -0.000f, -13.000f), 0f))));
         world.Events.Add(10.16f, () => omegaF?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(14.48f, () => omegaF?.Cast(ActionId.SubjectSimulationM, animationLock: 2.1f));
-        world.Events.Add(16.12f, () => omegaF?.SetModelState((byte)0x05));
-        world.Events.Add(16.12f, () => omegaF?.RemoveStatus(StatusId.OmegaF));
-        world.Events.Add(16.12f, () => omegaF?.AddStatus(StatusId.Superfluid, stacks: (ushort)493, overrideStacks: true));
-        world.Events.Add(16.61f, () => omegaF?.Cast(ActionId.Unknown7b17, animationLock: 4.1f));
-        world.Events.Add(17.24f, () => omegaF?.SetModelState((byte)0x0B));
-        world.Events.Add(20.72f, () => omegaF?.Cast(ActionId.Unknown7b1d, animationLock: 4.1f));
-        world.Events.Add(24.01f, () => omegaF?.SetModelState((byte)0x06));
-        world.Events.Add(24.01f, () => omegaF?.RemoveStatus(StatusId.Superfluid));
-        world.Events.Add(24.01f, () => omegaF?.AddStatus(StatusId.OmegaM_D7E, stacks: (ushort)490, overrideStacks: true));
-        world.Events.Add(24.82f, () => omegaF?.Cast(ActionId.Unknown7b1f, animationLock: 2.1f));
-        world.Events.Add(25.62f, () => omegaF?.SetModelState((byte)0x0B));
+        world.Events.Add(14.48f, () => omegaF?.Cast(Actions.SubjectSimulationM));
+        world.Events.Add(16.61f, () => omegaF?.Cast(Actions.Unknown7b17));
+        world.Events.Add(20.72f, () => omegaF?.Cast(Actions.Unknown7b1d));
+        world.Events.Add(24.82f, () => omegaF?.Cast(Actions.Unknown7b1f));
         world.Events.Add(31.82f, () => omegaF?.Cast(Actions.EfficientBladework));
         world.Events.Add(36.50f, () => omegaF?.SetTargetable(true));
     }

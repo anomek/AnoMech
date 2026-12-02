@@ -32,6 +32,7 @@ internal sealed class PacketReplay(PeerNatives natives, SimWorld world, PartyRol
     private const int SignCount = 17;
     private const int MaxEffectTargets = 64;
     private const int MaxEntriesPerTarget = 8;
+    private const int EffectResultMaxStatuses = 4;
     private const int MaxDirectorDataBytes = 256;
     private const int MaxHaters = 32;
     // An actor that hasn't arrived by then never will; MapController gives the zone as long.
@@ -415,7 +416,12 @@ internal sealed class PacketReplay(PeerNatives natives, SimWorld world, PartyRol
     private void EffectResult(EffectResultPacket p)
     {
         if (!effectSequences.TryGetValue(p.Sequence, out var sequence) || Character(p.Actor) is not { } target) return;
-        target.ReceiveEffectResult(sequence, p.TargetIndex, Scale(p.Health, p.MaxHealth, target.MaxHealth));
+        var statuses = p.Statuses is null ? null : NetGuard.Cap(p.Statuses, EffectResultMaxStatuses)
+            .Where(s => s.Slot < StatusSlots)
+            .Select(s => new EffectResultStatus(s.Slot, new StatusSlot(s.StatusId, s.Param, NetGuard.Clamp(s.RemainingTime, 0f, 86_400f),
+                StatusSource(p.Actor, s.StatusId, s.Source))))
+            .ToList();
+        target.ReceiveEffectResult(sequence, p.TargetIndex, Scale(p.Health, p.MaxHealth, target.MaxHealth), statuses);
     }
 
     private void Control(ControlPacket p)

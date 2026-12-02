@@ -283,20 +283,17 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
         // [19.41s] Tethers land, one role category to each statue.
         world.Events.Add(19.41f, TetherStatues);
 
-        // [20.80s] Unnamed 2.7s cast: 0.8s after it resolves, Kefka's model state goes to 4 until
-        // Unk2BossP1 resolves.
+        // [20.80s] Kefka rests until Unk2BossP1 resolves.
         world.Events.Add(20.80f, () =>
         {
             kefka?.KeepFacing(null);
-            kefka?.Cast(Constants.ActionId.KefkaRest, animationLock: 2.1f);
+            kefka?.Cast(UmadActions.KefkaRest);
         });
 
         // [22.78s] Confetti-3's stack hit, the one beat that drifts pull to pull (timed off the
         // earlier Double-trouble Trap cast). Pushes the ~3 players within 6y of each holder 14y
         // at 20y/s; the Ai holds its next move until the slide ends.
         world.Events.Add(22.78f, ResolveConfettiKnockback);
-
-        world.Events.Add(24.56f, () => kefka?.SetModelState(4));
 
         // [28.40s] Tethers drop and the props play tether-fire; [28.46s] the Wills land;
         // [29.09s] the Confused/Sleep statuses (the EffectResult trails the hit by 0.63s), 6.00s
@@ -308,10 +305,9 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
         // Release the forced chase when Confused's 6.00s runs out (see ReleaseConfusedControl).
         world.Events.Add(ConfusedChaseEnd, ReleaseConfusedControl);
 
-        // [32.78s] Unnamed instant; Kefka's model state goes back to 0 0.8s after it. [34.87s]
-        // Kefka's teleport action; he stays at centre, only the animation plays.
-        world.Events.Add(32.78f, () => kefka?.Cast(Constants.ActionId.KefkaUnrest, animationLock: 2.1f));
-        world.Events.Add(33.56f, () => kefka?.SetModelState(0));
+        // [32.78s] Kefka gets up. [34.87s] Kefka's teleport action; he stays at centre, only the
+        // animation plays.
+        world.Events.Add(32.78f, () => kefka?.Cast(UmadActions.KefkaUnrest));
         world.Events.Add(34.87f, () => kefka?.Cast(Constants.ActionId.KefkaPoof, animationLock: 1.1f));
 
         // Every arrow is a steer-around obstacle from its spawn (SpawnArrowObjects) so the Ai's

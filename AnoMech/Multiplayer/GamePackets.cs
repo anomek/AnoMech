@@ -93,7 +93,8 @@ public sealed record EffectPacket(
 public sealed record EffectTargetPacket(uint Target, List<ActionEffectEntry>? Effects);
 
 // Health is on the host's scale, MaxHealth that actor's maximum on the host.
-public sealed record EffectResultPacket(uint Actor, uint Sequence, byte TargetIndex, uint Health, uint MaxHealth) : GamePacket;
+// Statuses: the slots a full EffectResult sets; null for an EffectResultBasic.
+public sealed record EffectResultPacket(uint Actor, uint Sequence, byte TargetIndex, uint Health, uint MaxHealth, List<StatusSlotPacket>? Statuses = null) : GamePacket;
 
 // An argument that names an actor goes as ArgActor, at Args[ArgIndex]. OwnerOnly: an ActorControlSelf
 // only the seat's own client acts on.

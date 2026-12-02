@@ -311,6 +311,15 @@ public static class TopConstants
         public const ushort BrilliantDynamis = 3446;
     }
 
+    // Transformation rows Omega's form statuses carry as their param.
+    public static class Transformation
+    {
+        public const ushort OmegaM = 490;
+        public const ushort OmegaF = 491;
+        public const ushort OmegaFDynamis = 492;
+        public const ushort Superfluid = 493;
+    }
+
     public static class TetherId
     {
         public const ushort HWPrepLocal = 200;

@@ -18,11 +18,11 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.67f },
+        Timing = new() { ImpactDelay = 0.67f },
         DeathExplanation = "a fifth Lightsteeped stack exploded",
     };
 
-    private static readonly IEnemyActionEffect AddLightsteeped = ApplyStatus(StatusId.Lightsteeped, 36f, delayToEffectResult: true);
+    private static readonly IEnemyActionEffect AddLightsteeped = ApplyStatus(StatusId.Lightsteeped, 36f, atImpact: true);
 
     // -- P2 Diamond Dust --
 
@@ -30,14 +30,14 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.6f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.18f },
+        Timing = new() { ImpactDelay = 1.18f },
     };
 
     public static readonly EnemyAction AxeKick = new(ActionId.AxeKick)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1.09f },
+        Timing = new() { ImpactDelay = 1.09f },
     };
 
     public static readonly EnemyAction ScytheKick = new(ActionId.ScytheKick)
@@ -45,7 +45,7 @@ public static class FruActions
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = 4f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1.09f },
+        Timing = new() { ImpactDelay = 1.09f },
     };
 
     public static readonly EnemyAction HouseOfLightDiamondDust = new(ActionId.HouseOfLightDiamondDust)
@@ -53,74 +53,74 @@ public static class FruActions
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = MathF.PI / 12f },
         Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
     };
 
     public static readonly EnemyAction FrigidStone = new(ActionId.FrigidStone)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
-        Timing = new() { DamageDelay = 0.26f },
+        Timing = new() { ImpactDelay = 0.26f },
     };
 
     public static readonly EnemyAction IcicleImpact = new(ActionId.IcicleImpact)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.93f },
+        Timing = new() { ImpactDelay = 0.93f },
     };
 
     public static readonly EnemyAction FrigidNeedleCircle = new(ActionId.FrigidNeedleCircle)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.93f },
+        Timing = new() { ImpactDelay = 0.93f },
     };
 
     public static readonly EnemyAction FrigidNeedleCross = new(ActionId.FrigidNeedleCross)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.93f },
+        Timing = new() { ImpactDelay = 0.93f },
     };
 
     public static readonly EnemyAction HeavenlyStrike = new(ActionId.HeavenlyStrike)
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(), Knockback(KnockbackId.HeavenlyStrike, knockbackDelay: 0.78f)],
-        Timing = new() { DamageDelay = 0.9f },
+        Timing = new() { ImpactDelay = 0.9f },
     };
 
     public static readonly EnemyAction SinboundHoly = new(ActionId.SinboundHoly)
     {
         Cast = new() { AnimationLock = 1.6f, FaceTarget = false },
         Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f)],
-        Timing = new() { DamageDelay = 0.64f },
+        Timing = new() { ImpactDelay = 0.64f },
     };
 
     public static readonly EnemyAction ShiningArmor = new(ActionId.ShiningArmor)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Gaze(lookAway: true)],
-        Timing = new() { DamageDelay = 0.49f },
+        Timing = new() { ImpactDelay = 0.49f },
     };
 
     // The range-30 halves hit everything but the 90° behind the Mirror; the range-40 halves hit
     // only that 90°.
-    private static EnemyAction TwinFront(uint actionId, float animationLock, float damageDelay) => new(actionId)
+    private static EnemyAction TwinFront(uint actionId, float animationLock, float impactDelay) => new(actionId)
     {
         Cast = new() { AnimationLock = animationLock },
         Area = new() { Size = 3f * MathF.PI / 4f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = damageDelay },
+        Timing = new() { ImpactDelay = impactDelay },
     };
 
-    private static EnemyAction TwinBack(uint actionId, float animationLock, float damageDelay) => new(actionId)
+    private static EnemyAction TwinBack(uint actionId, float animationLock, float impactDelay) => new(actionId)
     {
         Cast = new() { AnimationLock = animationLock },
         Area = new() { Size = MathF.PI / 4f, Rotation = MathF.PI },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = damageDelay },
+        Timing = new() { ImpactDelay = impactDelay },
     };
 
     public static readonly EnemyAction TwinStillnessFirst = TwinFront(ActionId.TwinStillnessFirst, 2.1f, 1.1f);
@@ -134,14 +134,14 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.19f },
+        Timing = new() { ImpactDelay = 1.19f },
     };
 
     public static readonly EnemyAction BrightHunger = new(ActionId.BrightHunger)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(), AddLightsteeped],
-        Timing = new() { DamageDelay = 0.65f },
+        Timing = new() { ImpactDelay = 0.65f },
     };
 
     public static readonly EnemyAction BrightHungerCenter = BrightHunger with
@@ -153,21 +153,21 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 1.6f, FaceTarget = false },
         Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f)],
-        Timing = new() { DamageDelay = 0.64f },
+        Timing = new() { ImpactDelay = 0.64f },
     };
 
     public static readonly EnemyAction PowerfulLight = new(ActionId.PowerfulLight)
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [Damage(split: Stack(4)), AddLightsteeped],
-        Timing = new() { DamageDelay = 0.65f },
+        Timing = new() { ImpactDelay = 0.65f },
     };
 
     public static readonly EnemyAction Burst = new(ActionId.Burst)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.79f },
+        Timing = new() { ImpactDelay = 0.79f },
     };
 
     // Retail hits hard and leaves Damage Down rather than killing outright.
@@ -175,7 +175,7 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.66f },
+        Timing = new() { ImpactDelay = 0.66f },
         DeathExplanation = "an Everlasting Light chain broke",
     };
 
@@ -183,7 +183,7 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = "a tower went unsoaked",
     };
 
@@ -191,21 +191,21 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [Damage(VulnToMagic, split: Stack(2)), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction BanishSpread = new(ActionId.BanishSpread)
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction HouseOfLight = new(ActionId.HouseOfLight)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f), AddLightsteeped],
-        Timing = new() { DamageDelay = 0.64f },
+        Timing = new() { ImpactDelay = 0.64f },
     };
 
     // -- P3 --
@@ -214,7 +214,7 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 4.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.2f },
+        Timing = new() { ImpactDelay = 1.2f },
     };
 
     public static readonly EnemyAction DarkFire = new(ActionId.DarkFire)
@@ -224,9 +224,9 @@ public static class FruActions
         [
             Damage(VulnToMagicFire),
             ApplyStatus(StatusId.MagicVulnerabilityUp, 0.95f),
-            ApplyStatus(StatusId.FireResistanceDownII, 11.95f, delayToEffectResult: true),
+            ApplyStatus(StatusId.FireResistanceDownII, 11.95f, atImpact: true),
         ],
-        Timing = new() { DamageDelay = 0.64f },
+        Timing = new() { ImpactDelay = 0.64f },
     };
 
     public static readonly EnemyAction DarkBlizzard = new(ActionId.DarkBlizzard)
@@ -234,28 +234,42 @@ public static class FruActions
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Area = new() { Size = 3f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
     };
 
     public static readonly EnemyAction UnholyDarkness = new(ActionId.UnholyDarkness)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Damage(VulnToMagic, split: Stack(5)), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.95f)],
-        Timing = new() { DamageDelay = 0.76f },
+        Timing = new() { ImpactDelay = 0.76f },
+    };
+
+    public static readonly EnemyAction SpellInWaitingRefrain = new(ActionId.SpellInWaitingRefrain)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Timing = new() { ImpactDelay = 1.14f },
+        Effects = [ApplyStatus(StatusId.SpellInWaitingRefrain, 0f)],
+    };
+
+    public static readonly EnemyAction DarkWaterCast = new(ActionId.DarkWaterCast)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Timing = new() { ImpactDelay = 1.15f },
+        Effects = [RemoveStatus(StatusId.SpellInWaitingRefrain)],
     };
 
     public static readonly EnemyAction DarkWater = new(ActionId.DarkWater)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f)],
-        Timing = new() { DamageDelay = 0.51f },
+        Timing = new() { ImpactDelay = 0.51f },
     };
 
     public static readonly EnemyAction DarkEruption = new(ActionId.DarkEruption)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f)],
-        Timing = new() { DamageDelay = 0.65f },
+        Timing = new() { ImpactDelay = 0.65f },
     };
 
     // Comes out of its holder, who isn't caught by it.
@@ -273,56 +287,56 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(VulnToMagicFire), ApplyStatus(StatusId.FireResistanceDownII, 11.96f)],
-        Timing = new() { DamageDelay = 0.64f },
+        Timing = new() { ImpactDelay = 0.64f },
     };
 
     public static readonly EnemyAction SinboundMeltdownRest = new(ActionId.SinboundMeltdownRest)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
     };
 
     public static readonly EnemyAction ShellCrusher = new(ActionId.ShellCrusher)
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(split: Stack(8))],
-        Timing = new() { DamageDelay = 0.86f },
+        Timing = new() { ImpactDelay = 0.86f },
     };
 
     public static readonly EnemyAction Apocalypse = new(ActionId.Apocalypse)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction SpiritTaker = new(ActionId.SpiritTaker)
     {
         Cast = new() { AnimationLock = 2.8f },
         Effects = [Damage(), OnOthers(Knockback(KnockbackId.SpiritTaker))],
-        Timing = new() { DamageDelay = 0.88f },
+        Timing = new() { ImpactDelay = 0.88f },
     };
 
     public static readonly EnemyAction DarkestDance = new(ActionId.DarkestDance)
     {
         Cast = new() { AnimationLock = 2.8f },
-        Effects = [Damage(TankBuster), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3.78f, delayToEffectResult: true)],
-        Timing = new() { DamageDelay = 1.15f },
+        Effects = [Damage(TankBuster), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3.78f, atImpact: true)],
+        Timing = new() { ImpactDelay = 1.15f },
     };
 
     public static readonly EnemyAction DarkestDanceKnockback = new(ActionId.DarkestDanceKnockback)
     {
         Cast = new() { AnimationLock = 3.3f },
         Effects = [Damage(), Knockback(KnockbackId.DarkestDance)],
-        Timing = new() { DamageDelay = 0.82f },
+        Timing = new() { ImpactDelay = 0.82f },
     };
 
     public static readonly EnemyAction ShockwavePulsar = new(ActionId.ShockwavePulsar)
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.09f },
+        Timing = new() { ImpactDelay = 1.09f },
     };
 
     // -- P4 --
@@ -331,21 +345,21 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 0.6f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.18f },
+        Timing = new() { ImpactDelay = 0.18f },
     };
 
     public static readonly EnemyAction DarklitDragonsong = new(ActionId.DarklitDragonsong)
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.21f },
+        Timing = new() { ImpactDelay = 1.21f },
     };
 
     public static readonly EnemyAction PathOfLight = new(ActionId.PathOfLight)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f), ApplyStatus(StatusId.Lightsteeped, 12f, delayToEffectResult: true)],
-        Timing = new() { DamageDelay = 0.67f },
+        Effects = [Damage(), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f), ApplyStatus(StatusId.Lightsteeped, 12f, atImpact: true)],
+        Timing = new() { ImpactDelay = 0.67f },
     };
 
     public static readonly EnemyAction BrightHungerDarklit = BrightHunger with
@@ -357,7 +371,7 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1.77f },
+        Timing = new() { ImpactDelay = 1.77f },
     };
 
     public static readonly EnemyAction HallowedWingsLeft = HallowedWings(ActionId.HallowedWingsLeft);
@@ -366,15 +380,15 @@ public static class FruActions
     public static readonly EnemyAction SomberDanceFar = new(ActionId.SomberDanceFar)
     {
         Cast = new() { AnimationLock = 3.3f },
-        Effects = [Damage(TankBuster), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3.96f, delayToEffectResult: true)],
-        Timing = new() { DamageDelay = 1.16f },
+        Effects = [Damage(TankBuster), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3.96f, atImpact: true)],
+        Timing = new() { ImpactDelay = 1.16f },
     };
 
     public static readonly EnemyAction SomberDanceNear = new(ActionId.SomberDanceNear)
     {
         Cast = new() { AnimationLock = 2.8f },
         Effects = [Damage(VulnerableTo(StatusId.PhysicalVulnerabilityUp, requiredMitigation: 1f), TankBuster)],
-        Timing = new() { DamageDelay = 1.30f },
+        Timing = new() { ImpactDelay = 1.30f },
     };
 
     public static readonly EnemyAction AkhMornUsurperHit = new(ActionId.AkhMornUsurperHit)
@@ -382,9 +396,9 @@ public static class FruActions
         Cast = new() { AnimationLock = 1.1f },
         Effects = [
             Damage(VulnerableTo(StatusId.DarknessDesign), split: Stack(4, understacked: TankBuster)),
-            ApplyStatus(StatusId.LightsDesign, 3.96f, delayToEffectResult: true)
+            ApplyStatus(StatusId.LightsDesign, 3.96f, atImpact: true)
         ],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction AkhMornOracleHit = new(ActionId.AkhMornOracleHit)
@@ -392,9 +406,9 @@ public static class FruActions
         Cast = new() { AnimationLock = 1.1f },
         Effects = [
             Damage(VulnerableTo(StatusId.LightsDesign), split: Stack(4, understacked: TankBuster)),
-            ApplyStatus(StatusId.DarknessDesign, 3.96f, delayToEffectResult: true)
+            ApplyStatus(StatusId.DarknessDesign, 3.96f, atImpact: true)
         ],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction CrystallizeTimeUsurper = new(ActionId.CrystallizeTimeUsurper)
@@ -406,14 +420,14 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 4.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.15f },
+        Timing = new() { ImpactDelay = 1.15f },
     };
 
     public static readonly EnemyAction EdgeOfOblivion = new(ActionId.EdgeOfOblivion)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.94f },
+        Timing = new() { ImpactDelay = 0.94f },
     };
 
     // The Fragment keeps retail's battalion 0, and a friendly caster's ActionEffect plays no
@@ -424,7 +438,7 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.93f },
+        Timing = new() { ImpactDelay = 0.93f },
     };
 
     // Only a Wyrmclaw holder survives the blast, and it takes the Wyrmclaw off.
@@ -432,14 +446,14 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(ProtectedBy(StatusId.Wyrmclaw), Lethal), RemoveStatus(StatusId.Wyrmclaw, atImpact: true)],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
     };
 
     public static readonly EnemyAction JoylessDragonsong = new(ActionId.JoylessDragonsong)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.8f },
+        Timing = new() { ImpactDelay = 0.8f },
         DeathExplanation = "a dragon head kept a catch",
     };
 
@@ -448,28 +462,28 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Damage(), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.95f), OnOthers(Knockback(KnockbackId.DarkAero, 0.81f))],
-        Timing = new() { DamageDelay = 0.61f },
+        Timing = new() { ImpactDelay = 0.61f },
     };
 
     public static readonly EnemyAction TidalLightFirst = new(ActionId.TidalLightFirst)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.93f },
+        Timing = new() { ImpactDelay = 0.93f },
     };
 
     public static readonly EnemyAction TidalLightRest = new(ActionId.TidalLightRest)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.93f },
+        Timing = new() { ImpactDelay = 0.93f },
     };
 
     public static readonly EnemyAction Quietus = new(ActionId.Quietus)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
     };
 
     // The sheet's bar is too short to take the ActionEffect offset off; retail shows it whole.
@@ -489,12 +503,12 @@ public static class FruActions
         [
             OnFront(4, 
                     Damage(VulnToMagic, split: WildCharge(front: 1, frontHit: TankBuster)), 
-                    ApplyStatus(StatusId.MagicVulnerabilityUp, 6f, delayToEffectResult: true)
+                    ApplyStatus(StatusId.MagicVulnerabilityUp, 6f, atImpact: true)
             ),
             OnBehindFront(4, Damage()),
             Knockback(KnockbackId.HallowedWings, 1.36f, ignoresKbi: false)
         ],
-        Timing = new() { DamageDelay = 1.8f },
+        Timing = new() { ImpactDelay = 1.8f },
     };
 
     // -- P5 --
@@ -504,14 +518,14 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 0.6f, FaceTarget = false },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.64f },
+        Timing = new() { ImpactDelay = 0.64f },
     };
 
     public static readonly EnemyAction FulgentBlade = new(ActionId.FulgentBlade)
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.12f },
+        Timing = new() { ImpactDelay = 1.12f },
     };
 
     public static readonly EnemyAction PathOfLightFirst = new(ActionId.PathOfLightFirst)
@@ -526,13 +540,13 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction PathOfDarknessRest = PathOfLightRest with
     {
         ActionId = ActionId.PathOfDarknessRest,
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
     };
 
     // Both stacks land on one tick: whoever stands in both dies to the second.
@@ -540,13 +554,13 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.95f)],
-        Timing = new() { DamageDelay = 0.34f },
+        Timing = new() { ImpactDelay = 0.34f },
     };
 
     public static readonly EnemyAction AkhMornPandoraRight = AkhMornPandoraLeft with
     {
         ActionId = ActionId.AkhMornPandoraRight,
-        Timing = new() { DamageDelay = 0.36f },
+        Timing = new() { ImpactDelay = 0.36f },
     };
 
     // 120° either side of a line 60° off the boss's facing; the boss keeps facing the tank, as
@@ -555,35 +569,35 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 3.6f, Rotation = MathF.PI / 3f },
         Area = new() { Size = 2f * MathF.PI / 3f },
-        Effects = [Damage(VulnerableTo(StatusId.PhysicalVulnerabilityUp), TankBuster), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3.96f, delayToEffectResult: true)],
-        Timing = new() { DamageDelay = 0.82f },
+        Effects = [Damage(VulnerableTo(StatusId.PhysicalVulnerabilityUp), TankBuster), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3.96f, atImpact: true)],
+        Timing = new() { ImpactDelay = 0.82f },
     };
 
     public static readonly EnemyAction WingsCleaveDark = WingsCleaveLight with
     {
         ActionId = ActionId.WingsCleaveDark,
         Cast = new() { AnimationLock = 3.6f, Rotation = -MathF.PI / 3f },
-        Timing = new() { DamageDelay = 0.8f },
+        Timing = new() { ImpactDelay = 0.8f },
     };
 
     public static readonly EnemyAction WingsBusterLight = new(ActionId.WingsBusterLight)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage(VulnToMagic, TankBuster), ApplyStatus(StatusId.MagicVulnerabilityUp, 3.96f, delayToEffectResult: true)],
-        Timing = new() { DamageDelay = 0.63f },
+        Effects = [Damage(VulnToMagic, TankBuster), ApplyStatus(StatusId.MagicVulnerabilityUp, 3.96f, atImpact: true)],
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction WingsBusterDark = WingsBusterLight with
     {
         ActionId = ActionId.WingsBusterDark,
-        Timing = new() { DamageDelay = 0.46f },
+        Timing = new() { ImpactDelay = 0.46f },
     };
 
     public static readonly EnemyAction ParadiseTowerExplosion = new(ActionId.ParadiseTowerExplosion)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 6.96f, delayToEffectResult: true)],
-        Timing = new() { DamageDelay = 0.64f },
+        Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 6.96f, atImpact: true)],
+        Timing = new() { ImpactDelay = 0.64f },
     };
 
     public static readonly EnemyAction ParadiseTowerFailure = new(ActionId.ParadiseTowerFailure)
@@ -591,7 +605,7 @@ public static class FruActions
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
         DeathExplanation = "tower soaked by fewer than two",
-        Timing = new() { DamageDelay = 0.67f },
+        Timing = new() { ImpactDelay = 0.67f },
     };
 
     // A line stack; only its front bait takes the resistance down. A second hit of the same colour
@@ -603,9 +617,9 @@ public static class FruActions
         [
             Damage(VulnToMagic.VulnerableTo(resistanceDown), split: Stack(4)),
             ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f),
-            OnNearest(ApplyStatus(resistanceDown, 15.95f, delayToEffectResult: true)),
+            OnNearest(ApplyStatus(resistanceDown, 15.95f, atImpact: true)),
         ],
-        Timing = new() { DamageDelay = 0.95f },
+        Timing = new() { ImpactDelay = 0.95f },
     };
 
     public static readonly EnemyAction CruelPathOfLight = CruelPath(ActionId.CruelPathOfLight, StatusId.LightResistanceDown);
@@ -615,7 +629,7 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.54f },
+        Timing = new() { ImpactDelay = 0.54f },
     };
 
     public static readonly EnemyAction CruelPathOfDarknessEcho = CruelPathOfLightEcho with { ActionId = ActionId.CruelPathOfDarknessEcho };

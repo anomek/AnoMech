@@ -66,7 +66,7 @@ public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
         world.Events.Add(0f, SpawnActors);
         world.Events.Add(0f, GiveEnigmaCodex);
         world.Events.Add(0.6f, FaceTank);
-        world.Events.Add(1.00f, () => alexanderPrime?.Cast(ActionId.WormholeFormation, animationLock: 3.1f));
+        world.Events.Add(1.00f, () => alexanderPrime?.Cast(TeaActions.WormholeFormation));
 
         world.Events.Add(8.07f, AlexanderPrimeLeaves);
         world.Events.Add(10.27f, WormholeLayout);
@@ -75,10 +75,9 @@ public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
             bruteJustice?.SetTarget(LivingOrNext(PartyRole.MainTank), follow: false);
             cruiseChaser?.SetTarget(LivingOrNext(PartyRole.MainTank), follow: false);
         });
-        world.Events.Add(11.46f, () => cruiseChaser?.Cast(ActionId.LimitCutP3, animationLock: 3.1f));
-        world.Events.Add(13.47f, () => bruteJustice?.Cast(ActionId.LinkUp, animationLock: 2.1f));
-        world.Events.Add(14.17f, () => cruiseChaser?.SetAnimationState(1, 1));
-        world.Events.Add(16.47f, () => alexanderPrime?.Cast(ActionId.VoidOfRepentance, animationLock: 2.1f));
+        world.Events.Add(11.46f, () => cruiseChaser?.Cast(TeaActions.LimitCutP3));
+        world.Events.Add(13.47f, () => bruteJustice?.Cast(TeaActions.LinkUp));
+        world.Events.Add(16.47f, () => alexanderPrime?.Cast(TeaActions.VoidOfRepentance));
         world.Events.Add(16.63f, () => cruiseChaser?.PlayActionTimeline(ActionTimelineId.WarpStart));
         limitCut.MarkNumbersAt(17.25f);
         world.Events.Add(17.54f, SpawnChakrams);
@@ -101,7 +100,7 @@ public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
                 chakram.SetTarget(LivingOrNext(PartyRole.MainTank), follow: false);
         });
         world.Events.Add(21.30f, () => WormholesBeat(0, 1, 0x2));
-        world.Events.Add(22.60f, () => bruteJustice?.Cast(ActionId.SuperJump, animationLock: 0.2f));
+        world.Events.Add(22.60f, () => bruteJustice?.Cast(TeaActions.SuperJump));
         limitCut.WarpBehindAt(25.62f, number: 1);
         world.Events.Add(26.70f, SuperJumpOnFarthest);
         limitCut.HitAt(26.70f, number: 1);
@@ -112,7 +111,7 @@ public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
         world.Events.Add(27.61f, () => alexanderPrime?.Cast(TeaActions.SacramentWormhole));
         limitCut.HitAt(28.17f, number: 2);
         world.Events.Add(28.79f, AimApocalypticRay);
-        world.Events.Add(29.11f, () => bruteJustice?.Cast(ActionId.ApocalypticRay, animationLock: 7.1f));
+        world.Events.Add(29.11f, () => bruteJustice?.Cast(TeaActions.ApocalypticRay));
         foreach (var t in (float[])[29.74f, 30.80f, 31.87f, 32.94f, 34.01f])
             world.Events.Add(t, RayHit);
         limitCut.WarpBehindAt(29.85f, number: 3);
@@ -132,7 +131,7 @@ public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
         limitCut.HitAt(36.65f, number: 6);
         world.Events.Add(36.70f, () => DespawnWormholes(1));
         limitCut.WarpBehindAt(38.33f, number: 7);
-        world.Events.Add(39.26f, () => bruteJustice?.Cast(ActionId.MissileCommand, animationLock: 3.1f));
+        world.Events.Add(39.26f, () => bruteJustice?.Cast(TeaActions.MissileCommand));
         limitCut.HitAt(39.41f, number: 7);
         world.Events.Add(39.64f, () => WormholesBeat(2, 4, 0x8));
         world.Events.Add(39.77f, () => Repent(TeaActions.Repentance3));

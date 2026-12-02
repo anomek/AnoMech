@@ -28,8 +28,13 @@ public sealed class SimStatus : ISimObject
     // 0 = permanent until removed.
     public float RemainingTime => duration > 0f ? Math.Max(0f, duration - elapsed) : 0f;
 
-    internal SimStatus(SimCharacter target, ushort statusId, float duration, ushort stacks, GameObjectId sourceObject, int slot, bool hidden)
+    // The status of the same exclusion group this one takes the place of when it shows.
+    private SimStatus? replaces;
+
+    internal SimStatus(SimCharacter target, ushort statusId, float duration, ushort stacks, GameObjectId sourceObject, int slot, bool hidden,
+        SimStatus? replaces = null)
     {
+        this.replaces = replaces;
         this.target = target;
         this.duration = duration;
         StatusId = statusId;
@@ -38,6 +43,13 @@ public sealed class SimStatus : ISimObject
         Stacks = stacks;
         Slot = slot;
         Hidden = hidden;
+        if (!hidden) Replace();
+    }
+
+    private void Replace()
+    {
+        replaces?.End(StatusLossReason.Replaced, announceLoss: false);
+        replaces = null;
     }
 
     // Shows `applier` as the status's source, e.g. a boss's own transformation.
@@ -51,6 +63,7 @@ public sealed class SimStatus : ISimObject
     {
         if (!Hidden) return;
         Hidden = false;
+        if (IsActive) Replace();
         if (IsActive && Slot >= 0) target.StatusListChanged();
     }
 
@@ -74,15 +87,18 @@ public sealed class SimStatus : ISimObject
 
     public void Despawn() => End(StatusLossReason.Removed);
 
+    // announceLoss false: the client learns of it from a status packet alone, as from an EffectResult.
+    internal void Despawn(bool announceLoss) => End(StatusLossReason.Removed, announceLoss);
+
     // A null reason raises nothing: the character itself is going away, or leaving the run.
-    internal void End(StatusLossReason? reason)
+    internal void End(StatusLossReason? reason, bool announceLoss = true)
     {
         if (!IsActive) return;
         IsActive = false;
         if (Slot >= 0 && !Hidden)
         {
             target.StatusListChanged();
-            target.ActorControl.LoseEffect(StatusId, Stacks, SourceObject);
+            if (announceLoss) target.ActorControl.LoseEffect(StatusId, Stacks, SourceObject);
         }
         if (reason is { } why) target.SimEvents?.Raise(new StatusLost(target, StatusId, Stacks, why));
     }

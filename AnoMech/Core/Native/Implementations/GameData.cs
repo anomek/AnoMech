@@ -63,10 +63,11 @@ internal sealed class GameData : IGameData
             ? new ModelSkeletonRow(skeletonId, row.Radius)
             : null;
 
+    // Lumina names the ExclusionGroup column Unknown0.
     public StatusRow? Status(ushort statusId)
         => Plugin.DataManager.GetExcelSheet<LuminaStatus>().TryGetRow(statusId, out var row)
             ? new StatusRow(statusId, row.Name.ExtractText(), row.LockMovement, row.LockActions, row.LockControl, row.MaxStacks, row.ParamEffect,
-                row.CanDispel)
+                row.CanDispel, row.Unknown0)
             : null;
 
     public TerritoryTypeRow? TerritoryType(uint territoryId)

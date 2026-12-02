@@ -42,7 +42,7 @@ public sealed record EndAttack(uint CastBarAction)
     {
         Cast = new() { AnimationLock = 6f },
         Effects = [Damage(UmadActions.MagicVulns), UmadActions.LongMagicVulnerabilityUp],
-        Timing = new() { DamageDelay = 0.75f },
+        Timing = new() { ImpactDelay = 0.75f },
     };
 
     // Snapshots as the ability lands, not at bar end: from bar end there is no time left to reach
@@ -52,7 +52,7 @@ public sealed record EndAttack(uint CastBarAction)
         Cast = new() { AnimationLock = 3f, Rotation = rotation },
         Area = new() { Size = Geometry.AllThingsEndHalfCone },
         Effects = [Damage(UmadActions.MagicVulns, Lethal)],
-        Timing = new() { DamageDelay = 1.10f, ResolveSnapshotOffset = CastSpec.ActionEffectOffset },
+        Timing = new() { ImpactDelay = 1.10f, ResolveSnapshotOffset = CastSpec.ActionEffectOffset },
     };
 }
 

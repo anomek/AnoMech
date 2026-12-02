@@ -32,23 +32,43 @@ public static class EnemyActionEffects
 
     public static VulnSpec ProtectedBy(ushort statusId) => VulnSpec.None.ProtectedBy(statusId);
 
-    // Survivors only. delayToEffectResult as EnemyActionContext.AddStatus: retail does this for some
+    // Survivors only. atImpact as EnemyActionContext.AddStatus: retail does this for some
     // statuses (Damage Down, Sleep, Confused, HP Penalty, long resistance downs) and not others
     // (vulns, Ruin, Doom, stuns, short resistance downs). It's chosen per status within an action;
-    // neither the packet nor any sheet column tells them apart, so read it off a replay.
-    public static IEnemyActionEffect ApplyStatus(ushort statusId, float duration, bool delayToEffectResult = false, byte entryParam = 0)
-        => new ApplyStatusEffect(statusId, duration, delayToEffectResult, entryParam);
+    // neither the packet nor any sheet column tells them apart, so read it off a replay. A character
+    // outside the party always gets it at impact. statusParam: the status's param where it isn't a
+    // stack count (a transformation's row). actionEffectParam0Unknown: a byte retail fixes per action
+    // and status in the gain entry; undecoded, no known effect in play.
+    public static IEnemyActionEffect ApplyStatus(ushort statusId, float duration, bool atImpact = false, ushort? statusParam = null,
+        byte actionEffectParam0Unknown = 0)
+        => new ApplyStatusEffect(statusId, duration, atImpact, statusParam, actionEffectParam0Unknown);
 
-    // Survivors only. atImpact: taken off with the EffectResult at TimingSpec.DamageDelay instead of
-    // with the ActionEffect; read which off a replay.
-    public static IEnemyActionEffect RemoveStatus(ushort statusId, bool atImpact = false) => new RemoveStatusEffect(statusId, atImpact);
+    // Survivors only. atImpact: taken off with the EffectResult at TimingSpec.ImpactDelay instead of
+    // with the ActionEffect; read which off a replay. A character outside the party always loses it
+    // at impact.
+    // inActionEffect: retail lists the loss in the ActionEffect, or (false) takes the status off
+    // with a separate LoseEffect. Read which off a replay. No difference in play; it's there only so
+    // the sim sends what retail sends.
+    public static IEnemyActionEffect RemoveStatus(ushort statusId, bool atImpact = false, bool inActionEffect = true)
+        => new RemoveStatusEffect(statusId, atImpact, inActionEffect);
+
+    // The caster's ModelState / AnimationState slot, changed at impact.
+    public static IEnemyActionEffect SetCasterModelState(byte state)
+        => new CasterStateEffect(ActionEffectEntry.ModelState(state), caster => caster.ActorControl.SetModelState(state));
+
+    public static IEnemyActionEffect SetCasterAnimationState(byte slot, byte value)
+        => new CasterStateEffect(ActionEffectEntry.AnimationState(slot, value), caster => caster.ActorControl.SetAnimationState(slot, value));
+
+    // An all-zero entry retail puts first on the first target's list on most UCOB and TEA casts.
+    // Meaning unknown, followed by nothing; there only so the sim sends what retail sends.
+    public static IEnemyActionEffect Unknown3D() => new Unknown3DEffect();
 
     // One more stack of the family's `times` status, or the death it completes. Survivors only.
     public static IEnemyActionEffect ApplyRuin(RuinSpec ruin, int times, float duration)
         => new ApplyRuinEffect(ruin, ruin.StatusId(times), times, duration);
 
     // Away from the caster, by a Knockback sheet row. Survivors only.
-    // `knockbackDelay` is from resolve and used only for bots and NPCs; null = TimingSpec.DamageDelay.
+    // `knockbackDelay` is from resolve and used only for bots and NPCs; null = TimingSpec.ImpactDelay.
     // ignoresKbi: false only where retail lets knockback immunity stop it and a strat relies on that.
     public static IEnemyActionEffect Knockback(uint knockbackId, float? knockbackDelay = null, bool ignoresKbi = true)
         => new KnockbackEffect((_, _) => Natives.Data.Knockback(knockbackId) is { } kb ? (kb.Distance, kb.Speed) : null, knockbackDelay, ignoresKbi, knockbackId);
@@ -71,6 +91,10 @@ public static class EnemyActionEffects
     // The caster dies by this action (a self-destruct). Its death animation waits for
     // CastSpec.AnimationLock, so set that from a replay.
     public static IEnemyActionEffect DefeatCaster() => new DefeatCasterEffect();
+
+    // `effect` applied to the caster.
+    public static IEnemyActionEffect OnCaster(params IEnemyActionEffect[] effect)
+        => new FilteredEffect(effect, (ctx, _) => [ctx.Caster]);
 
     // `effect` applied to the cast's target alone, when the area caught it.
     public static IEnemyActionEffect OnTarget(params IEnemyActionEffect[] effect)
@@ -115,6 +139,16 @@ internal sealed class DefeatCasterEffect : IEnemyActionEffect
     }
 }
 
+internal sealed class CasterStateEffect(ActionEffectEntry entry, Action<SimCharacter> apply) : IEnemyActionEffect
+{
+    public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits) => ctx.ChangeCasterState(entry, apply);
+}
+
+internal sealed class Unknown3DEffect : IEnemyActionEffect
+{
+    public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits) => ctx.Unknown3D = true;
+}
+
 internal sealed class FilteredEffect(IEnemyActionEffect[] effect, Func<EnemyActionContext, IReadOnlyList<SimCharacter>, IEnumerable<SimCharacter>> select) : IEnemyActionEffect
 {
     public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
@@ -147,26 +181,23 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
         => cause.Length == 0 ? reason : reason is null ? cause : $"{reason}; {cause}";
 }
 
-internal sealed class ApplyStatusEffect(ushort statusId, float duration, bool delayToEffectResult, byte entryParam) : IEnemyActionEffect
+internal sealed class ApplyStatusEffect(ushort statusId, float duration, bool atImpact, ushort? statusParam, byte actionEffectParam0Unknown) : IEnemyActionEffect
 {
     public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
     {
         foreach (var target in hits)
             if (!ctx.IsKilled(target) && target.IsAlive())
-                ctx.AddStatus(target, statusId, duration, delayToEffectResult: delayToEffectResult, entryParam: entryParam);
+                ctx.AddStatus(target, statusId, duration, atImpact: atImpact, statusParam: statusParam, actionEffectParam0Unknown: actionEffectParam0Unknown);
     }
 }
 
-internal sealed class RemoveStatusEffect(ushort statusId, bool atImpact) : IEnemyActionEffect
+internal sealed class RemoveStatusEffect(ushort statusId, bool atImpact, bool inActionEffect) : IEnemyActionEffect
 {
     public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
     {
         foreach (var target in hits)
-        {
-            if (ctx.IsKilled(target) || !target.IsAlive()) continue;
-            if (atImpact) ctx.RemoveStatusAtImpact(target, statusId);
-            else target.RemoveStatus(statusId);
-        }
+            if (!ctx.IsKilled(target) && target.IsAlive())
+                ctx.RemoveStatus(target, statusId, atImpact, inActionEffect);
     }
 }
 

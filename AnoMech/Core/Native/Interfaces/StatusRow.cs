@@ -1,5 +1,6 @@
 namespace AnoMech.Core.Native.Interfaces;
 
-// ParamEffect: what the status's param does (MovementSpeed reads it).
+// ParamEffect: what the status's param does (MovementSpeed reads it). ExclusionGroup: a character
+// holds at most one status of a non-zero group.
 public sealed record StatusRow(ushort Id, string Name, bool LockMovement, bool LockActions, bool LockControl, byte MaxStacks, byte ParamEffect,
-    bool CanDispel);
+    bool CanDispel, byte ExclusionGroup);

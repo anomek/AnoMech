@@ -291,11 +291,38 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         return sequence;
     }
 
-    public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health)
+    public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health, IReadOnlyList<EffectResultStatus>? statuses = null)
     {
         var obj = Ptr;
         if (obj == null) return;
         var entityId = ((GameObject*)obj)->EntityId;
+        if (statuses is { Count: > 0 })
+        {
+            var full = new EffectResultPacket
+            {
+                Count = 1,
+                GlobalSequence = globalSequence,
+                EntityId = entityId,
+                CurrentHP = health,
+                MaxHP = obj->MaxHealth,
+                CurrentMP = (ushort)obj->Mana,
+                TargetIndex = targetIndex,
+                ClassJob = obj->ClassJob,
+                StatusCount = (byte)Math.Min(statuses.Count, EffectResultPacket.MaxStatuses),
+            };
+            var entries = (EffectResultStatusEntry*)full.Statuses;
+            for (var i = 0; i < full.StatusCount; i++)
+                entries[i] = new EffectResultStatusEntry
+                {
+                    Slot = statuses[i].Slot,
+                    StatusId = statuses[i].Status.StatusId,
+                    Param = statuses[i].Status.Param,
+                    RemainingTime = statuses[i].Status.RemainingTime,
+                    SourceEntityId = statuses[i].Status.SourceEntityId,
+                };
+            PacketDispatcherPointers.HandleEffectResultPacket(entityId, &full, 0);
+            return;
+        }
         var packet = new EffectResultBasicPacket
         {
             Count = 1,

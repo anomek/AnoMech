@@ -160,6 +160,37 @@ public struct EffectResultBasicPacket
     [FieldOffset(0x10)] public byte TargetIndex;
 }
 
+// EffectResult1: one actor's confirmation of one ActionEffect, carrying its status slots.
+[StructLayout(LayoutKind.Explicit, Size = 0x60)]
+public unsafe struct EffectResultPacket
+{
+    public const int MaxStatuses = 4;
+
+    [FieldOffset(0x00)] public byte Count;
+    [FieldOffset(0x04)] public uint GlobalSequence;
+    [FieldOffset(0x08)] public uint EntityId;
+    [FieldOffset(0x0C)] public uint CurrentHP;
+    [FieldOffset(0x10)] public uint MaxHP;
+    [FieldOffset(0x14)] public ushort CurrentMP;
+    [FieldOffset(0x16)] public byte TargetIndex;
+    [FieldOffset(0x17)] public byte ClassJob;
+    [FieldOffset(0x18)] public byte DamageShield;
+    [FieldOffset(0x19)] public byte StatusCount;
+    [FieldOffset(0x1C)] public fixed byte Statuses[MaxStatuses * EffectResultStatusEntry.Size];
+}
+
+[StructLayout(LayoutKind.Explicit, Size = Size)]
+public struct EffectResultStatusEntry
+{
+    public const int Size = 0x10;
+
+    [FieldOffset(0x00)] public byte Slot;
+    [FieldOffset(0x02)] public ushort StatusId;
+    [FieldOffset(0x04)] public ushort Param;
+    [FieldOffset(0x08)] public float RemainingTime;
+    [FieldOffset(0x0C)] public uint SourceEntityId;
+}
+
 [StructLayout(LayoutKind.Explicit, Size = 0xC)]
 public struct UpdatePartyPacketStatus
 {
@@ -316,6 +347,11 @@ internal unsafe class PacketDispatcherPointers
     [Signature("40 53 41 54 41 55 48 83 EC 40 83 3D ?? ?? ?? ?? 03 45 0F B6 E0 48 8B DA", UseFlags = SignatureUseFlags.Pointer, ScanType = ScanType.Text)]
     public static HandleEffectResultBasicPacketDelegate HandleEffectResultBasicPacket { get; private set; } = null!;
 
+    // Handles EffectResult1/4/8/16 alike: Count entries, each sets the actor's HP, MP, shield and
+    // up to 4 status slots (StatusManager.SetStatus). replay 0 is what the live packet dispatcher passes.
+    [Signature("48 8B C4 44 88 40 18 89 48 08 53 55 57 48 81 EC ?? ?? ?? ?? 83 3D ?? ?? ?? ?? 03 41 0F B6 D8 48 8B EA", UseFlags = SignatureUseFlags.Pointer, ScanType = ScanType.Text)]
+    public static HandleEffectResultPacketDelegate HandleEffectResultPacket { get; private set; } = null!;
+
     [Signature("48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 84 24 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 41 0F B6 D8", UseFlags = SignatureUseFlags.Pointer, ScanType = ScanType.Text)]
     public static HandleUpdatePartyPacketDelegate HandleUpdatePartyPacket { get; private set; } = null!;
 
@@ -442,6 +478,7 @@ internal unsafe class PacketDispatcherPointers
     public delegate void HandlePlayerStatsPacketDelegate(uint unused, PlayerStatsPacket* packet);
     public delegate void HandleUpdateHaterPacketDelegate(ulong unused, HaterPacket* packet);
     public delegate void HandleEffectResultBasicPacketDelegate(uint entityId, EffectResultBasicPacket* packet, byte replay);
+    public delegate void HandleEffectResultPacketDelegate(uint entityId, EffectResultPacket* packet, byte replay);
     public delegate void HandleStatusEffectListDoublePacketDelegate(uint entityId, StatusEffectListDoublePacket* packet, byte replay);
     // replayGroup: non-zero writes GroupManager.ReplayGroup (replay playback) instead of MainGroup.
     public delegate void HandleUpdatePartyPacketDelegate(uint unused, UpdatePartyPacket* packet, byte replayGroup);

@@ -78,8 +78,8 @@ public sealed record TimingSpec
     // Hard to measure; keep 0 (bar end) unless the game clearly snapshots later. Past
     // CastSpec.ActionEffectOffset the ActionEffect goes out before the hits are known and shows no damage.
     public float ResolveSnapshotOffset { get; init; }
-    // Visual only: when flytext shows and killed characters die, counted from the snapshot.
-    // Also starts knockbacks that have no delay of their own.
-    // The default is a placeholder; measure each action's from a replay.
-    public float DamageDelay { get; init; } = 1f;
+    // When the action lands, counted from the snapshot: flytext shows, killed characters die, the
+    // EffectResults and the caster's changes go out. Also starts knockbacks that have no delay of
+    // their own. The default is a placeholder; measure each action's from a replay.
+    public float ImpactDelay { get; init; } = 1f;
 }

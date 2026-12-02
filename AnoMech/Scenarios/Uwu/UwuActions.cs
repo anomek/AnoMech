@@ -22,7 +22,7 @@ public static class UwuActions
         Cast = new() { AnimationLock = 1.1f },
         Area = SparesGaoled,
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.72f },
+        Timing = new() { ImpactDelay = 0.72f },
     };
 
     public static readonly EnemyAction EruptionPuddle = new(ActionId.EruptionPuddle)
@@ -30,7 +30,7 @@ public static class UwuActions
         Cast = new() { AnimationLock = 0.1f },
         Area = SparesGaoled,
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1.1f },
+        Timing = new() { ImpactDelay = 1.1f },
     };
 
     public static readonly EnemyAction LandslideLine = Landslide(ActionId.LandslideLine, 2.1f);
@@ -42,7 +42,7 @@ public static class UwuActions
         Cast = new() { AnimationLock = animationLock },
         Area = SparesGaoled,
         Effects = [Damage(), LandslideKnockback],
-        Timing = new() { DamageDelay = 1.19f },
+        Timing = new() { ImpactDelay = 1.19f },
     };
 
     // -- Ultima --
@@ -50,14 +50,14 @@ public static class UwuActions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.16f },
+        Timing = new() { ImpactDelay = 1.16f },
     };
 
     public static readonly EnemyAction ViscousAetheroplasmUltima = new(ActionId.ViscousAetheroplasmUltima) 
     {
        Cast = new() { AnimationLock = 2.1f },
-       Effects = [Damage(), ApplyStatus(StatusId.ViscousAetheroplasm, 10, delayToEffectResult: true)], 
-       Timing = new() { DamageDelay = 1.1f },
+       Effects = [Damage(), ApplyStatus(StatusId.ViscousAetheroplasm, 10, atImpact: true)], 
+       Timing = new() { ImpactDelay = 1.1f },
     };
     
     public static readonly EnemyAction ViscousAetheroplasm = new(ActionId.ViscousAetheroplasmEffect)
@@ -67,28 +67,28 @@ public static class UwuActions
             Damage(VulnerableTo(StatusId.ViscousVuln), split: Distribution.Stack(8, understacked: TankBuster.MinMit(1f))),
             ApplyStatus(StatusId.ViscousVuln, 1f),
         ],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
         
     public static readonly EnemyAction CeruleumVent = new(ActionId.CeruleumVent)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.81f },
+        Timing = new() { ImpactDelay = 0.81f },
     };
 
     public static readonly EnemyAction RadiantPlumePuddle = new(ActionId.RadiantPlumePuddle)
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1.1f },
+        Timing = new() { ImpactDelay = 1.1f },
     };
 
     public static readonly EnemyAction HomingLasers = new(ActionId.HomingLasers)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(TankBuster)],
-        Timing = new() { DamageDelay = 2.92f },
+        Timing = new() { ImpactDelay = 2.92f },
     };
 
     // TODO: real tank-purge damage
@@ -96,14 +96,14 @@ public static class UwuActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(VulnerableTo(StatusId.AetheroplasmVuln))],
-        Timing = new() { DamageDelay = 1.12f },
+        Timing = new() { ImpactDelay = 1.12f },
     };
 
     public static readonly EnemyAction Aetheroplasm = new(ActionId.Aetheroplasm)
     {
         Cast = new() { AnimationLock = 1.3f },
-        Effects = [Damage(), ApplyStatus(StatusId.AetheroplasmVuln, 1f, delayToEffectResult: true), DefeatCaster()],
-        Timing = new() { DamageDelay = 0.31f },
+        Effects = [Damage(), ApplyStatus(StatusId.AetheroplasmVuln, 1f, atImpact: true), DefeatCaster()],
+        Timing = new() { ImpactDelay = 0.31f },
     };
 
     public static readonly EnemyAction LightPillarCircle = new(ActionId.LightPillarCircle)
@@ -111,7 +111,7 @@ public static class UwuActions
         Cast = new() { AnimationLock = 0.1f },
         Area = SparesGaoled,
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1.1f },
+        Timing = new() { ImpactDelay = 1.1f },
     };
 
     public static readonly EnemyAction AetherochemicalLaserCenter = AetherochemicalLaser(ActionId.AetherochemicalLaserCenter, 0f);
@@ -130,7 +130,7 @@ public static class UwuActions
         Cast = new() { AnimationLock = 1.1f, Rotation = float.DegreesToRadians(rotationDegrees) },
         Area = SparesGaoled,
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.8f }, // TODO: verify with replay
+        Timing = new() { ImpactDelay = 0.8f }, // TODO: verify with replay
     };
 
     // -- Garuda --
@@ -138,7 +138,7 @@ public static class UwuActions
     {
         Cast = new() { AnimationLock = 2.8f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1.31f }, // TODO: verify with replay
+        Timing = new() { ImpactDelay = 1.31f }, // TODO: verify with replay
     };
 
     // The donut's inner radius is Wicked Wheel's reach.
@@ -147,14 +147,14 @@ public static class UwuActions
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = 8.7f }, 
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction WickedWheel = new(ActionId.WickedWheel)
     {
         Cast = new() { AnimationLock = 2.8f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1.37f }, // TODO: verify with replay
+        Timing = new() { ImpactDelay = 1.37f }, // TODO: verify with replay
     };
 
     public static readonly EnemyAction MistralShriek = Raidwide(ActionId.MistralShriek, 2.3f, damage: 1.23f);
@@ -165,7 +165,7 @@ public static class UwuActions
         Cast = new() { AnimationLock = 2.1f },
         Area = SparesGaoled with { CastTypeOverride = CastType.Donut, Size = 12f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.65f },
+        Timing = new() { ImpactDelay = 0.65f },
     };
 
     public static readonly EnemyAction MistralSong = new(ActionId.MistralSong)
@@ -173,7 +173,7 @@ public static class UwuActions
         Cast = new() { AnimationLock = 1.8f },
         Area = SparesGaoled,
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.79f },
+        Timing = new() { ImpactDelay = 0.79f },
     };
     public static readonly EnemyAction MistralSongSuparnaChirada = new(ActionId.MistralSongSuparnaChirada)
     {
@@ -183,23 +183,23 @@ public static class UwuActions
             Damage(split: Distribution.WildCharge(front: 1, frontHit: new Hit(VulnerableTo(StatusId.MistralSongVuln), TankBuster))),
             OnFront(1, ApplyStatus(StatusId.MistralSongVuln, 1f)),
         ],
-        Timing = new() { DamageDelay = 0.4f },
+        Timing = new() { ImpactDelay = 0.4f },
     };
     public static readonly EnemyAction GreatWhirlwind = new(ActionId.GreatWhirlwind)
     {
         Cast = new() { AnimationLock = 2.1f },
         Area = SparesGaoled,
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f }, // TODO: verify with replay
+        Timing = new() { ImpactDelay = 0.6f }, // TODO: verify with replay
     };
     public static readonly EnemyAction Mesohigh = new(ActionId.Mesohigh)
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [
             Damage(ProtectedBy(StatusId.ThermalLow), Lethal),
-            RemoveStatus(StatusId.ThermalLow, atImpact: true),
+            RemoveStatus(StatusId.ThermalLow, atImpact: true, inActionEffect: false),
         ],
-        Timing = new() { DamageDelay = 0.99f },
+        Timing = new() { ImpactDelay = 0.99f },
     };
 
     public static EnemyAction SuperCyclone(int thermalLowStacks) => thermalLowStacks switch
@@ -216,7 +216,7 @@ public static class UwuActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(), SuperCycloneRazorPlumeKnockback],
-        Timing = new() { DamageDelay = 0.5f },
+        Timing = new() { ImpactDelay = 0.5f },
     };
 
     private static readonly EnemyAction SuperCyclone2 = new(ActionId.SuperCyclone2)
@@ -227,14 +227,14 @@ public static class UwuActions
             ApplyStatus(StatusId.SuperCycloneVuln, 2f),
             SuperCycloneRazorPlumeKnockback,
         ],
-        Timing = new() { DamageDelay = 0.5f }, 
+        Timing = new() { ImpactDelay = 0.5f }, 
     };
 
     private static readonly EnemyAction SuperCyclone3 = new(ActionId.SuperCyclone3)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal), SuperCycloneRazorPlumeKnockback],
-        Timing = new() { DamageDelay = 0.5f }, 
+        Timing = new() { ImpactDelay = 0.5f }, 
     };
 
     public static readonly EnemyAction Featherlance = new(ActionId.Featherlance)
@@ -242,7 +242,7 @@ public static class UwuActions
         Cast = new() { AnimationLock = 2.1f },
         Area = SparesGaoled,
         Effects = [Damage(Lethal), DefeatCaster()],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     // -- Ifrit --
@@ -250,7 +250,7 @@ public static class UwuActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.2f },
+        Timing = new() { ImpactDelay = 1.2f },
     };
 
     public static readonly EnemyAction SearingWind = new(ActionId.SearingWind)
@@ -258,21 +258,21 @@ public static class UwuActions
         Cast = new() { AnimationLock = 0.6f },
         Area = new() { CastTypeOverride = CastType.Circle, ExcludeOriginator = true },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.31f },
+        Timing = new() { ImpactDelay = 0.31f },
     };
 
     public static readonly EnemyAction CrimsonCyclone = new(ActionId.CrimsonCyclone)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.67f },
+        Timing = new() { ImpactDelay = 0.67f },
     };
 
     public static readonly EnemyAction CrimsonCycloneAwaken = new(ActionId.CrimsonCycloneAwaken)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.66f },
+        Timing = new() { ImpactDelay = 0.66f },
         DeathExplanation = "Awaken",
     };
 
@@ -283,7 +283,7 @@ public static class UwuActions
             Damage(split: Distribution.Stack(6)), 
             ApplyStatus(StatusId.AccursedFlame, 3f)
         ],
-        Timing = new() { DamageDelay = 0.93f },
+        Timing = new() { ImpactDelay = 0.93f },
     };
 
     // -- Titan --
@@ -291,7 +291,7 @@ public static class UwuActions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.78f },
+        Timing = new() { ImpactDelay = 0.78f },
     };
 
     public static readonly EnemyAction Tumult = Raidwide(ActionId.Tumult, 1.1f, damage: 0.9f);
@@ -300,7 +300,7 @@ public static class UwuActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(), Knockback(KnockbackId.Upheaval, knockbackDelay: 0.383f), ApplyStatus(StatusId.Stun, 2f)],
-        Timing = new() { DamageDelay = 0.77f },
+        Timing = new() { ImpactDelay = 0.77f },
     };
 
     // UNVERIFIED: the lethal radius. Retail non-tanks lived at 24y and beyond; a tank's HP and mitigation
@@ -309,7 +309,7 @@ public static class UwuActions
     {
         Cast = new() { AnimationLock = 2.4f },
         Effects = [Damage(split: Distribution.Falloff(lethalWithin: 20f))],
-        Timing = new() { DamageDelay = 0.74f },
+        Timing = new() { ImpactDelay = 0.74f },
     };
 
     public static readonly EnemyAction WeightOfTheLand = new(ActionId.WeightOfTheLand)
@@ -317,7 +317,7 @@ public static class UwuActions
         Cast = new() { AnimationLock = 1.1f },
         Area = SparesGaoled,
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     // The gaol dies by its own Freefire.
@@ -326,19 +326,19 @@ public static class UwuActions
         Cast = new() { AnimationLock = 1.1f },
         Area = SparesGaoled,
         Effects = [Damage(Lethal), DefeatCaster()],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
     };
 
     // A gaol left unbroken: the whole arena dies, its prisoner too.
     // UNVERIFIED: the animation lock, and GraniteImpactShort's damage delay; no clear replay lets one go off.
-    public static readonly EnemyAction GraniteImpactShort = GaolExplodes(ActionId.GraniteImpactShort, damageDelay: 1f);
-    public static readonly EnemyAction GraniteImpactLong = GaolExplodes(ActionId.GraniteImpactLong, damageDelay: 0.70f);
+    public static readonly EnemyAction GraniteImpactShort = GaolExplodes(ActionId.GraniteImpactShort, impactDelay: 1f);
+    public static readonly EnemyAction GraniteImpactLong = GaolExplodes(ActionId.GraniteImpactLong, impactDelay: 0.70f);
 
-    private static EnemyAction GaolExplodes(uint actionId, float damageDelay) => new(actionId)
+    private static EnemyAction GaolExplodes(uint actionId, float impactDelay) => new(actionId)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = damageDelay },
+        Timing = new() { ImpactDelay = impactDelay },
     };
 
     public static readonly EnemyAction RockThrow = new(ActionId.RockThrow)
@@ -355,7 +355,7 @@ public static class UwuActions
     {
         Area = SparesGaoled,
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.67f },
+        Timing = new() { ImpactDelay = 0.67f },
     };
 
     public static readonly EnemyAction Burst = new(ActionId.Burst)
@@ -363,13 +363,13 @@ public static class UwuActions
         Cast = new() { AnimationLock = 2.1f },
         Area = SparesGaoled,
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.60f },
+        Timing = new() { ImpactDelay = 0.60f },
     };
 
     private static EnemyAction Raidwide(uint actionId, float animationLock, float damage) => new(actionId)
     {
         Cast = new() { AnimationLock = animationLock },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = damage },
+        Timing = new() { ImpactDelay = damage },
     };
 }

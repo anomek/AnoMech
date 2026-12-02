@@ -244,9 +244,13 @@ public abstract class SimCharacter : ISimObject, IPositioned
     private string DiagnosticName => (this as ISimPartyMember)?.Role.ToString() ?? GetType().Name;
 
     public SimStatus AddStatusParam(ushort statusId, int param, float duration = 0f)
+        => AddStatusParam(statusId, param, duration, broadcastAddEvent: true, hidden: false, appliedBy: null);
+
+    internal SimStatus AddStatusParam(ushort statusId, int param, float duration, bool broadcastAddEvent, bool hidden,
+        (EnemyAction Action, SimCharacter Caster)? appliedBy)
     {
-        var added = SpawnStatus(statusId, duration, (ushort)param, default, broadcastAddEvent: true, hidden: false);
-        RaiseStatusAdded(added, 0, appliedBy: null);
+        var added = SpawnStatus(statusId, duration, (ushort)param, default, broadcastAddEvent, hidden);
+        RaiseStatusAdded(added, 0, appliedBy);
         return added;
     }
 
@@ -254,9 +258,13 @@ public abstract class SimCharacter : ISimObject, IPositioned
     internal void AdoptSpawnStatus(ushort statusId, ushort param)
         => statusList.Add(new SimStatus(this, statusId, 0f, param, default, FreeStatusSlot(statusId), hidden: false));
 
+    // A status of the same exclusion group gives up its slot to the new one, with no loss of its own,
+    // once the new one shows.
     private SimStatus SpawnStatus(ushort statusId, float duration, ushort param, GameObjectId sourceObject, bool broadcastAddEvent, bool hidden)
     {
-        var status = new SimStatus(this, statusId, duration, param, sourceObject, FreeStatusSlot(statusId), hidden);
+        var replaced = ExcludedBy(statusId);
+        var slot = replaced is { Slot: >= 0 } ? replaced.Slot : FreeStatusSlot(statusId);
+        var status = new SimStatus(this, statusId, duration, param, sourceObject, slot, hidden, replaced);
         statusList.Add(status);
         if (status.Slot < 0 || hidden) return status;
         statusListChanged = true;
@@ -265,6 +273,11 @@ public abstract class SimCharacter : ISimObject, IPositioned
     }
 
     private const int StatusSlots = 60;
+
+    private SimStatus? ExcludedBy(ushort statusId)
+        => Natives.Data.Status(statusId) is { ExclusionGroup: not 0 and var group }
+            ? statusList.FirstOrDefault(s => s.IsActive && s.StatusId != statusId && Natives.Data.Status(s.StatusId)?.ExclusionGroup == group)
+            : null;
 
     // The lowest free slot, as the server fills them. Ids without a sheet row get none: the party
     // list and nameplates look the row up.

@@ -32,8 +32,12 @@ public readonly record struct ActionEffectEntry(byte Type, byte Param0, byte Par
     private const byte DodgeType = 0x01;
     private const byte DamageType = 0x03;
     private const byte StatusGainType = 0x0E;
+    private const byte StatusLossType = 0x10;
     private const byte KnockbackType = 0x1F;
     private const byte ActionMarkerType = 0x1B;
+    private const byte UnknownType3D = 0x3D;
+    private const byte AnimationStateType = 0x48;
+    private const byte ModelStateType = 0x49;
     private const byte UnaspectedElement = 7;
     // Param4 bit: Param3 carries bits 16-23 of the amount.
     private const byte LargeValueFlag = 0x40;
@@ -49,10 +53,23 @@ public readonly record struct ActionEffectEntry(byte Type, byte Param0, byte Par
 
     public static ActionEffectEntry Dodge() => new(DodgeType, 0, 0, 0, 0, 0, 0);
 
-    // The gain flytext; the status list puts it on the character. Retail's Param0 is the low byte
-    // of the status's strength (10 for Battle Litany's 10%); whether the client reads it is
-    // UNVERIFIED.
-    public static ActionEffectEntry StatusGain(ushort statusId, byte param0 = 0) => new(StatusGainType, param0, 0, 0, 0, 0, statusId);
+    // The gain flytext; the status list or the EffectResult puts it on the character. param is the
+    // status's param, of which retail sends the low byte. Param0 is a byte retail fixes per action
+    // and status, undecoded.
+    public static ActionEffectEntry StatusGain(ushort statusId, ushort param = 0, byte param0 = 0)
+        => new(StatusGainType, param0, 0, (byte)param, 0, 0, statusId);
+
+    // The loss of a status the target holds, with the low byte of its param.
+    public static ActionEffectEntry StatusLoss(ushort statusId, ushort param = 0) => new(StatusLossType, (byte)param, 0, 0, 0, 0, statusId);
+
+    // All zero, followed by nothing; retail sends it on most UCOB and TEA casts. Meaning unknown.
+    public static ActionEffectEntry Unknown3D() => new(UnknownType3D, 0, 0, 0, 0, 0, 0);
+
+    // The caster's ModelState / AnimationState slot, on the first target's list; the server's
+    // ActorControl follows at impact.
+    public static ActionEffectEntry ModelState(byte state) => new(ModelStateType, 0, 0, 0, 0, AtSourceFlag, state);
+
+    public static ActionEffectEntry AnimationState(byte slot, byte value) => new(AnimationStateType, value, 0, 0, 0, AtSourceFlag, slot);
 
     public static ActionEffectEntry Knockback(uint knockbackRow) => new(KnockbackType, 0, 0, 0, 0, 0, (ushort)knockbackRow);
 

@@ -160,7 +160,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
         return heading is { } h ? (h, row) : null;
     }
 
-    public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health)
+    public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health, IReadOnlyList<EffectResultStatus>? statuses = null)
     {
         if (EntityId >> 28 == 1 && owner.TakeEffect(globalSequence) is { } effect)
             owner.Timeline.Add("impact", effect.Caster, owner.Find(effect.Caster)?.Name ?? "", effect.ActionId.ToString(),
