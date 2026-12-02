@@ -274,7 +274,7 @@ public sealed class UltimateAnnihilationScenario : IScenario
     private void SearingWind()
     {
         if (Get(state.SearingWindTarget) is not { } holder || !holder.IsAlive()) return;
-        ifrit?.CastFromHelper(Actions.SearingWind, holder, at: holder.Placement());
+        ifrit?.CastFromHelper(Actions.SearingWind, holder.Position, originator: holder);
     }
 
     private void CrimsonCycloneAwaken()

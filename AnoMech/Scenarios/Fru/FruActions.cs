@@ -258,11 +258,11 @@ public static class FruActions
         Timing = new() { DamageDelay = 0.65f },
     };
 
-    // Cast from a helper on its holder's spot, so the holder is the one excluded.
+    // Comes out of its holder, who isn't caught by it.
     public static readonly EnemyAction Shadoweye = new(ActionId.Shadoweye)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Area = new() { ExcludeCaster = true },
+        Area = new() { ExcludeOriginator = true },
         Effects = [Gaze(lookAway: true)],
     };
 

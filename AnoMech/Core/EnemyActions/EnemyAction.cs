@@ -63,8 +63,8 @@ public sealed record AreaSpec
     // Changes the area's shape; required when the sheet's CastType is Custom.
     public CastType? CastTypeOverride { get; init; }
 
-    // Spares the one character on caster's spot.
-    public bool ExcludeCaster { get; init; }
+    // Spares the cast's originator, whom retail leaves out of the action's targets.
+    public bool ExcludeOriginator { get; init; }
 
     // Filters or orders the characters caught in the area before effects are applied.
     public Func<EnemyActionContext, IReadOnlyList<SimCharacter>, IReadOnlyList<SimCharacter>>? AdjustTargets { get; init; }

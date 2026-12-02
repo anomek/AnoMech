@@ -348,10 +348,13 @@ public sealed class SimEnemy : SimNpc
     // than its spawn name (TOP's Omega-M in its Omega-F form); null = its spawn NameId.
     public uint? HelperName { get; set; }
 
-    // The action cast by one of the zone's pooled helpers acting for this enemy, standing at `at`
-    // (this enemy's placement by default). A dead or despawned enemy still casts, unlinked.
-    public void CastFromHelper(EnemyAction action, CastTarget target = default, Placement? at = null, byte animationVariation = 0) =>
-        world.CastFromHelper(this, action, target, at ?? this.Placement(), animationVariation);
+    // The action cast by one of the zone's pooled helpers acting for this enemy, standing at `at`:
+    // by default on the originator, else this enemy's placement. The originator is the player the
+    // action comes out of (EnemyActionContext.Originator, AreaSpec.ExcludeOriginator). A dead or
+    // despawned enemy still casts, unlinked.
+    public void CastFromHelper(EnemyAction action, CastTarget target = default, Placement? at = null, byte animationVariation = 0,
+        SimCharacter? originator = null) =>
+        world.CastFromHelper(this, action, target.From(originator), at ?? originator?.Placement() ?? this.Placement(), animationVariation);
 
     public void CastFromHelper(uint actionId, CastTarget target = default, Placement? at = null, float animationLock = 0.6f) =>
         CastFromHelper(new EnemyAction(actionId) { Cast = new() { AnimationLock = animationLock } }, target, at);

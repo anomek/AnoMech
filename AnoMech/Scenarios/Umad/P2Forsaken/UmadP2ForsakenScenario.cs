@@ -237,7 +237,7 @@ public sealed class UmadP2ForsakenScenario : IMultiplayerReplayable
                     var position = character.Placement();
                     var closest = party.Find.Closest(character.Position, character);
                     if (closest != null) position = position.Face(closest.Position);
-                    kefka?.CastFromHelper(UmadActions.Spellwave, at: position);
+                    kefka?.CastFromHelper(UmadActions.Spellwave, at: position, originator: character);
                     break;
             }
         });

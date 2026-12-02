@@ -146,7 +146,7 @@ public static class UmadActions
     public static readonly EnemyAction Spellwave = new(UmadConstants.ActionId.Spellwave)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Area = new() { Size = MathF.PI / 4, ExcludeCaster = true },
+        Area = new() { Size = MathF.PI / 4, ExcludeOriginator = true },
         Effects = [Damage(MagicVulns), LongMagicVulnerabilityUp],
         Timing = new() { DamageDelay = 0.62f },
     };

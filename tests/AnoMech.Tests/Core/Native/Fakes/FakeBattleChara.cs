@@ -73,6 +73,8 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
             {
                 ["omen_delay"] = SimTimeline.F(cast.OmenDelay, "F1"),
                 ["ballista"] = Id(cast.Ballista) is var b and not 0 ? b.ToString("X8") : "",
+                // As the replay's: the fields no other column carries. The proxy repeats the id and leaves padding zero.
+                ["packet"] = $"type={(byte)cast.ActionType} action={cast.ActionId} pad=0",
             });
         a.IsCasting = true;
         a.CastActionId = cast.ActionId;
@@ -100,6 +102,12 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
                 // Not a replay column: the hits by entity id, for comparing two clients' rows.
                 ["targets"] = string.Join(" ", (effect.Targets ?? []).Select(t => Id(t.Id).ToString("X8"))),
                 ["effects"] = EffectSignatures(effect),
+                // The packet's own position, unlike the row's x/z (the caster's).
+                ["ae_pos"] = $"{SimTimeline.F(effect.Position.X)},{SimTimeline.F(effect.Position.Y)},{SimTimeline.F(effect.Position.Z)}",
+                // As the replay's: the header fields no other column carries; the proxy sends 0xE0000000 for no ballista.
+                ["packet"] = $"target_type={effect.AnimationTarget?.Type ?? 0:X} spell={effect.SpellId} type={(byte)effect.ActionType} flags={effect.Flags:X2} "
+                             + $"source_seq={effect.SourceSequence} ballista={effect.Ballista?.ObjectId ?? 0xE0000000:X} pad=0",
+                ["entries"] = EffectEntries(effect),
             });
         owner.RecordEffect(sequence, EntityId, effect.ActionId);
         if (Actor is { } caster)
@@ -124,6 +132,17 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
             var cls = id == EntityId ? "self" : id >> 28 == 1 ? "party" : "enemy";
             var types = (t.Effects ?? []).Select(e => e.Type).Where(type => type != 0).Distinct().Order().Select(type => type.ToString("X2"));
             return $"{cls}:" + (string.Join("/", types) is { Length: > 0 } joined ? joined : "-");
+        }));
+
+    // As the replay's `entries` column: every entry of each target, as type.param0..param4.value.
+    private string EffectEntries(ActionEffectData effect)
+        => string.Join(" ", (effect.Targets ?? []).Select(t =>
+        {
+            var id = Id(t.Id);
+            var cls = id == EntityId ? "self" : id >> 28 == 1 ? "party" : "enemy";
+            var entries = (t.Effects ?? []).Where(e => e.Type != 0)
+                .Select(e => $"{e.Type:X2}.{e.Param0:X2}{e.Param1:X2}{e.Param2:X2}{e.Param3:X2}{e.Param4:X2}.{e.Value}");
+            return $"{cls}:" + (string.Join(",", entries) is { Length: > 0 } joined ? joined : "-");
         }));
 
     // Directions 1 (sheet angle) and 2 (random) aren't faked; 6 comes as the push packet.

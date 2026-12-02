@@ -40,6 +40,10 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         var castTime = action.Cast.CastSecondsOverride ?? MathF.Max(0f, sheetCastTime - CastSpec.ActionEffectOffset);
         // Only a ground-target action goes out without a target; any other action aimed at a point
         // still targets its caster, or the client never applies the effect (no flytext until despawn).
+        // A ground-target action is always aimed at a point: cast at a character or at nothing, it
+        // takes where that character, or the caster, stands as it starts. The character stays the
+        // action's target for its effects.
+        if (location is null && sheetRow?.TargetArea == true) location = (target ?? caster).Position;
         GameObjectId? castTarget = location is not null && sheetRow?.TargetArea == true ? null : (target ?? caster).GameObjectId;
         DiagnosticLog.Info(
             $"[EnemyAction] Cast: {Natives.Data.ActionName(id)} ({id}) by {CasterName} from ({caster.Position.X:F1},{caster.Position.Z:F1}) castSeconds={castTime:F2}.");
@@ -61,7 +65,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             {
                 if (handle.IsCancelled) return;
                 if (casting == handle) casting = null;
-                Resolve(action, target, location, delivery, MathF.Max(0f, releaseAt - resolveAt));
+                Resolve(action, target, at.Originator, location, delivery, MathF.Max(0f, releaseAt - resolveAt));
             });
         Schedule(releaseAt, () =>
         {
@@ -98,7 +102,6 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
     {
         var id = action.ActionId;
         if (target == caster) target = null;
-        var aim = location ?? target?.Position;
         // The client plays the release along the caster's model facing, not the packet's rotation, and
         // a turn reaches the model only on the next flush, so an unseen helper snaps to its target.
         if (action.Cast.FaceTarget && target is not null)
@@ -110,7 +113,12 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         }
         var outcomes = delivery.Outcomes.Where(o => o.Damage is not null || o.Push is not null || o.Dodged || o.StatusGains.Count > 0).ToList();
         var listed = new List<SimCharacter>();
-        if (target is not null) listed.Add(target);
+        // Retail lists the caster, with nothing done to it, of a single-target action aimed at itself
+        // and of a ground circle; a single-target action aimed at a ground point lists no one.
+        var castType = action.Area.CastTypeOverride ?? Natives.Data.Action(id)?.CastType;
+        if (castType is CastType.SingleTarget && castTarget is not null) listed.Add(target ?? caster);
+        else if (castType is CastType.GroundCircle) listed.Add(caster);
+        else if (target is not null) listed.Add(target);
         listed.AddRange(outcomes.Select(o => o.Target));
         var targets = new List<ActionEffectTarget>();
         var confirmations = new List<(SimCharacter Target, byte Index)>();
@@ -139,29 +147,27 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         }
         delivery.Sequence = cast.NativeActionEffect(
             id, action.Cast.AnimationLock, (ushort)id, animationVariation, ActionType.Action, 0,
-            rotation: caster.Rotation + action.Cast.Rotation, position: aim ?? caster.Position, animationTargetId: castTarget, targets: targets);
+            rotation: caster.Rotation + action.Cast.Rotation, position: castTarget is null ? location : null, animationTargetId: castTarget, targets: targets);
         delivery.Confirmations = confirmations;
         if (delivery.ImpactDue) ConfirmDamage(delivery);
     }
 
-    private void Resolve(EnemyAction action, SimCharacter? target, Vector3? location, Delivery delivery, float releaseDelay)
+    private void Resolve(EnemyAction action, SimCharacter? target, SimCharacter? originator, Vector3? location, Delivery delivery, float releaseDelay)
     {
         var party = world.Party;
         var origin = target is not null && target != caster && IsDirectional(action)
             ? caster.Placement().Face(target.Position)
             : target?.Placement()
               ?? (location is { } at ? new Placement(at, caster.Rotation) : caster.Placement());
-        var ctx = new EnemyActionContext(action, caster, target, origin, party, releaseDelay);
+        var ctx = new EnemyActionContext(action, caster, target, originator, origin, party, releaseDelay);
 
         // A party member's own action never hits them.
         IReadOnlyList<SimCharacter> hits = IsSingleTarget(action)
             ? party.ActiveMembers().Where(m => ReferenceEquals(m, target)).ToList()
             : AreaHits(action, origin, origin.Position == caster.Position ? caster.HitboxRadius : 0f, party)
                 .Where(h => h != caster).ToList();
-        if (action.Area.ExcludeCaster
-            && hits.MinBy(h => DistanceXZ(h.Position, caster.Position)) is { } baiter
-            && DistanceXZ(baiter.Position, caster.Position) <= ExcludeCasterThreshold)
-            hits = hits.Where(h => h != baiter).ToList();
+        if (action.Area.ExcludeOriginator && originator is not null)
+            hits = hits.Where(h => h != originator).ToList();
         if (action.Area.AdjustTargets is { } adjust) hits = adjust(ctx, hits);
         ctx.Hits = hits;
         if (!IsSingleTarget(action))
@@ -206,8 +212,6 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         }
     }
 
-    private const float ExcludeCasterThreshold = 0.01f;
-
     // The ActionEffect's limit; damage, knockback and the marker take three.
     private const int MaxEffectsPerTarget = 8;
 
@@ -228,9 +232,6 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             .Where(e => e != caster && e.IsAlive() && query.SignedDistance(e.Position) <= e.HitboxRadius)
             .ToList();
     }
-
-    private static float DistanceXZ(Vector3 a, Vector3 b)
-        => MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
 
     // No area, only the cast target is hit.
     private static bool IsSingleTarget(EnemyAction action)

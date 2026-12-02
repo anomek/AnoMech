@@ -256,7 +256,7 @@ public static class UwuActions
     public static readonly EnemyAction SearingWind = new(ActionId.SearingWind)
     {
         Cast = new() { AnimationLock = 0.6f },
-        Area = new() { CastTypeOverride = CastType.Circle, ExcludeCaster = true },
+        Area = new() { CastTypeOverride = CastType.Circle, ExcludeOriginator = true },
         Effects = [Damage(Lethal)],
         Timing = new() { DamageDelay = 0.31f },
     };

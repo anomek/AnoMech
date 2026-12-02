@@ -235,7 +235,7 @@ public sealed class FruP3UltimateRelativityScenario : IScenario
             if (!state.Shadoweye(role))
                 CastOn(state.DarkWater(role) ? Actions.DarkWater : Actions.DarkEruption, role);
             else if (world.Party.Get(role) is { } holder && holder.IsAlive())
-                oracle?.CastFromHelper(Actions.Shadoweye, at: holder.Placement());
+                oracle?.CastFromHelper(Actions.Shadoweye, originator: holder);
         }
     }
 

@@ -18,12 +18,13 @@ public sealed class EnemyActionContext
     // Surecast, Arm's Length, Inner Strength.
     internal static readonly ushort[] KnockbackImmunityStatuses = [160, 1209, 2663];
 
-    internal EnemyActionContext(EnemyAction action, SimCharacter caster, SimCharacter? target, Placement origin, SimParty party, float releaseDelay)
+    internal EnemyActionContext(EnemyAction action, SimCharacter caster, SimCharacter? target, SimCharacter? originator, Placement origin, SimParty party, float releaseDelay)
     {
         this.releaseDelay = releaseDelay;
         Action = action;
         Caster = caster;
         Target = target;
+        Originator = originator;
         Origin = origin;
         Party = party;
     }
@@ -35,6 +36,8 @@ public sealed class EnemyActionContext
     // An enemy, or a party member using an action through SimParty.Act.
     public SimCharacter Caster { get; }
     public SimCharacter? Target { get; }
+    // The player the action comes out of; see CastTarget.Originator.
+    public SimCharacter? Originator { get; }
     public Placement Origin { get; }
     public SimParty Party { get; }
     // Everyone the area caught, nearest to Origin first.
