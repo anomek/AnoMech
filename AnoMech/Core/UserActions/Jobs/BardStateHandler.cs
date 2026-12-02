@@ -85,10 +85,7 @@ internal sealed unsafe class BardStateHandler : IUserActionHandler
     {
         if (Plugin.Game?.World.Children.OfType<SimEnemy>().FirstOrDefault(e => e.IsActive && (ulong)e.GameObjectId == targetId) is not { } enemy) return;
         foreach (var dot in Dots.Where(enemy.HasStatus))
-        {
-            enemy.RemoveStatus(dot);
-            enemy.AddStatusParam(dot, 0, DotSeconds);
-        }
+            enemy.AddStatus(dot, DotSeconds);
     }
 
     private void Sing(BardGauge* g, SongFlags song, SongFlags lastPlayed)

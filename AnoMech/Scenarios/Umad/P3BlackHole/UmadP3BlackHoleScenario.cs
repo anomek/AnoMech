@@ -340,7 +340,7 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     {
         var kefkaPos = new Placement(new Vector3(0.000f, 0.000f, 0.000f), 0);
         world.Events.Add(0f, () => kefka = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.KefkaP3, NameId: BNpcNameId.Kefka, Level: 100, Targetable: false, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.KefkaP3, Placement: new Placement(new Vector3(0.000f, 0.000f, 0.000f), 0.000f))));
-        world.Events.Add(5.88f, () => kefka?.AddStatus(StatusId.Max, stacks: (ushort)506, overrideStacks: true));
+        world.Events.Add(5.88f, () => kefka?.AddStatus(StatusId.Max, statusParam: 506));
         world.Events.Add(5.88f, () => kefka?.SetModelState((byte)0x05));
         world.Events.Add(5.88f, () => kefka?.SetPosition(kefkaPos));
         world.Events.Add(6.05f, () => kefka?.PlayActionTimeline(TimelineId.KefkaP3Show));

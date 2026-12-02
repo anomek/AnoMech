@@ -98,7 +98,7 @@ internal sealed unsafe class ViperStateHandler : IUserActionHandler
         var handsOver = (g->SerpentComboState & 3) == TwinPresses && player.HasStatus(own);
         player.RemoveStatus(own);
         player.RemoveStatus(partner);
-        if (handsOver) player.AddStatusParam(partner, 0, partnerSeconds);
+        if (handsOver) player.AddStatus(partner, partnerSeconds);
         SpendPress(g);
     }
 }

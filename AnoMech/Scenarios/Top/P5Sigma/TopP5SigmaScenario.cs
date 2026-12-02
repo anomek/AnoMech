@@ -88,7 +88,7 @@ public sealed class TopP5SigmaScenario : IMultiplayerReplayable
 
     private void Run_OtherDebuffs()
     {
-        state.DynamisTargets.ForEach(p => p.AddStatus(StatusId.QuickeningDynamis, stacks: 1));
+        state.DynamisTargets.ForEach(p => p.AddStatus(StatusId.QuickeningDynamis));
         world.Events.Add(11.82f, () => state.HelloWorldTargets.Get(0)?.AddStatus(StatusId.HelloNearWorld, 56.000f));
         world.Events.Add(11.82f, () => state.HelloWorldTargets.Get(1)?.AddStatus(StatusId.HelloDistantWorld, 56.000f));
         world.Events.Add(28.39f, () => party.ForEachActive(member => member.AddStatus(StatusId.Looper, 18.000f)));

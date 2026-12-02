@@ -75,8 +75,8 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
     {
         world.Events.Add(0.5f, () =>
         {
-            party.ForEachActive(member => member.AddStatus(StatusId.QuickeningDynamis, stacks: 1));
-            state.DoubleDynamicTargets.ForEach(member => member.AddStatus(StatusId.QuickeningDynamis, stacks: 1));
+            party.ForEachActive(member => member.AddStatus(StatusId.QuickeningDynamis));
+            state.DoubleDynamicTargets.ForEach(member => member.AddStatus(StatusId.QuickeningDynamis));
         });
         world.Events.Add(9.21f, () =>
         {

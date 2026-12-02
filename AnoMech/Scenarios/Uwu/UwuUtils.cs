@@ -57,7 +57,7 @@ public class UwuUtils(SimWorld world)
     public void Awaken(SimEnemy? enemy, bool isUltima)
     {
         enemy?.RemoveStatus(StatusId.AetheriallyCharged);
-        enemy?.AddStatusParam(StatusId.Woken, WokenParam(isUltima));
+        enemy?.AddStatus(StatusId.Woken, statusParam: WokenParam(isUltima));
         enemy?.SetAnimationState(0, AwakenedAnimationState);
     }
 

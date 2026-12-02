@@ -24,10 +24,10 @@ internal static class MovementSpeed
             switch (Natives.Data.Status(status.StatusId)?.ParamEffect)
             {
                 case Faster:
-                    faster += status.Stacks;
+                    faster += status.StatusParam;
                     break;
                 case Slower:
-                    slower += status.Stacks;
+                    slower += status.StatusParam;
                     break;
             }
         }

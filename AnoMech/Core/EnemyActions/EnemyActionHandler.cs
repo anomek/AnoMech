@@ -285,7 +285,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             .GroupBy(s => s.Slot)
             .Select(g => g.FirstOrDefault(s => s.IsActive) ?? g.First())
             .Select(s => new EffectResultStatus((byte)s.Slot, s.IsActive
-                ? new StatusSlot(s.StatusId, EnemyActionContext.RetailParam(s), s.RemainingTime, (s.ShownSource ?? s.SourceObject).ObjectId)
+                ? new StatusSlot(s.StatusId, s.StatusParam, s.RemainingTime, (s.ShownSource ?? s.SourceObject).ObjectId)
                 : default))
             .ToList();
 

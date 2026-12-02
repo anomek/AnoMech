@@ -175,7 +175,7 @@ public sealed class FruP3UltimateRelativityScenario : IScenario
         {
             if (Wave(clock) != wave) continue;
             var param = state.Clockwise(clock) ? HourglassClockwiseParam : HourglassCounterclockwiseParam;
-            hourglasses[clock]?.AddStatusParam(StatusId.HourglassRotation, param, 4f);
+            hourglasses[clock]?.AddStatus(StatusId.HourglassRotation, 4f, statusParam: param);
             hourglasses[clock]?.Cast(ActionId.SinboundMeltdownCast, animationLock: 0.2f);
         }
         SetHourglasses(MapEffect.RelativityHourglassEmptying, clock => Wave(clock) == wave);

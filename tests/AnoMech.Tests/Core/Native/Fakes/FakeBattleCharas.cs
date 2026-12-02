@@ -112,8 +112,8 @@ internal sealed class FakeBattleCharas : IBattleCharas
                     + (AppearanceText(config.Appearance) is { Length: > 0 } appearance ? $" appearance={appearance}" : ""));
         foreach (var status in config.Statuses ?? [])
         {
-            actor.Statuses[(status.StatusId, FakeCharacter.StatusSource(0xE0000000))] = new StatusSlot(status.StatusId, status.Param, 0f, 0xE0000000);
-            Timeline.Add("status_gain", entityId, name, status.StatusId.ToString(), "", detail: $"dur=0.0 param={status.Param} on_spawn");
+            actor.Statuses[(status.StatusId, FakeCharacter.StatusSource(0xE0000000))] = new StatusSlot(status.StatusId, status.StatusParam, 0f, 0xE0000000);
+            Timeline.Add("status_gain", entityId, name, status.StatusId.ToString(), "", detail: $"dur=0.0 param={status.StatusParam} on_spawn");
         }
         return new FakeBattleChara(this, slot);
     }

@@ -72,7 +72,7 @@ public sealed class FruP2LightRampantScenario : IScenario
 
         world.Events.Add(0f, SpawnActors);
         world.Events.Add(0.6f, () => usurper?.SetModelState(4));
-        world.Events.Add(0.6f, () => usurper?.AddStatusParam(TransfigurationStatus, UsurperLightTransformation));
+        world.Events.Add(0.6f, () => usurper?.AddStatus(TransfigurationStatus, statusParam: UsurperLightTransformation));
         world.Events.Add(1.73f, () => usurper?.Cast(ActionId.Unnamed, Vector3.Zero, animationLock: 1.1f));
         world.Events.Add(2.79f, () => usurper?.SetPosition(new Placement(Vector3.Zero, MathF.PI)));
         world.Events.Add(3f, () => usurper?.Cast(Actions.LightRampant));
@@ -132,7 +132,7 @@ public sealed class FruP2LightRampantScenario : IScenario
         {
             if (world.Party.Get(role) is not { } member || !member.IsAlive()) continue;
             if (state.InitialStacks(role) is > 0 and var stacks && usurper is not null)
-                member.AddStatus(StatusId.Lightsteeped, 36f, stacks, overrideStacks: true)?.ShownAsFrom(usurper);
+                member.AddStatus(StatusId.Lightsteeped, 36f, statusParam: (ushort)stacks)?.ShownAsFrom(usurper);
             if (state.BaitsHammer(role)) member.AttachLockonVfx(LockonId.LuminousHammer);
         }
         foreach (var role in state.Weights)

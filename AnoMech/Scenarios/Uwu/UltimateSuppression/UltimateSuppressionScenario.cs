@@ -474,7 +474,7 @@ public class UltimateSuppressionScenario : IMultiplayerReplayable
         {
             state.PlayerGaol!.SetTargetable(false);
 
-            state.PlayerGaol!.AddStatusParam(StatusId.Fetters, 0);
+            state.PlayerGaol!.AddStatus(StatusId.Fetters);
             state.PlayerGaol.StopMoving();
         });
 

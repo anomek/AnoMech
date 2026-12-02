@@ -152,11 +152,9 @@ public sealed class SimTether : ISimObject
         {
             if (conditionalStatus.Condition(this))
             {
-                // Pinned at 1 stack (not the AddStatus default of "add one more") -- this runs
-                // every tick the condition holds, so the additive default would pile on a new
-                // stack per tick instead of just holding the debuff present.
-                currentSource?.AddStatus(conditionalStatus.StatusId, stacks: 1, overrideStacks: true);
-                currentTarget?.AddStatus(conditionalStatus.StatusId, stacks: 1, overrideStacks: true);
+                // Runs every tick the condition holds: only held, never re-added.
+                if (currentSource is { } source && !source.HasStatus(conditionalStatus.StatusId)) source.AddStatus(conditionalStatus.StatusId);
+                if (currentTarget is { } target && !target.HasStatus(conditionalStatus.StatusId)) target.AddStatus(conditionalStatus.StatusId);
             }
             else
             {

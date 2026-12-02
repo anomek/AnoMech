@@ -216,11 +216,11 @@ public sealed class FruP2DiamondDustScenario : IScenario
     private void TurnUsurperToLightAndMirrorToIce()
     {
         mirror?.ActorControl.Transform(MirrorIceBNpcState);
-        mirror?.AddStatusParam(TransfigurationStatus, MirrorIceTransformation);
+        mirror?.AddStatus(TransfigurationStatus, statusParam: MirrorIceTransformation);
         if (usurper is { } boss) world.Map.DirectorUpdate(0x80000027U, 0x4U, 0x2U, UsurperBattleTalk, boss.EntityId);
         usurper?.SetModeAttributeFlags(0xFC);
         usurper?.ActorControl.Transform(UsurperLightBNpcState);
-        usurper?.AddStatusParam(TransfigurationStatus, UsurperLightTransformation);
+        usurper?.AddStatus(TransfigurationStatus, statusParam: UsurperLightTransformation);
     }
 
     // The player slides on their own, by Thin Ice's param; the strat slides the bots.
@@ -228,7 +228,7 @@ public sealed class FruP2DiamondDustScenario : IScenario
     {
         world.Map.AddEffect(MapEffect.FreezeFloor, MapEffect.P2Platform);
         foreach (var member in world.Party.ActiveMembers())
-            member.AddStatusParam(StatusId.ThinIce, ThinIceSlideParam, IceEnd - IceStart);
+            member.AddStatus(StatusId.ThinIce, IceEnd - IceStart, statusParam: ThinIceSlideParam);
     }
 
     public void OnActionResolved(ActionResolved resolved) => LeaveStarWhereFrigidStoneLanded(resolved);

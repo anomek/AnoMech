@@ -79,7 +79,7 @@ public record struct EnemySpawnConfig(
     // What SetAnimationState sets, already in place at spawn: 4 bits per slot.
     byte AnimationState = 0);
 
-public readonly record struct SpawnStatus(ushort StatusId, ushort Param = 0);
+public readonly record struct SpawnStatus(ushort StatusId, ushort StatusParam = 0);
 
 // The weapons, gear and customize bytes retail's spawn packet carries. The client builds human and
 // demihuman models from these parts; a demihuman spawned without them draws nothing.
@@ -116,7 +116,7 @@ public sealed class SimEnemy : SimNpc
 
     public uint BNpcBaseId { get; }
 
-    public EnemySpawnConfig SpawnConfig { get; internal set; }
+    public EnemySpawnConfig SpawnConfig { get; }
 
 
     // Live via GameObject::GetName() so engine-driven renames propagate (the Name[] buffer is
@@ -153,18 +153,20 @@ public sealed class SimEnemy : SimNpc
 
     // The engine's own NpcSpawn handler creates the actor and enables its draw, as for a real
     // server spawn.
-    private SimEnemy(IBattleCharaProxy proxy, uint bNpcBaseId, string displayName, EnemyListMode enemyListMode, SimWorld world)
+    private SimEnemy(IBattleCharaProxy proxy, EnemySpawnConfig config, string displayName, SimWorld world)
         : base(proxy, world.Coordinates,
             self => new SimulatedMotion(() => self.Proxy, world.Coordinates, self.ActorControl, ObstacleField.Empty, BossTurnSpeed, npc: true))
     {
         motion = (SimulatedMotion)Motion;
-        BNpcBaseId = bNpcBaseId;
+        SpawnConfig = config;
+        BNpcBaseId = config.BNpcBaseId;
         DisplayName = displayName;
-        EnemyListMode = enemyListMode;
+        EnemyListMode = config.EnemyList;
         actions = new EnemyActionHandler(this, Casting, world);
         events = world.Events;
         this.world = world;
         SimEvents = world.SimEvents;
+        foreach (var status in config.Statuses ?? []) AddStatusFromSpawn(status.StatusId, status.StatusParam);
     }
 
     // Spawns the BattleChara through the engine's own NpcSpawn handler (see
@@ -183,11 +185,7 @@ public sealed class SimEnemy : SimNpc
         if (Natives.BattleCharas.SpawnBattleNpcFromPacket(config, world.Coordinates.ToGlobal(config.Placement), out var entityId) is not { } chara)
             return null;
         var displayName = Natives.Data.BNpcName(config.NameId) ?? $"BNpc {config.BNpcBaseId:X}";
-        var enemy = new SimEnemy(chara, config.BNpcBaseId, displayName, config.EnemyList, world)
-        {
-            SpawnConfig = config,
-        };
-        foreach (var status in config.Statuses ?? []) enemy.AdoptSpawnStatus(status.StatusId, status.Param);
+        var enemy = new SimEnemy(chara, config, displayName, world);
         enemy.BeginPacketSpawn(entityId, config.Placement);
         return enemy;
     }
