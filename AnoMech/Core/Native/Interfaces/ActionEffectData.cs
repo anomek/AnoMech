@@ -38,17 +38,14 @@ public readonly record struct ActionEffectEntry(byte Type, byte Param0, byte Par
     private const byte UnknownType3D = 0x3D;
     private const byte AnimationStateType = 0x48;
     private const byte ModelStateType = 0x49;
-    private const byte UnaspectedElement = 7;
     // Param4 bit: Param3 carries bits 16-23 of the amount.
     private const byte LargeValueFlag = 0x40;
     // Param4 bit: the effect applies to the source.
     private const byte AtSourceFlag = 0x80;
 
-    // AttackType as in the Action sheet: 1-4 physical, 5 magic, 6 darkness; 0 is typeless and sends
-    // no element either, which is a push's zero hit.
-    public static ActionEffectEntry Damage(uint amount, byte attackType) => new(
-        DamageType, 0,
-        attackType == 0 ? (byte)0 : (byte)(UnaspectedElement << 4 | (attackType & 0x0F)),
+    // attackType and aspect as in the Action sheet; both 0 is a typeless hit.
+    public static ActionEffectEntry Damage(uint amount, byte attackType, byte aspect) => new(
+        DamageType, 0, (byte)(aspect << 4 | (attackType & 0x0F)),
         0, (byte)(amount >> 16), amount > ushort.MaxValue ? LargeValueFlag : (byte)0, (ushort)amount);
 
     public static ActionEffectEntry Dodge() => new(DodgeType, 0, 0, 0, 0, 0, 0);

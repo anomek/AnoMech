@@ -39,6 +39,7 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
             row.Bool("CanTargetSelf"),
             row.Bool("CanTargetParty"),
             row.SByte("AttackType"),
+            row.Byte("Aspect"),
             row.Bool("TargetArea"),
             row.Bool("IsPlayerAction"),
             row.Byte("ClassJobLevel"),

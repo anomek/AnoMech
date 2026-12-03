@@ -32,6 +32,7 @@ internal sealed class GameData : IGameData
             row.CanTargetSelf,
             row.CanTargetParty,
             (sbyte)row.AttackType.RowId,
+            row.Aspect,
             row.TargetArea,
             row.IsPlayerAction,
             row.ClassJobLevel,

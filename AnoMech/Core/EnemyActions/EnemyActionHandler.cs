@@ -135,15 +135,20 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             var first = targets.Count == 0;
             var effects = new List<ActionEffectEntry>();
             if (first && delivery.Unknown3D) effects.Add(ActionEffectEntry.Unknown3D());
+            // A hit for 0 gets an EffectResult only when the action changes the target's statuses.
+            var statusesChanged = outcome is { StatusGains.Count: > 0 } or { StatusLosses.Count: > 0 };
             if (outcome?.Damage is { } damage)
             {
-                effects.Add(ActionEffectEntry.Damage(damage.Amount, damage.Kind.AttackType()));
-                confirmations.Add((who, (byte)targets.Count));
+                effects.Add(ActionEffectEntry.Damage(damage.Amount, damage.Type.AttackType, damage.Type.Aspect));
+                if (damage.Amount > 0 || statusesChanged) confirmations.Add((who, (byte)targets.Count));
             }
-            // A push that deals nothing still gets a typeless zero hit, and no EffectResult; an
-            // NPC's gets only its Knockback entry.
+            // A push that deals nothing still gets a typeless zero hit; an NPC's gets only its
+            // Knockback entry.
             else if (outcome?.Push is not null && who is ISimPartyMember)
-                effects.Add(ActionEffectEntry.Damage(0, 0));
+            {
+                effects.Add(ActionEffectEntry.Damage(0, 0, 0));
+                if (statusesChanged) confirmations.Add((who, (byte)targets.Count));
+            }
             else if (outcome?.Dodged == true)
                 effects.Add(ActionEffectEntry.Dodge());
             foreach (var (statusId, param) in outcome?.StatusLosses ?? [])

@@ -214,6 +214,7 @@ public static class DsrActions
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Gaze(lookAway: true)],
         Timing = new() { ImpactDelay = impactDelay },
+        DeathExplanation = "looked at the gaze",
     };
 
     public static readonly EnemyAction DragonsGazeHit = DragonsGaze(ActionId.DragonsGazeHit, 0.45f);

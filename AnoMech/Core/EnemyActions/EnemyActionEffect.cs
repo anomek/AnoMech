@@ -19,13 +19,11 @@ public interface IEnemyActionEffect
 // Authoring helpers: `using static AnoMech.Core.EnemyActions.EnemyActionEffects;`.
 public static class EnemyActionEffects
 {
-    // The damage kind comes from the Action sheet's AttackType; override it only where the game's
-    // own hit carries a different one.
-    public static IEnemyActionEffect Damage(Severity? severity = null, Distribution? split = null, DamageKind? kindOverride = null)
-        => Damage(VulnSpec.None, severity, split, kindOverride);
+    public static IEnemyActionEffect Damage(Severity? severity = null, Distribution? split = null)
+        => Damage(VulnSpec.None, severity, split);
 
-    public static IEnemyActionEffect Damage(VulnSpec vulns, Severity? severity = null, Distribution? split = null, DamageKind? kindOverride = null)
-        => new DamageEffect(vulns, severity ?? Severity.Normal, split ?? Distribution.Each, kindOverride);
+    public static IEnemyActionEffect Damage(VulnSpec vulns, Severity? severity = null, Distribution? split = null)
+        => new DamageEffect(vulns, severity ?? Severity.Normal, split ?? Distribution.Each);
 
     public static VulnSpec VulnerableTo(ushort statusId, float? requiredMitigation = null, int minStacks = 1)
         => VulnSpec.None.VulnerableTo(statusId, requiredMitigation, minStacks);
@@ -90,9 +88,10 @@ public static class EnemyActionEffects
     public static IEnemyActionEffect Push(Func<EnemyActionContext, SimCharacter, float?> distance, float speed, float? pushDelay = null, bool ignoresKbi = true)
         => new KnockbackEffect((ctx, target) => distance(ctx, target) is { } d ? (d, speed) : null, pushDelay, ignoresKbi);
 
-    // Kills by facing alone: with `lookAway`, whoever has the origin in their front 90° arc; without,
-    // whoever has it in their back 90° arc.
-    public static IEnemyActionEffect Gaze(bool lookAway) => new GazeEffect(lookAway);
+    // `onFail` (a kill when none given) applied to those facing wrong: with `lookAway`, whoever has the
+    // origin in their front 90° arc; without, whoever has it in their back 90° arc. The rest dodge.
+    public static IEnemyActionEffect Gaze(bool lookAway, params IEnemyActionEffect[] onFail)
+        => new GazeEffect(lookAway, onFail.Length > 0 ? onFail : [Damage(Severity.Lethal)]);
 
     // The caster dies by this action (a self-destruct). Its death animation waits for
     // CastSpec.AnimationLock, so set that from a replay.
@@ -165,19 +164,19 @@ internal sealed class FilteredEffect(IEnemyActionEffect[] effect, Func<EnemyActi
 }
 
 // A hit on someone an earlier hit already kills still shows its own number.
-internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distribution split, DamageKind? kindOverride) : IEnemyActionEffect
+internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distribution split) : IEnemyActionEffect
 {
     public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
     {
-        var kind = kindOverride ?? DamageKinds.FromAttackType(Natives.Data.Action(ctx.Action.ActionId)?.AttackType ?? 0);
         for (var i = 0; i < hits.Count; i++)
         {
             var target = hits[i];
             var (hit, reason) = split.Assign(ctx, hits, i, target);
             var hitSeverity = hit?.Severity ?? severity;
-            var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, kind, ctx.Party);
+            var type = DamageType.Of(ctx.Action.ActionId, hitSeverity);
+            var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party);
             if (hitSeverity.Kind == SeverityKind.NoHit && cause == null) continue;
-            ctx.ShowDamage(target, hitSeverity.FlyTextAmount(kills: cause != null), kind);
+            ctx.ShowDamage(target, hitSeverity.FlyTextAmount(kills: cause != null), type);
             if (cause != null) ctx.Kill(target, Explain(reason, cause));
         }
     }
@@ -222,23 +221,16 @@ internal sealed class ApplyRuinEffect(RuinSpec ruin, ushort statusId, int times,
     }
 }
 
-internal sealed class GazeEffect(bool lookAway) : IEnemyActionEffect
+internal sealed class GazeEffect(bool lookAway, IEnemyActionEffect[] onFail) : IEnemyActionEffect
 {
     public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
     {
         var from = ctx.Origin.Position;
-        var kind = DamageKinds.FromAttackType(Natives.Data.Action(ctx.Action.ActionId)?.AttackType ?? 0);
-        foreach (var target in hits)
-        {
-            var facing = target.Placement();
-            if (lookAway ? facing.IsLookingAt(from) : facing.IsLookingAwayFrom(from))
-            {
-                ctx.ShowDamage(target, Severity.Lethal.FlyTextAmount(kills: true), kind);
-                ctx.Kill(target, lookAway ? "looked at the gaze" : "faced away from the gaze");
-            }
-            else
-                ctx.Dodge(target);
-        }
+        var failed = hits.Where(t => lookAway ? t.Placement().IsLookingAt(from) : t.Placement().IsLookingAwayFrom(from)).ToList();
+        foreach (var e in onFail)
+            e.Apply(ctx, failed);
+        foreach (var target in hits.Except(failed))
+            ctx.Dodge(target);
     }
 }
 

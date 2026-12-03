@@ -114,6 +114,7 @@ public static class FruActions
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Gaze(lookAway: true)],
         Timing = new() { ImpactDelay = 0.49f },
+        DeathExplanation = "looked at the gaze",
     };
 
     // The range-30 halves hit everything but the 90° behind the Mirror; the range-40 halves hit
@@ -289,6 +290,7 @@ public static class FruActions
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { ExcludeOriginator = true },
         Effects = [Gaze(lookAway: true)],
+        DeathExplanation = "looked at the gaze",
     };
 
     public static readonly EnemyAction Quicken = new(ActionId.Quicken) { Cast = new() { AnimationLock = 1.1f, FaceTarget = false } };

@@ -74,6 +74,7 @@ public static class UmadActions
     public static readonly EnemyAction TeleTrouncingArrowSpawn = new(UmadConstants.ActionId.TeleTrouncingArrowSpawn)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
+        Effects = [Damage(Harmless)],
         Timing = new() { ImpactDelay = 0.63f },
     };
 
@@ -320,11 +321,10 @@ public static class UmadActions
         DeathExplanation = "Primordial Crust ran out",
     };
 
-    // Lands on everyone for 0, typeless, whatever the sheet's AttackType says.
     public static readonly EnemyAction WhiteHole = new(UmadConstants.ActionId.WhiteHole)
     {
         Cast = new() { AnimationLock = 3.1f },
-        Effects = [Damage(Harmless, kindOverride: DamageKind.Typeless)],
+        Effects = [Damage(Harmless)],
         Timing = new() { ImpactDelay = 1.43f },
     };
 
@@ -486,7 +486,7 @@ public static class UmadActions
             Cast = new() { AnimationLock = 2.1f },
             Effects =
             [
-                Damage(VulnerableTo(lethalWound).ProtectedBy(cleansedBy), kindOverride: DamageKind.Typeless),
+                Damage(VulnerableTo(lethalWound).ProtectedBy(cleansedBy), Flat),
                 OnHavingStatus(lethalWound, RemoveStatus(cleansedBy, inActionEffect: false)),
                 RemoveStatus(UmadConstants.StatusId.WhiteWound, inActionEffect: false),
                 RemoveStatus(UmadConstants.StatusId.BlackWound, inActionEffect: false),
@@ -549,13 +549,13 @@ public static class UmadActions
     public static readonly EnemyAction DeathSurge = new(UmadConstants.ActionId.DeathSurge)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage(kindOverride: DamageKind.Typeless)],
+        Effects = [Damage(Harmless)],
         Timing = new() { ImpactDelay = 0.8f },
     };
 
     public static readonly EnemyAction DeathSurgeWipe = DeathSurge with
     {
-        Effects = [Damage(Lethal, kindOverride: DamageKind.Typeless)],
+        Effects = [Damage(InstantDeath)],
         DeathExplanation = "Allagan Field holder died",
     };
 
@@ -664,13 +664,16 @@ public static class UmadActions
             foreach (var target in hits)
             {
                 if (ctx.IsKilled(target) || !target.IsAlive()) continue;
+                var dies = target.HasStatus(UmadConstants.StatusId.MeanestExistence) && !target.HasStatus(UmadConstants.StatusId.PrimordialCrust);
+                var severity = dies ? InstantDeath : Normal;
+                ctx.ShowDamage(target, severity.FlyTextAmount(kills: dies), DamageType.Of(ctx.Action.ActionId, severity));
+                if (dies)
+                {
+                    ctx.Kill(target, "hit with Meanest Existence and no Primordial Crust");
+                    continue;
+                }
                 if (target.HasStatus(UmadConstants.StatusId.MeanestExistence))
                 {
-                    if (!target.HasStatus(UmadConstants.StatusId.PrimordialCrust))
-                    {
-                        ctx.Kill(target, "hit with Meanest Existence and no Primordial Crust");
-                        continue;
-                    }
                     target.RemoveStatus(UmadConstants.StatusId.PrimordialCrust);
                     target.RemoveStatus(UmadConstants.StatusId.FirstInLine);
                     target.RemoveStatus(UmadConstants.StatusId.SecondInLine);

@@ -59,10 +59,10 @@ public sealed class EnemyActionContext
     public bool IsKilled(SimCharacter who) => outcomes.TryGetValue(who, out var outcome) && outcome.Killed;
 
     // The largest hit is the one shown.
-    public void ShowDamage(SimCharacter who, uint amount, DamageKind kind)
+    public void ShowDamage(SimCharacter who, uint amount, DamageType type)
     {
         var outcome = Outcome(who);
-        if (outcome.Damage is not { } shown || amount > shown.Amount) outcome.Damage = (amount, kind);
+        if (outcome.Damage is not { } shown || amount > shown.Amount) outcome.Damage = (amount, type);
     }
 
     // Decided now; moves the character after `delay` (null = TimingSpec.ImpactDelay), unless it died
@@ -144,7 +144,7 @@ public sealed class EnemyActionContext
     internal sealed class TargetOutcome(SimCharacter target)
     {
         public SimCharacter Target { get; } = target;
-        public (uint Amount, DamageKind Kind)? Damage { get; set; }
+        public (uint Amount, DamageType Type)? Damage { get; set; }
         public bool Killed { get; set; }
         public bool Dodged { get; set; }
         public string? Explanation { get; set; }
