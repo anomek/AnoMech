@@ -249,7 +249,7 @@ public static class UwuActions
     public static readonly EnemyAction InfernoHowl = new(ActionId.InfernoHowl)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage()],
+        Effects = [Damage(), ApplyStatus(StatusId.SearingWind, 30f, atImpact: true, amplitude: DamageOverTimeAmplitude)],
         Timing = new() { ImpactDelay = 1.2f },
     };
 

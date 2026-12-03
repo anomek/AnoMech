@@ -148,8 +148,8 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
                 effects.Add(ActionEffectEntry.Dodge());
             foreach (var (statusId, param) in outcome?.StatusLosses ?? [])
                 effects.Add(ActionEffectEntry.StatusLoss(statusId, param));
-            foreach (var (statusId, param, param0) in outcome?.StatusGains.Take(MaxEffectsPerTarget - 3) ?? [])
-                effects.Add(ActionEffectEntry.StatusGain(statusId, param, param0));
+            foreach (var (statusId, param, amplitude) in outcome?.StatusGains.Take(MaxEffectsPerTarget - 3) ?? [])
+                effects.Add(ActionEffectEntry.StatusGain(statusId, param, amplitude));
             if (outcome?.Push?.KnockbackRow is { } row)
                 effects.Add(ActionEffectEntry.Knockback(row));
             if (first) effects.AddRange(delivery.CasterStates.Select(c => c.Entry));

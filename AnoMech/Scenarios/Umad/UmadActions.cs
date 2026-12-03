@@ -13,11 +13,12 @@ public static class UmadActions
 {
     internal static readonly VulnSpec MagicVulns = VulnerableTo(UmadConstants.StatusId.MagicVulnerabilityUp);
 
+    // amplitude UNVERIFIED: no pull shows a magic hit on a holder; 1000 is the round number with retail's byte.
     private static readonly IEnemyActionEffect MagicVulnerabilityUp =
-        ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 0.96f);
+        ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 0.96f, amplitude: 1000);
 
     internal static readonly IEnemyActionEffect LongMagicVulnerabilityUp =
-        ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 1.96f);
+        ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 1.96f, amplitude: 1000);
 
     public static readonly EnemyAction AutoAttack = new(UmadConstants.ActionId.AutoAttack1)
     {
@@ -91,8 +92,8 @@ public static class UmadActions
     public static readonly EnemyAction IndulgentWill = new(UmadConstants.ActionId.IndulgentWill)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        // Retail's gain entry for Confused carries param0 0xA4; what the client reads it as is UNVERIFIED.
-        Effects = [Damage(MagicVulns), ApplyStatus(UmadConstants.StatusId.Confused, 6f, atImpact: true, actionEffectParam0Unknown: 0xA4)],
+        // amplitude UNVERIFIED: retail's byte read as signed.
+        Effects = [Damage(MagicVulns), ApplyStatus(UmadConstants.StatusId.Confused, 6f, atImpact: true, amplitude: -92)],
         Timing = new() { ImpactDelay = 0.61f },
     };
 
@@ -252,7 +253,8 @@ public static class UmadActions
         Effects =
         [
             Damage(MagicVulns.VulnerableTo(UmadConstants.StatusId.LightningResistanceDownII, 1f), TankBuster.MinMit(0.60f)),
-            ApplyStatus(UmadConstants.StatusId.LightningResistanceDownII, 3.96f),
+            // amplitude UNVERIFIED: retail's byte read as signed; resistance downs don't decode like vulns.
+            ApplyStatus(UmadConstants.StatusId.LightningResistanceDownII, 3.96f, amplitude: -1),
         ],
         Timing = new() { ImpactDelay = 0.22f },
     };
@@ -293,7 +295,7 @@ public static class UmadActions
         Effects =
         [
             Damage(MagicVulns, split: Stack(2)),
-            ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 3f),
+            ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 3f, amplitude: 1000),
         ],
         Timing = new() { ImpactDelay = 0.48f },
     };
@@ -304,7 +306,8 @@ public static class UmadActions
         Effects =
         [
             OnOthers(Damage(VulnerableTo(UmadConstants.StatusId.EarthResistanceDownII))),
-            OnOthers(ApplyStatus(UmadConstants.StatusId.EarthResistanceDownII, 1.96f)),
+            // amplitude UNVERIFIED: retail's byte read as signed; resistance downs don't decode like vulns.
+            OnOthers(ApplyStatus(UmadConstants.StatusId.EarthResistanceDownII, 1.96f, amplitude: -1)),
         ],
         Timing = new() { ImpactDelay = 0.64f },
     };
@@ -395,7 +398,7 @@ public static class UmadActions
     public static readonly EnemyAction UltimaBlasterCharge = new(UmadConstants.ActionId.UltimaBlasterCharge)
     {
         Cast = new() { AnimationLock = 1.8f },
-        Effects = [Damage(MagicVulns, split: Falloff(35f)), ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 2.96f)],
+        Effects = [Damage(MagicVulns, split: Falloff(35f)), ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 2.96f, amplitude: 1000)],
         Timing = new() { ImpactDelay = 0.36f },
     };
 
@@ -405,7 +408,8 @@ public static class UmadActions
         Effects =
         [
             Damage(VulnerableTo(UmadConstants.StatusId.WindResistanceDownII, 0.80f), split: Stack(2, understacked: TankBuster.MinMit(0.80f))),
-            ApplyStatus(UmadConstants.StatusId.WindResistanceDownII, 0.96f),
+            // amplitude UNVERIFIED: retail's byte read as signed; resistance downs don't decode like vulns.
+            ApplyStatus(UmadConstants.StatusId.WindResistanceDownII, 0.96f, amplitude: -1),
         ],
         Timing = new() { ImpactDelay = 0.63f },
     };
@@ -506,7 +510,7 @@ public static class UmadActions
         Effects =
         [
             stack ? Damage(MagicVulns, split: Stack(3)) : Damage(MagicVulns),
-            ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 1.96f, atImpact: true),
+            ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 1.96f, atImpact: true, amplitude: 1000),
         ],
         Timing = new() { ImpactDelay = 0.63f },
     };
@@ -587,7 +591,7 @@ public static class UmadActions
         Effects =
         [
             Damage(),
-            ApplyStatus(UmadConstants.StatusId.DamageDown, 180f),
+            ApplyStatus(UmadConstants.StatusId.DamageDown, 180f, amplitude: -90),
         ],
         Timing = new() { ImpactDelay = 0.63f },
     };

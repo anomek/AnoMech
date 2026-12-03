@@ -37,11 +37,17 @@ public static class EnemyActionEffects
     // (vulns, Ruin, Doom, stuns, short resistance downs). It's chosen per status within an action;
     // neither the packet nor any sheet column tells them apart, so read it off a replay. A character
     // outside the party always gets it at impact. statusParam: the status's param where it isn't a
-    // stack count (a transformation's row). actionEffectParam0Unknown: a byte retail fixes per action
-    // and status in the gain entry; undecoded, no known effect in play.
+    // stack count (a transformation's row). amplitude: the status's signed amplitude in percent, sent
+    // only as its low byte in the gain entry and not applied by the sim: a vuln's extra damage taken
+    // (+3000 is ×31), Damage Down's change to damage dealt (-90 is ×0.1). Fixed per fight and
+    // status, sometimes per action; resistance downs don't map to a multiplier the same way.
     public static IEnemyActionEffect ApplyStatus(ushort statusId, float duration, bool atImpact = false, ushort? statusParam = null,
-        byte actionEffectParam0Unknown = 0)
-        => new ApplyStatusEffect(statusId, duration, atImpact, statusParam, actionEffectParam0Unknown);
+        int amplitude = 0)
+        => new ApplyStatusEffect(statusId, duration, atImpact, statusParam, amplitude);
+
+    // A damage over time's amplitude, which retail works out per target. A byte retail never sends,
+    // so a replay comparison can tell it apart.
+    public const int DamageOverTimeAmplitude = 1;
 
     // Survivors only. atImpact: taken off with the EffectResult at TimingSpec.ImpactDelay instead of
     // with the ActionEffect; read which off a replay. A character outside the party always loses it
@@ -181,13 +187,13 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
         => cause.Length == 0 ? reason : reason is null ? cause : $"{reason}; {cause}";
 }
 
-internal sealed class ApplyStatusEffect(ushort statusId, float duration, bool atImpact, ushort? statusParam, byte actionEffectParam0Unknown) : IEnemyActionEffect
+internal sealed class ApplyStatusEffect(ushort statusId, float duration, bool atImpact, ushort? statusParam, int amplitude) : IEnemyActionEffect
 {
     public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
     {
         foreach (var target in hits)
             if (!ctx.IsKilled(target) && target.IsAlive())
-                ctx.AddStatus(target, statusId, duration, atImpact: atImpact, statusParam: statusParam, actionEffectParam0Unknown: actionEffectParam0Unknown);
+                ctx.AddStatus(target, statusId, duration, atImpact: atImpact, statusParam: statusParam, amplitude: amplitude);
     }
 }
 

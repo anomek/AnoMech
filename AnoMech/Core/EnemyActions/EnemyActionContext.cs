@@ -88,10 +88,10 @@ public sealed class EnemyActionContext
     // Applied now, so effects after this one see it, and shown to the client, from the caster, with
     // the ActionEffect. atImpact: shown only with the EffectResult at TimingSpec.ImpactDelay, as
     // always for a character outside the party, whom retail sends no status list. Either way the full
-    // duration runs from when it shows. statusParam: see SimCharacter.AddStatus;
-    // actionEffectParam0Unknown goes in the ActionEffect's gain entry.
+    // duration runs from when it shows. statusParam: see SimCharacter.AddStatus; amplitude: see
+    // EnemyActionEffects.ApplyStatus.
     public void AddStatus(SimCharacter who, ushort statusId, float duration = 0f, bool atImpact = false,
-        ushort? statusParam = null, byte actionEffectParam0Unknown = 0)
+        ushort? statusParam = null, int amplitude = 0)
     {
         var shownAtImpact = atImpact || who is not ISimPartyMember;
         var revealAt = shownAtImpact ? MathF.Max(Action.Timing.ImpactDelay, releaseDelay) : releaseDelay;
@@ -101,7 +101,7 @@ public sealed class EnemyActionContext
         if (status is not { Slot: >= 0 }) return;
         status.ShownAsFrom(Caster);
         var outcome = Outcome(who);
-        if (!SimOnlyStatus.Is(statusId)) outcome.StatusGains.Add((statusId, status.StatusParam, actionEffectParam0Unknown));
+        if (!SimOnlyStatus.Is(statusId)) outcome.StatusGains.Add((statusId, status.StatusParam, amplitude));
         if (who is not ISimPartyMember) outcome.ChangedSlots.Add(status);
         if (status.Hidden) hiddenStatuses.Add((status, revealAt));
     }
@@ -149,7 +149,7 @@ public sealed class EnemyActionContext
         public bool Dodged { get; set; }
         public string? Explanation { get; set; }
         public Push? Push { get; set; }
-        public List<(ushort StatusId, ushort Param, byte ActionEffectParam0Unknown)> StatusGains { get; } = [];
+        public List<(ushort StatusId, ushort Param, int Amplitude)> StatusGains { get; } = [];
         public List<(ushort StatusId, ushort Param)> StatusLosses { get; } = [];
         // Outside the party: the statuses whose slots its EffectResult carries.
         public List<SimStatus> ChangedSlots { get; } = [];

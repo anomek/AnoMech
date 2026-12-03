@@ -54,10 +54,10 @@ public readonly record struct ActionEffectEntry(byte Type, byte Param0, byte Par
     public static ActionEffectEntry Dodge() => new(DodgeType, 0, 0, 0, 0, 0, 0);
 
     // The gain flytext; the status list or the EffectResult puts it on the character. param is the
-    // status's param, of which retail sends the low byte. Param0 is a byte retail fixes per action
-    // and status, undecoded.
-    public static ActionEffectEntry StatusGain(ushort statusId, ushort param = 0, byte param0 = 0)
-        => new(StatusGainType, param0, 0, (byte)param, 0, 0, statusId);
+    // status's param, of which retail sends the low byte. Param0 is the low byte of the status's
+    // amplitude (EnemyActionEffects.ApplyStatus).
+    public static ActionEffectEntry StatusGain(ushort statusId, ushort param = 0, int amplitude = 0)
+        => new(StatusGainType, (byte)amplitude, 0, (byte)param, 0, 0, statusId);
 
     // The loss of a status the target holds, with the low byte of its param.
     public static ActionEffectEntry StatusLoss(ushort statusId, ushort param = 0) => new(StatusLossType, (byte)param, 0, 0, 0, 0, statusId);

@@ -18,6 +18,8 @@ public static class TopActions
 
     private static readonly RuinSpec ComeRuin = new((2, StatusId.TwiceComeRuin), (3, StatusId.TriceComeRuin));
 
+    private static IEnemyActionEffect ApplyMagicVuln(float duration) => ApplyStatus(StatusId.MagicVulnerabilityUp, duration, amplitude: 1500);
+
     // -- Sword/shield/leg/staff body forms --
     public static readonly EnemyAction EfficientBladework = new(ActionId.EfficientBladework)
     {
@@ -107,7 +109,7 @@ public static class TopActions
     {
         Cast = new() { AnimationLock = 1.1f },
         Timing = new() { ImpactDelay = 0.62f },
-        Effects = [Damage(MagicVulns), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
+        Effects = [Damage(MagicVulns), ApplyMagicVuln(1.96f)],
     };
 
     // -- Wave Cannon / Oversampled / Diffuse --
@@ -118,8 +120,8 @@ public static class TopActions
         Effects =
         [
             Damage(MagicVulns),
+            ApplyMagicVuln(4.96f),
             ApplyRuin(ComeRuin, 2, 6.96f),
-            ApplyStatus(StatusId.MagicVulnerabilityUp, 4.96f),
         ],
     };
 
@@ -127,7 +129,7 @@ public static class TopActions
     {
         Cast = new() { AnimationLock = 1.1f },
         Timing = new() { ImpactDelay = 0.66f },
-        Effects = [Damage(MagicVulns), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
+        Effects = [Damage(MagicVulns), ApplyMagicVuln(1.96f)],
     };
 
     public static readonly EnemyAction DiffuseWaveCannon = new(ActionId.OmegaDiffuseWaveCannonAOE)
@@ -153,9 +155,10 @@ public static class TopActions
         Effects =
         [
             Damage(MagicVulns),
+            // amplitude UNVERIFIED: retail's byte read as signed.
+            ApplyStatus(StatusId.HPPenalty, 3f, atImpact: true, amplitude: -99),
             ApplyRuin(ComeRuin, 2, 10.96f),
-            ApplyStatus(StatusId.MagicVulnerabilityUp, 4.96f),
-            ApplyStatus(StatusId.HPPenalty, 3f, atImpact: true),
+            ApplyMagicVuln(4.96f),
         ],
     };
 
@@ -188,7 +191,7 @@ public static class TopActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Timing = new() { ImpactDelay = 0.48f },
-        Effects = [Damage(MagicVulns), ApplyStatus(StatusId.MagicVulnerabilityUp, 4.96f)],
+        Effects = [Damage(MagicVulns), ApplyMagicVuln(4.96f)],
     };
 
     public static readonly EnemyAction HyperPulseCharging = new(ActionId.HyperPulseDeltaCharging)
@@ -241,8 +244,9 @@ public static class TopActions
         Effects =
         [
             Damage(MagicVulns),
+            // amplitude UNVERIFIED: 244 or 500, both send the same byte.
+            ApplyStatus(StatusId.MagicVulnerabilityUpMini, Duration.HwTetherBreakStack, amplitude: 244),
             ApplyRuin(ComeRuin, 3, Duration.HwTetherBreakStack),
-            ApplyStatus(StatusId.MagicVulnerabilityUpMini, Duration.HwTetherBreakStack),
         ],
     };
 
@@ -293,7 +297,7 @@ public static class TopActions
         [
             Damage(MagicVulns, split: Exactly(1)),
             ApplyStatus(StatusId.QuickeningDynamis, 0f),
-            ApplyStatus(StatusId.MagicVulnerabilityUp, 4.96f),
+            ApplyMagicVuln(4.96f),
         ],
     };
 
@@ -310,7 +314,7 @@ public static class TopActions
     {
         Cast = new() { AnimationLock = 1.1f },
         Timing = new() { ImpactDelay = 0.6f },
-        Effects = [Damage(MagicVulns, split: Stack(4)), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
+        Effects = [Damage(MagicVulns, split: Stack(4)), ApplyMagicVuln(1.96f)],
         ShownAs = BNpcNameId.OmegaM,
     };
 
@@ -347,7 +351,7 @@ public static class TopActions
     {
         Cast = new() { AnimationLock = 1.1f },
         Timing = new() { ImpactDelay = 0.64f },
-        Effects = [Damage(MagicVulns), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
+        Effects = [Damage(MagicVulns), ApplyMagicVuln(1.96f)],
     };
 
     public static readonly EnemyAction WaveCannonWildCharge = new(ActionId.WaveCannonWildCharge)

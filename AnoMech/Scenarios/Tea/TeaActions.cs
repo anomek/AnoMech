@@ -32,8 +32,8 @@ public static class TeaActions
         Effects =
         [
             Damage(PhysicallyVulnerable), 
-            ApplyStatus(StatusId.MagicVulnerabilityUp, 10f), 
-            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 17f),
+            ApplyStatus(StatusId.MagicVulnerabilityUp, 10f, amplitude: 88),
+            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 17f, amplitude: 88),
             Knockback(KnockbackId.AlphaSword, ignoresKbi: false),
         ],
         Timing = new() { ImpactDelay = 0.31f },
@@ -45,8 +45,8 @@ public static class TeaActions
         Effects =
         [
             Damage(PhysicallyVulnerable),
-            ApplyStatus(StatusId.MagicVulnerabilityUp, 10f),
-            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 17f),
+            ApplyStatus(StatusId.MagicVulnerabilityUp, 10f, amplitude: 88),
+            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 17f, amplitude: 88),
             OnNotFacingCaster(Knockback(KnockbackId.SuperBlasstyCharge, ignoresKbi: false)),
         ],
         Timing = new() { ImpactDelay = 0.53f },
@@ -148,8 +148,8 @@ public static class TeaActions
         Effects =
         [
             Damage(MagicallyVulnerable),
-            ApplyStatus(StatusId.MagicVulnerabilityUp, 10f),
-            ApplyStatus(StatusId.VulnerabilityUp, 3f),
+            ApplyStatus(StatusId.MagicVulnerabilityUp, 10f, amplitude: 88),
+            ApplyStatus(StatusId.VulnerabilityUp, 3f, amplitude: 88),
         ],
         Timing = new() { ImpactDelay = 0.15f },
     };

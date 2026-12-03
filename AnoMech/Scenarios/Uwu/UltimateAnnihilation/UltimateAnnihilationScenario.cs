@@ -105,7 +105,6 @@ public sealed class UltimateAnnihilationScenario : IScenario
         world.Events.Add(20.80f, () => SpawnOrb(soakers: 2));
         world.Events.Add(21.43f, InfernoHowl);
         world.Events.Add(22.50f, ResolveMesohigh);
-        world.Events.Add(24.29f, () => Get(state.SearingWindTarget)?.AddStatus(StatusId.SearingWind, 30f, sourceObject: ifrit?.GameObjectId ?? default));
         world.Events.Add(24.45f, UltimaSelf);
         world.Events.Add(24.60f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpStart2));
         world.Events.Add(25.57f, () => ifrit?.SetPosition(IfritCorner));

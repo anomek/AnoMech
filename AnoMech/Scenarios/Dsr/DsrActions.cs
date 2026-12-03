@@ -39,8 +39,9 @@ public static class DsrActions
         Effects =
         [
             Damage(Burning),
-            ApplyStatus(StatusId.FireResistanceDownII, 12f),
-            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3f),
+            // amplitudes UNVERIFIED: the vuln assumed 3000 like FRU's same byte; the resistance down is retail's byte.
+            ApplyStatus(StatusId.FireResistanceDownII, 12f, amplitude: 84),
+            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3f, amplitude: 3000),
             OnOthers(Knockback(KnockbackId.DiveFromGraceJump)),
         ],
         Timing = new() { ImpactDelay = 0.58f },
@@ -54,8 +55,9 @@ public static class DsrActions
     private static readonly IEnemyActionEffect[] TowerEffects =
     [
         Damage(Burning),
-        ApplyStatus(StatusId.FireResistanceDownII, 12f),
-        ApplyStatus(StatusId.PhysicalVulnerabilityUp, 7f),
+        // amplitudes UNVERIFIED, as for Jump.
+        ApplyStatus(StatusId.PhysicalVulnerabilityUp, 7f, amplitude: 3000),
+        ApplyStatus(StatusId.FireResistanceDownII, 12f, amplitude: 84),
     ];
 
     public static readonly EnemyAction DarkdragonDive = new(ActionId.DarkdragonDive)
@@ -191,7 +193,8 @@ public static class DsrActions
         Effects =
         [
             Damage(VulnerableTo(StatusId.LightningResistanceDownII)),
-            ApplyStatus(StatusId.LightningResistanceDownII, 3f),
+            // amplitude UNVERIFIED: retail's byte; resistance downs don't decode like vulns.
+            ApplyStatus(StatusId.LightningResistanceDownII, 3f, amplitude: 24),
         ],
         Timing = new() { ImpactDelay = 0.21f },
         DeathExplanation = "Lightning Storm spreads overlapped",
@@ -229,7 +232,8 @@ public static class DsrActions
         Effects =
         [
             Damage(VulnerableTo(StatusId.FireResistanceDownII)),
-            ApplyStatus(StatusId.FireResistanceDownII, 3f),
+            // amplitude UNVERIFIED: retail's byte; resistance downs don't decode like vulns.
+            ApplyStatus(StatusId.FireResistanceDownII, 3f, amplitude: 24),
         ],
         Timing = new() { ImpactDelay = 0.66f },
         DeathExplanation = "Heavensflame spreads overlapped",

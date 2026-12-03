@@ -24,6 +24,17 @@ public static class FruActions
 
     private static readonly IEnemyActionEffect AddLightsteeped = ApplyStatus(StatusId.Lightsteeped, 36f, atImpact: true);
 
+    private static IEnemyActionEffect ApplyPhysicalVuln(float duration, bool atImpact = false)
+        => ApplyStatus(StatusId.PhysicalVulnerabilityUp, duration, atImpact, amplitude: 3000);
+
+    // amplitude UNVERIFIED: assumed the same as the physical one, which retail sends with the same byte.
+    private static IEnemyActionEffect ApplyMagicVuln(float duration, bool atImpact = false)
+        => ApplyStatus(StatusId.MagicVulnerabilityUp, duration, atImpact, amplitude: 3000);
+
+    // amplitude UNVERIFIED: retail's byte; resistance downs don't decode like vulns.
+    private static IEnemyActionEffect ApplyFireResistanceDown(float duration, bool atImpact = false)
+        => ApplyStatus(StatusId.FireResistanceDownII, duration, atImpact, amplitude: 72);
+
     // -- P2 Diamond Dust --
 
     public static readonly EnemyAction DiamondDust = new(ActionId.DiamondDust)
@@ -52,14 +63,14 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = MathF.PI / 12f },
-        Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(1.96f)],
         Timing = new() { ImpactDelay = 0.62f },
     };
 
     public static readonly EnemyAction FrigidStone = new(ActionId.FrigidStone)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(1.96f)],
         Timing = new() { ImpactDelay = 0.26f },
     };
 
@@ -94,7 +105,7 @@ public static class FruActions
     public static readonly EnemyAction SinboundHoly = new(ActionId.SinboundHoly)
     {
         Cast = new() { AnimationLock = 1.6f, FaceTarget = false },
-        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f)],
+        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyMagicVuln(0.96f)],
         Timing = new() { ImpactDelay = 0.64f },
     };
 
@@ -152,7 +163,7 @@ public static class FruActions
     public static readonly EnemyAction LuminousHammer = new(ActionId.LuminousHammer)
     {
         Cast = new() { AnimationLock = 1.6f, FaceTarget = false },
-        Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f)],
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(0.96f)],
         Timing = new() { ImpactDelay = 0.64f },
     };
 
@@ -190,21 +201,21 @@ public static class FruActions
     public static readonly EnemyAction BanishPairs = new(ActionId.BanishPairs)
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
-        Effects = [Damage(VulnToMagic, split: Stack(2)), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
+        Effects = [Damage(VulnToMagic, split: Stack(2)), ApplyMagicVuln(1.96f)],
         Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction BanishSpread = new(ActionId.BanishSpread)
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
-        Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(1.96f)],
         Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction HouseOfLight = new(ActionId.HouseOfLight)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f), AddLightsteeped],
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(1.96f), AddLightsteeped],
         Timing = new() { ImpactDelay = 0.64f },
     };
 
@@ -223,8 +234,8 @@ public static class FruActions
         Effects =
         [
             Damage(VulnToMagicFire),
-            ApplyStatus(StatusId.MagicVulnerabilityUp, 0.95f),
-            ApplyStatus(StatusId.FireResistanceDownII, 11.95f, atImpact: true),
+            ApplyMagicVuln(0.95f),
+            ApplyFireResistanceDown(11.95f, atImpact: true),
         ],
         Timing = new() { ImpactDelay = 0.64f },
     };
@@ -240,7 +251,7 @@ public static class FruActions
     public static readonly EnemyAction UnholyDarkness = new(ActionId.UnholyDarkness)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage(VulnToMagic, split: Stack(5)), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.95f)],
+        Effects = [Damage(VulnToMagic, split: Stack(5)), ApplyMagicVuln(0.95f)],
         Timing = new() { ImpactDelay = 0.76f },
     };
 
@@ -261,14 +272,14 @@ public static class FruActions
     public static readonly EnemyAction DarkWater = new(ActionId.DarkWater)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f)],
+        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyMagicVuln(0.96f)],
         Timing = new() { ImpactDelay = 0.51f },
     };
 
     public static readonly EnemyAction DarkEruption = new(ActionId.DarkEruption)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f)],
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(0.96f)],
         Timing = new() { ImpactDelay = 0.65f },
     };
 
@@ -286,7 +297,7 @@ public static class FruActions
     public static readonly EnemyAction SinboundMeltdownFirst = new(ActionId.SinboundMeltdownFirst)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(VulnToMagicFire), ApplyStatus(StatusId.FireResistanceDownII, 11.96f)],
+        Effects = [Damage(VulnToMagicFire), ApplyFireResistanceDown(11.96f)],
         Timing = new() { ImpactDelay = 0.64f },
     };
 
@@ -321,7 +332,7 @@ public static class FruActions
     public static readonly EnemyAction DarkestDance = new(ActionId.DarkestDance)
     {
         Cast = new() { AnimationLock = 2.8f },
-        Effects = [Damage(TankBuster), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3.78f, atImpact: true)],
+        Effects = [Damage(TankBuster), ApplyPhysicalVuln(3.78f, atImpact: true)],
         Timing = new() { ImpactDelay = 1.15f },
     };
 
@@ -358,7 +369,7 @@ public static class FruActions
     public static readonly EnemyAction PathOfLight = new(ActionId.PathOfLight)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f), ApplyStatus(StatusId.Lightsteeped, 12f, atImpact: true)],
+        Effects = [Damage(), ApplyMagicVuln(1.96f), ApplyStatus(StatusId.Lightsteeped, 12f, atImpact: true)],
         Timing = new() { ImpactDelay = 0.67f },
     };
 
@@ -380,7 +391,7 @@ public static class FruActions
     public static readonly EnemyAction SomberDanceFar = new(ActionId.SomberDanceFar)
     {
         Cast = new() { AnimationLock = 3.3f },
-        Effects = [Damage(TankBuster), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3.96f, atImpact: true)],
+        Effects = [Damage(TankBuster), ApplyPhysicalVuln(3.96f, atImpact: true)],
         Timing = new() { ImpactDelay = 1.16f },
     };
 
@@ -461,7 +472,7 @@ public static class FruActions
     public static readonly EnemyAction DarkAero = new(ActionId.DarkAero)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage(), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.95f), OnOthers(Knockback(KnockbackId.DarkAero, 0.81f))],
+        Effects = [Damage(), ApplyMagicVuln(0.95f), OnOthers(Knockback(KnockbackId.DarkAero, 0.81f))],
         Timing = new() { ImpactDelay = 0.61f },
     };
 
@@ -503,7 +514,7 @@ public static class FruActions
         [
             OnFront(4, 
                     Damage(VulnToMagic, split: WildCharge(front: 1, frontHit: TankBuster)), 
-                    ApplyStatus(StatusId.MagicVulnerabilityUp, 6f, atImpact: true)
+                    ApplyMagicVuln(6f, atImpact: true)
             ),
             OnBehindFront(4, Damage()),
             Knockback(KnockbackId.HallowedWings, 1.36f, ignoresKbi: false)
@@ -553,7 +564,7 @@ public static class FruActions
     public static readonly EnemyAction AkhMornPandoraLeft = new(ActionId.AkhMornPandoraLeft)
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
-        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.95f)],
+        Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyMagicVuln(0.95f)],
         Timing = new() { ImpactDelay = 0.34f },
     };
 
@@ -569,7 +580,7 @@ public static class FruActions
     {
         Cast = new() { AnimationLock = 3.6f, Rotation = MathF.PI / 3f },
         Area = new() { Size = 2f * MathF.PI / 3f },
-        Effects = [Damage(VulnerableTo(StatusId.PhysicalVulnerabilityUp), TankBuster), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3.96f, atImpact: true)],
+        Effects = [Damage(VulnerableTo(StatusId.PhysicalVulnerabilityUp), TankBuster), ApplyPhysicalVuln(3.96f, atImpact: true)],
         Timing = new() { ImpactDelay = 0.82f },
     };
 
@@ -583,7 +594,7 @@ public static class FruActions
     public static readonly EnemyAction WingsBusterLight = new(ActionId.WingsBusterLight)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage(VulnToMagic, TankBuster), ApplyStatus(StatusId.MagicVulnerabilityUp, 3.96f, atImpact: true)],
+        Effects = [Damage(VulnToMagic, TankBuster), ApplyMagicVuln(3.96f, atImpact: true)],
         Timing = new() { ImpactDelay = 0.63f },
     };
 
@@ -596,7 +607,7 @@ public static class FruActions
     public static readonly EnemyAction ParadiseTowerExplosion = new(ActionId.ParadiseTowerExplosion)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 6.96f, atImpact: true)],
+        Effects = [Damage(VulnToMagic), ApplyMagicVuln(6.96f, atImpact: true)],
         Timing = new() { ImpactDelay = 0.64f },
     };
 
@@ -616,7 +627,7 @@ public static class FruActions
         Effects =
         [
             Damage(VulnToMagic.VulnerableTo(resistanceDown), split: Stack(4)),
-            ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f),
+            ApplyMagicVuln(0.96f),
             OnNearest(ApplyStatus(resistanceDown, 15.95f, atImpact: true)),
         ],
         Timing = new() { ImpactDelay = 0.95f },
