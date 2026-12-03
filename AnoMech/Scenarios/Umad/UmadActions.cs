@@ -104,7 +104,7 @@ public static class UmadActions
     public static readonly EnemyAction IdyllicWill = new(UmadConstants.ActionId.IdyllicWill)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage(MagicVulns), MagicVulnerabilityUp],
+        Effects = [Damage(MagicVulns), MagicVulnerabilityUp, ApplyStatus(UmadConstants.StatusId.Sleep, 6f, atImpact: true)],
         Timing = new() { ImpactDelay = 0.63f },
     };
 

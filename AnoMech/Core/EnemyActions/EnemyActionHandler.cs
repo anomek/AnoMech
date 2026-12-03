@@ -144,9 +144,9 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
                 effects.Add(ActionEffectEntry.Damage(damage.Amount, damage.Type.AttackType, damage.Type.Aspect));
                 if (damage.Amount > 0 || statusesChanged) confirmations.Add((who, (byte)targets.Count));
             }
-            // A push that deals nothing still gets a typeless zero hit; an NPC's gets only its
-            // Knockback entry.
-            else if (outcome?.Push is not null && who is ISimPartyMember)
+            // A knockback that deals nothing still gets a typeless zero hit; an NPC's gets only its
+            // Knockback entry, and a push without a Knockback row lists the target with nothing.
+            else if (outcome?.Push is { KnockbackRow: not null } && who is ISimPartyMember)
             {
                 effects.Add(ActionEffectEntry.Damage(0, 0, 0));
                 if (statusesChanged) confirmations.Add((who, (byte)targets.Count));
@@ -206,8 +206,8 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         delivery.Outcomes = ctx.Outcomes;
         delivery.CasterStates = ctx.CasterStates;
         delivery.Unknown3D = ctx.Unknown3D;
-        foreach (var (status, revealAt) in ctx.HiddenStatuses)
-            Schedule(revealAt, status.Reveal);
+        foreach (var (status, revealAt, announceGain) in ctx.HiddenStatuses)
+            Schedule(revealAt, () => status.Reveal(announceGain));
         foreach (var (who, statusId, inActionEffect) in ctx.ImpactRemovals)
             Schedule(action.Timing.ImpactDelay, () =>
             {

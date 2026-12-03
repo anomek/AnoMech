@@ -12,7 +12,7 @@ public sealed class EnemyActionContext
 {
     // Never removed from, so it enumerates in insertion order.
     private readonly Dictionary<SimCharacter, TargetOutcome> outcomes = [];
-    private readonly List<(SimStatus Status, float RevealAt)> hiddenStatuses = [];
+    private readonly List<(SimStatus Status, float RevealAt, bool AnnounceGain)> hiddenStatuses = [];
     private readonly List<(SimCharacter, ushort, bool)> impactRemovals = [];
     private readonly List<(ActionEffectEntry Entry, Action<SimCharacter> Apply)> casterStates = [];
 
@@ -88,23 +88,23 @@ public sealed class EnemyActionContext
     // Applied now, so effects after this one see it, and shown to the client, from the caster, with
     // the ActionEffect. atImpact: shown only with the EffectResult at TimingSpec.ImpactDelay, as
     // always for a character outside the party, whom retail sends no status list. Either way the full
-    // duration runs from when it shows. statusParam: see SimCharacter.AddStatus; amplitude: see
-    // EnemyActionEffects.ApplyStatus.
+    // duration runs from when it shows. statusParam: see SimCharacter.AddStatus; amplitude and
+    // inActionEffect: see EnemyActionEffects.ApplyStatus.
     public void AddStatus(SimCharacter who, ushort statusId, float duration = 0f, bool atImpact = false,
-        ushort? statusParam = null, int amplitude = 0)
+        ushort? statusParam = null, int amplitude = 0, bool inActionEffect = true)
     {
         var shownAtImpact = atImpact || who is not ISimPartyMember;
         var revealAt = shownAtImpact ? MathF.Max(Action.Timing.ImpactDelay, releaseDelay) : releaseDelay;
         var delay = duration > 0f ? revealAt : 0f;
         var hidden = revealAt > 0f;
         var unchanged = who.FindStatus(statusId)?.IsUnchangedBy(duration + delay, statusParam ?? 0) == true;
-        var status = who.AddStatusFromAction(statusId, duration + delay, statusParam, hidden, Action, Caster);
+        var status = who.AddStatusFromAction(statusId, duration + delay, statusParam, hidden, announceGain: !inActionEffect, Action, Caster);
         if (status is not { Slot: >= 0 }) return;
         status.ShownAsFrom(Caster);
         var outcome = Outcome(who);
-        if (!SimOnlyStatus.Is(statusId)) outcome.StatusGains.Add((statusId, status.StatusParam, amplitude, unchanged));
-        if (who is not ISimPartyMember) outcome.ChangedSlots.Add(status);
-        if (status.Hidden) hiddenStatuses.Add((status, revealAt));
+        if (inActionEffect && !SimOnlyStatus.Is(statusId)) outcome.StatusGains.Add((statusId, status.StatusParam, amplitude, unchanged));
+        if (inActionEffect && !unchanged || who is not ISimPartyMember) outcome.ChangedSlots.Add(status);
+        if (status.Hidden) hiddenStatuses.Add((status, revealAt, !inActionEffect));
     }
 
     // Taken off now, or at TimingSpec.ImpactDelay (always, for a character outside the party) unless
@@ -116,7 +116,7 @@ public sealed class EnemyActionContext
         {
             var outcome = Outcome(who);
             if (inActionEffect) outcome.StatusLosses.Add((statusId, held.StatusParam));
-            if (who is not ISimPartyMember) outcome.ChangedSlots.Add(held);
+            if (inActionEffect || who is not ISimPartyMember) outcome.ChangedSlots.Add(held);
         }
         if (atImpact || who is not ISimPartyMember) impactRemovals.Add((who, statusId, inActionEffect));
         else held?.Despawn(announceLoss: !inActionEffect);
@@ -130,7 +130,7 @@ public sealed class EnemyActionContext
     internal bool Unknown3D { get; set; }
 
     internal IReadOnlyCollection<TargetOutcome> Outcomes => outcomes.Values;
-    internal IReadOnlyList<(SimStatus Status, float RevealAt)> HiddenStatuses => hiddenStatuses;
+    internal IReadOnlyList<(SimStatus Status, float RevealAt, bool AnnounceGain)> HiddenStatuses => hiddenStatuses;
     internal IReadOnlyList<(SimCharacter Who, ushort StatusId, bool InActionEffect)> ImpactRemovals => impactRemovals;
     internal IReadOnlyList<(ActionEffectEntry Entry, Action<SimCharacter> Apply)> CasterStates => casterStates;
 

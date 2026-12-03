@@ -206,10 +206,12 @@ public abstract class SimCharacter : ISimObject, IPositioned
     public SimStatus AddStatus(ushort statusId, float duration = 0f, ushort? statusParam = null, GameObjectId sourceObject = default)
         => AddStatus(statusId, duration, statusParam, sourceObject, announceGain: true, hidden: false, appliedBy: null);
 
-    // An action's effect: its ActionEffect carries the gain, and `hidden` keeps a new status out of
-    // the status list until SimStatus.Reveal; refreshing one the client already shows ignores it.
-    internal SimStatus AddStatusFromAction(ushort statusId, float duration, ushort? statusParam, bool hidden, EnemyAction action, SimCharacter caster)
-        => AddStatus(statusId, duration, statusParam, default, announceGain: false, hidden, (action, caster));
+    // An action's effect: its ActionEffect carries the gain unless announceGain, and `hidden` keeps a
+    // new status out of the status list until SimStatus.Reveal; refreshing one the client already
+    // shows ignores it.
+    internal SimStatus AddStatusFromAction(ushort statusId, float duration, ushort? statusParam, bool hidden, bool announceGain,
+        EnemyAction action, SimCharacter caster)
+        => AddStatus(statusId, duration, statusParam, default, announceGain, hidden, (action, caster));
 
     private SimStatus AddStatus(ushort statusId, float duration, ushort? statusParam, GameObjectId sourceObject, bool announceGain, bool hidden,
         (EnemyAction Action, SimCharacter Caster)? appliedBy)
@@ -276,7 +278,11 @@ public abstract class SimCharacter : ISimObject, IPositioned
     private bool statusListChanged;
     private readonly List<SimStatus> unannouncedGains = [];
 
-    internal void StatusListChanged() => statusListChanged = true;
+    internal void StatusListChanged(SimStatus? gained = null)
+    {
+        statusListChanged = true;
+        if (gained is not null && !unannouncedGains.Contains(gained)) unannouncedGains.Add(gained);
+    }
 
     // Once per tick, however many statuses changed. A status removed and re-added within one tick
     // keeps its slot, so the client sees a refresh and doesn't replay the gain effects.

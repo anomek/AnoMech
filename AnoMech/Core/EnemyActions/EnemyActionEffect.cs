@@ -39,9 +39,11 @@ public static class EnemyActionEffects
     // only as its low byte in the gain entry and not applied by the sim: a vuln's extra damage taken
     // (+3000 is ×31), Damage Down's change to damage dealt (-90 is ×0.1). Fixed per fight and
     // status, sometimes per action; resistance downs don't map to a multiplier the same way.
+    // inActionEffect: retail lists the gain in the ActionEffect, or (false) announces it with a
+    // separate GainEffect when it shows. Read which off a replay.
     public static IEnemyActionEffect ApplyStatus(ushort statusId, float duration, bool atImpact = false, ushort? statusParam = null,
-        int amplitude = 0)
-        => new ApplyStatusEffect(statusId, duration, atImpact, statusParam, amplitude);
+        int amplitude = 0, bool inActionEffect = true)
+        => new ApplyStatusEffect(statusId, duration, atImpact, statusParam, amplitude, inActionEffect);
 
     // A damage over time's amplitude, which retail works out per target. A byte retail never sends,
     // so a replay comparison can tell it apart.
@@ -199,13 +201,15 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
         => cause.Length == 0 ? reason : reason is null ? cause : $"{reason}; {cause}";
 }
 
-internal sealed class ApplyStatusEffect(ushort statusId, float duration, bool atImpact, ushort? statusParam, int amplitude) : IEnemyActionEffect
+internal sealed class ApplyStatusEffect(ushort statusId, float duration, bool atImpact, ushort? statusParam, int amplitude, bool inActionEffect)
+    : IEnemyActionEffect
 {
     public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
     {
         foreach (var target in hits)
             if (!ctx.IsKilled(target) && target.IsAlive())
-                ctx.AddStatus(target, statusId, duration, atImpact: atImpact, statusParam: statusParam, amplitude: amplitude);
+                ctx.AddStatus(target, statusId, duration, atImpact: atImpact, statusParam: statusParam, amplitude: amplitude,
+                    inActionEffect: inActionEffect);
     }
 }
 

@@ -300,7 +300,7 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
         // each.
         world.Events.Add(28.40f, PlayStatueTetherFire);
         world.Events.Add(28.46f, ResolveGravenWills);
-        world.Events.Add(ConfusedChaseStart, ApplyConfusedAndSleepStatuses);
+        world.Events.Add(ConfusedChaseStart, StartConfusedChase);
 
         // Release the forced chase when Confused's 6.00s runs out (see ReleaseConfusedControl).
         world.Events.Add(ConfusedChaseEnd, ReleaseConfusedControl);
@@ -778,23 +778,17 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
         }
     }
 
-    // 6.00s each, at the real EffectResult time: the chase starts with the status, not the hit.
-    // Confused itself comes from Indulgent Will's hit.
-    private void ApplyConfusedAndSleepStatuses()
+    // At the real EffectResult time: the chase starts with the status, not the hit. Confused itself
+    // comes from Indulgent Will's hit.
+    private void StartConfusedChase()
     {
         foreach (var role in state.Debuffs.Keys)
         {
             var confused = UmadP1TeleTrouncingState.IsDps(role) == state.DpsGetsConfused;
-            if (party.Get(role) is not { } member || !member.IsAlive()) continue;
+            if (!confused || party.Get(role) is not { } member || !member.IsAlive()) continue;
             // No freeze on apply: confused players walk at once, and a freeze pushed the last arrow
             // past its expiry.
-            if (confused)
-            {
-                member.ActorControl.SetConfused(true);
-                continue;
-            }
-            var status = member.AddStatus(Constants.StatusId.Sleep, 6.000f);
-            if (tetherStatues.GetValueOrDefault(role) is { } statue) status?.ShownAsFrom(statue);
+            member.ActorControl.SetConfused(true);
         }
     }
 

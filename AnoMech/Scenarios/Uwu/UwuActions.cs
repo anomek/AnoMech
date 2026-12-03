@@ -198,6 +198,7 @@ public static class UwuActions
         Effects = [
             Damage(ProtectedBy(StatusId.ThermalLow), Lethal),
             RemoveStatus(StatusId.ThermalLow, atImpact: true, inActionEffect: false),
+            ApplyStatus(StatusId.ThermalHigh, 3f, atImpact: true),
         ],
         Timing = new() { ImpactDelay = 0.99f },
     };
@@ -287,7 +288,7 @@ public static class UwuActions
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [
             Damage(split: Distribution.Stack(6)), 
-            ApplyStatus(StatusId.AccursedFlame, 3f)
+            ApplyStatus(StatusId.AccursedFlame, 3f, inActionEffect: false)
         ],
         Timing = new() { ImpactDelay = 0.93f },
     };

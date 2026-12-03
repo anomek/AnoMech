@@ -68,12 +68,12 @@ public sealed class SimStatus : ISimObject
         return this;
     }
 
-    internal void Reveal()
+    internal void Reveal(bool announceGain = false)
     {
         if (!Hidden) return;
         Hidden = false;
         if (IsActive) Replace();
-        if (IsActive && Slot >= 0) target.StatusListChanged();
+        if (IsActive && Slot >= 0) target.StatusListChanged(announceGain ? this : null);
     }
 
     // Applying it again with these values changes nothing: same param, and either permanent or added

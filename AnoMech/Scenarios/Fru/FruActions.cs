@@ -28,8 +28,8 @@ public static class FruActions
         => ApplyStatus(StatusId.PhysicalVulnerabilityUp, duration, atImpact, amplitude: 3000);
 
     // amplitude UNVERIFIED: assumed the same as the physical one, which retail sends with the same byte.
-    private static IEnemyActionEffect ApplyMagicVuln(float duration, bool atImpact = false)
-        => ApplyStatus(StatusId.MagicVulnerabilityUp, duration, atImpact, amplitude: 3000);
+    private static IEnemyActionEffect ApplyMagicVuln(float duration, bool atImpact = false, bool inActionEffect = true)
+        => ApplyStatus(StatusId.MagicVulnerabilityUp, duration, atImpact, amplitude: 3000, inActionEffect: inActionEffect);
 
     // amplitude UNVERIFIED: retail's byte; resistance downs don't decode like vulns.
     private static IEnemyActionEffect ApplyFireResistanceDown(float duration, bool atImpact = false)
@@ -518,7 +518,7 @@ public static class FruActions
         [
             OnFront(4, 
                     Damage(VulnToMagic, split: WildCharge(front: 1, frontHit: TankBuster)), 
-                    ApplyMagicVuln(6f, atImpact: true)
+                    ApplyMagicVuln(6f, atImpact: true, inActionEffect: false)
             ),
             OnBehindFront(4, Damage()),
             Knockback(KnockbackId.HallowedWings, 1.36f, ignoresKbi: false),
