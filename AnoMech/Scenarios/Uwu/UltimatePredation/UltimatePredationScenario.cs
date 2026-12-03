@@ -410,8 +410,8 @@ public class UltimatePredationScenario : IMultiplayerReplayable
 
         world.Events.Add(47.19f, () =>
         {
-            ifrit?.CastFromHelper(ActionId.InfernalFetters, dps);
-            ifrit?.CastFromHelper(ActionId.InfernalFetters, ot);
+            ifrit?.CastFromHelper(Actions.InfernalFetters, dps);
+            ifrit?.CastFromHelper(Actions.InfernalFetters, ot);
         });
 
         world.Events.Add(49.05f, () => ifrit?.PlayActionTimeline(ActionTimelineId.WarpStart));

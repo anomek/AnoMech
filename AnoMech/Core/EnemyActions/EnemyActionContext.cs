@@ -97,11 +97,12 @@ public sealed class EnemyActionContext
         var revealAt = shownAtImpact ? MathF.Max(Action.Timing.ImpactDelay, releaseDelay) : releaseDelay;
         var delay = duration > 0f ? revealAt : 0f;
         var hidden = revealAt > 0f;
+        var unchanged = who.FindStatus(statusId)?.IsUnchangedBy(duration + delay, statusParam ?? 0) == true;
         var status = who.AddStatusFromAction(statusId, duration + delay, statusParam, hidden, Action, Caster);
         if (status is not { Slot: >= 0 }) return;
         status.ShownAsFrom(Caster);
         var outcome = Outcome(who);
-        if (!SimOnlyStatus.Is(statusId)) outcome.StatusGains.Add((statusId, status.StatusParam, amplitude));
+        if (!SimOnlyStatus.Is(statusId)) outcome.StatusGains.Add((statusId, status.StatusParam, amplitude, unchanged));
         if (who is not ISimPartyMember) outcome.ChangedSlots.Add(status);
         if (status.Hidden) hiddenStatuses.Add((status, revealAt));
     }
@@ -149,7 +150,8 @@ public sealed class EnemyActionContext
         public bool Dodged { get; set; }
         public string? Explanation { get; set; }
         public Push? Push { get; set; }
-        public List<(ushort StatusId, ushort Param, int Amplitude)> StatusGains { get; } = [];
+        // Unchanged: SimStatus.IsUnchangedBy, sent as ActionEffectEntry.StatusRefresh.
+        public List<(ushort StatusId, ushort Param, int Amplitude, bool Unchanged)> StatusGains { get; } = [];
         public List<(ushort StatusId, ushort Param)> StatusLosses { get; } = [];
         // Outside the party: the statuses whose slots its EffectResult carries.
         public List<SimStatus> ChangedSlots { get; } = [];

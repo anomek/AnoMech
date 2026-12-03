@@ -76,6 +76,13 @@ public sealed class SimStatus : ISimObject
         if (IsActive && Slot >= 0) target.StatusListChanged();
     }
 
+    // Applying it again with these values changes nothing: same param, and either permanent or added
+    // this tick (its timer runs, and the status list goes out, only from the character's next tick).
+    // A stack or a hidden status always changes.
+    internal bool IsUnchangedBy(float duration, ushort statusParam)
+        => IsActive && !Hidden && !IsStacking(StatusId) && StatusParam == statusParam
+           && (this.duration <= 0f ? duration <= 0f : elapsed == 0f && this.duration == duration);
+
     internal void Refresh(float duration, ushort statusParam)
     {
         if (duration > 0f)

@@ -268,6 +268,12 @@ public static class UwuActions
         Timing = new() { ImpactDelay = 0.67f },
     };
 
+    public static readonly EnemyAction InfernalFetters = new(ActionId.InfernalFetters)
+    {
+        Effects = [Damage()],
+        Timing = new() { ImpactDelay = 0.30f },
+    };
+
     public static readonly EnemyAction CrimsonCycloneAwaken = new(ActionId.CrimsonCycloneAwaken)
     {
         Cast = new() { AnimationLock = 2.1f },

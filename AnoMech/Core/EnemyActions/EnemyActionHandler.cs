@@ -117,11 +117,13 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             .Where(o => o.Damage is not null || o.Push is not null || o.Dodged || o.StatusGains.Count > 0 || o.StatusLosses.Count > 0).ToList();
         var listed = new List<SimCharacter>();
         // Retail lists the caster, with nothing done to it, of a single-target action aimed at itself
-        // and of a ground circle; a single-target action aimed at a ground point lists no one.
+        // and of a ground circle; a single-target action aimed at a ground point lists no one. A
+        // character it's aimed at is listed only if the area caught them: not a donut's holder, nor
+        // one AreaSpec.AdjustTargets leaves out.
         var castType = action.Area.CastTypeOverride ?? Natives.Data.Action(id)?.CastType;
         if (castType is CastType.SingleTarget && castTarget is not null) listed.Add(target ?? caster);
         else if (castType is CastType.GroundCircle) listed.Add(caster);
-        else if (target is not null) listed.Add(target);
+        else if (target is not null && delivery.Hits?.Contains(target) != false) listed.Add(target);
         // The caster is listed only as the cast's target; what the action does to its state rides on
         // whoever comes first.
         listed.AddRange(outcomes.Select(o => o.Target).Where(t => t != caster));
@@ -136,7 +138,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             var effects = new List<ActionEffectEntry>();
             if (first && delivery.Unknown3D) effects.Add(ActionEffectEntry.Unknown3D());
             // A hit for 0 gets an EffectResult only when the action changes the target's statuses.
-            var statusesChanged = outcome is { StatusGains.Count: > 0 } or { StatusLosses.Count: > 0 };
+            var statusesChanged = outcome is not null && (outcome.StatusGains.Exists(g => !g.Unchanged) || outcome.StatusLosses.Count > 0);
             if (outcome?.Damage is { } damage)
             {
                 effects.Add(ActionEffectEntry.Damage(damage.Amount, damage.Type.AttackType, damage.Type.Aspect));
@@ -153,8 +155,10 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
                 effects.Add(ActionEffectEntry.Dodge());
             foreach (var (statusId, param) in outcome?.StatusLosses ?? [])
                 effects.Add(ActionEffectEntry.StatusLoss(statusId, param));
-            foreach (var (statusId, param, amplitude) in outcome?.StatusGains.Take(MaxEffectsPerTarget - 3) ?? [])
-                effects.Add(ActionEffectEntry.StatusGain(statusId, param, amplitude));
+            foreach (var (statusId, param, amplitude, unchanged) in outcome?.StatusGains.Take(MaxEffectsPerTarget - 3) ?? [])
+                effects.Add(unchanged
+                    ? ActionEffectEntry.StatusRefresh(statusId, param, amplitude)
+                    : ActionEffectEntry.StatusGain(statusId, param, amplitude));
             if (outcome?.Push?.KnockbackRow is { } row)
                 effects.Add(ActionEffectEntry.Knockback(row));
             if (first) effects.AddRange(delivery.CasterStates.Select(c => c.Entry));
@@ -198,6 +202,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             effect.Apply(ctx, hits);
         world.SimEvents.Raise(new ActionResolved(action, caster, origin, hits, ctx.NpcHits, hits.Where(ctx.IsKilled).ToList(), releaseDelay));
 
+        delivery.Hits = hits;
         delivery.Outcomes = ctx.Outcomes;
         delivery.CasterStates = ctx.CasterStates;
         delivery.Unknown3D = ctx.Unknown3D;
@@ -298,6 +303,8 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
     private sealed class Delivery
     {
         public IReadOnlyCollection<EnemyActionContext.TargetOutcome> Outcomes = [];
+        // Null when nothing resolved it (an action with no effects).
+        public IReadOnlyList<SimCharacter>? Hits;
         public IReadOnlyList<(ActionEffectEntry Entry, Action<SimCharacter> Apply)> CasterStates = [];
         public bool Unknown3D;
         public uint Sequence;

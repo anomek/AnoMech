@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AnoMech.Core;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.SimObjects;
@@ -81,11 +82,13 @@ public static class UmadActions
     public static readonly EnemyAction DoubleTroubleTrapStack = new(UmadConstants.ActionId.DoubleTroubleTrapStack)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
+        // Centred on its holder, who isn't hit.
+        Area = new() { AdjustTargets = (ctx, hits) => hits.Where(h => h != ctx.Target).ToList() },
         Effects =
         [
-            Damage(MagicVulns, split: Stack(4)),
-            OnOthers(MagicVulnerabilityUp),
-            OnOthers(Knockback(UmadConstants.KnockbackId.DoubleTroubleTrapStack, knockbackDelay: 0.70f)),
+            Damage(MagicVulns, split: Stack(3)),
+            MagicVulnerabilityUp,
+            Knockback(UmadConstants.KnockbackId.DoubleTroubleTrapStack, knockbackDelay: 0.70f),
         ],
         Timing = new() { ImpactDelay = 0.64f },
     };
@@ -488,8 +491,7 @@ public static class UmadActions
             [
                 Damage(VulnerableTo(lethalWound).ProtectedBy(cleansedBy), Flat),
                 OnHavingStatus(lethalWound, RemoveStatus(cleansedBy, inActionEffect: false)),
-                RemoveStatus(UmadConstants.StatusId.WhiteWound, inActionEffect: false),
-                RemoveStatus(UmadConstants.StatusId.BlackWound, inActionEffect: false),
+                RemoveStatus(OtherWound(wound), atImpact: true, inActionEffect: false),
                 ApplyStatus(wound, 0f, atImpact: true),
             ],
             Timing = new() { ImpactDelay = 0.48f },
@@ -674,15 +676,15 @@ public static class UmadActions
                 }
                 if (target.HasStatus(UmadConstants.StatusId.MeanestExistence))
                 {
-                    target.RemoveStatus(UmadConstants.StatusId.PrimordialCrust);
-                    target.RemoveStatus(UmadConstants.StatusId.FirstInLine);
-                    target.RemoveStatus(UmadConstants.StatusId.SecondInLine);
-                    target.RemoveStatus(UmadConstants.StatusId.ThirdInLine);
+                    ctx.RemoveStatusAtImpact(target, UmadConstants.StatusId.PrimordialCrust);
+                    ctx.RemoveStatusAtImpact(target, UmadConstants.StatusId.FirstInLine);
+                    ctx.RemoveStatusAtImpact(target, UmadConstants.StatusId.SecondInLine);
+                    ctx.RemoveStatusAtImpact(target, UmadConstants.StatusId.ThirdInLine);
                 }
                 else if (target.HasStatus(UmadConstants.StatusId.Unbecoming))
                 {
                     target.RemoveStatus(UmadConstants.StatusId.Unbecoming);
-                    ctx.AddStatus(target, UmadConstants.StatusId.MeanestExistence);
+                    target.AddStatus(UmadConstants.StatusId.MeanestExistence);
                 }
                 else
                 {
