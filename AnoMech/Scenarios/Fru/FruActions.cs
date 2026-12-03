@@ -354,6 +354,8 @@ public static class FruActions
 
     // -- P4 --
 
+    private static readonly IEnemyActionEffect DamageFragment = OnNpcs(BNpcBaseId.FragmentOfFate, Damage());
+
     public static readonly EnemyAction AkhRhai = new(ActionId.AkhRhai)
     {
         Cast = new() { AnimationLock = 0.6f },
@@ -364,7 +366,7 @@ public static class FruActions
     public static readonly EnemyAction DarklitDragonsong = new(ActionId.DarklitDragonsong)
     {
         Cast = new() { AnimationLock = 3.1f },
-        Effects = [Damage()],
+        Effects = [Damage(), DamageFragment],
         Timing = new() { ImpactDelay = 1.21f },
     };
 
@@ -383,7 +385,7 @@ public static class FruActions
     private static EnemyAction HallowedWings(uint actionId) => new(actionId)
     {
         Cast = new() { AnimationLock = 3.1f },
-        Effects = [Damage(Lethal)],
+        Effects = [Damage(Lethal), DamageFragment],
         Timing = new() { ImpactDelay = 1.77f },
     };
 
@@ -432,7 +434,7 @@ public static class FruActions
     public static readonly EnemyAction CrystallizeTimeOracle = new(ActionId.CrystallizeTimeOracle)
     {
         Cast = new() { AnimationLock = 4.1f },
-        Effects = [Damage()],
+        Effects = [Damage(), DamageFragment],
         Timing = new() { ImpactDelay = 1.15f },
     };
 
@@ -450,7 +452,7 @@ public static class FruActions
     public static readonly EnemyAction Maelstrom = new(ActionId.Maelstrom)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage(Lethal)],
+        Effects = [Damage(Lethal), DamageFragment],
         Timing = new() { ImpactDelay = 0.93f },
     };
 
@@ -481,21 +483,21 @@ public static class FruActions
     public static readonly EnemyAction TidalLightFirst = new(ActionId.TidalLightFirst)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(Lethal)],
+        Effects = [Damage(Lethal), DamageFragment],
         Timing = new() { ImpactDelay = 0.93f },
     };
 
     public static readonly EnemyAction TidalLightRest = new(ActionId.TidalLightRest)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(Lethal)],
+        Effects = [Damage(Lethal), DamageFragment],
         Timing = new() { ImpactDelay = 0.93f },
     };
 
     public static readonly EnemyAction Quietus = new(ActionId.Quietus)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage()],
+        Effects = [Damage(), DamageFragment],
         Timing = new() { ImpactDelay = 0.62f },
     };
 
@@ -519,7 +521,8 @@ public static class FruActions
                     ApplyMagicVuln(6f, atImpact: true)
             ),
             OnBehindFront(4, Damage()),
-            Knockback(KnockbackId.HallowedWings, 1.36f, ignoresKbi: false)
+            Knockback(KnockbackId.HallowedWings, 1.36f, ignoresKbi: false),
+            DamageFragment,
         ],
         Timing = new() { ImpactDelay = 1.8f },
     };

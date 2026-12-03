@@ -391,15 +391,19 @@ public sealed class SimEnemy : SimNpc
     }
 
     // Only for DefeatCasterEffect. The enemy dies by its own action (a self-destruct): it goes
-    // down as the action lands and plays its death animation once the action's lock ends.
+    // down as the action lands, but other actions still hit it and it stays in the enemy list until
+    // its death animation, once the action's lock ends.
     internal void DefeatByOwnAction(EnemyAction action)
     {
         if (Dead) return;
         actions.CancelCast(CastCancelReason.Cancelled);
-        MarkDead();
+        StopMoving();
         ActorControl.SetMode(CharacterModes.Dead, 2);
         var animationDelay = action.Cast.AnimationLock;
-        events.Add(animationDelay, PlayDeath);
+        events.Add(animationDelay, () =>
+        {
+            if (MarkDead()) PlayDeath();
+        });
         ScheduleCorpse(animationDelay, DefaultCorpseFadeDelay);
     }
 

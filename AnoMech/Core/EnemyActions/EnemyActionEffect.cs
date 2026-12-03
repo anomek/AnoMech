@@ -171,6 +171,11 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
         for (var i = 0; i < hits.Count; i++)
         {
             var target = hits[i];
+            if (target is SimEnemy npc)
+            {
+                ShowNpcDamage(ctx, npc);
+                continue;
+            }
             var (hit, reason) = split.Assign(ctx, hits, i, target);
             var hitSeverity = hit?.Severity ?? severity;
             var type = DamageType.Of(ctx.Action.ActionId, hitSeverity);
@@ -180,6 +185,14 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             if (cause != null) ctx.Kill(target, Explain(reason, cause));
         }
     }
+
+    // NPCs have no HP in the sim: a nominal number, never a kill. Retail hits a friendly NPC typeless and
+    // a hostile one with the sheet's type, whatever the party takes.
+    private const uint NpcDamageAmount = 40_000;
+
+    private static void ShowNpcDamage(EnemyActionContext ctx, SimEnemy npc)
+        => ctx.ShowDamage(npc, NpcDamageAmount,
+            npc.SpawnConfig.IsHostile ? DamageType.Of(Natives.Data.Action(ctx.Action.ActionId)) : DamageType.Typeless);
 
     // `cause` "" kills with no explanation of its own.
     private static string? Explain(string? reason, string cause)

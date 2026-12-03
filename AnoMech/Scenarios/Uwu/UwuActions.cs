@@ -320,12 +320,14 @@ public static class UwuActions
         Timing = new() { ImpactDelay = 0.6f },
     };
 
+    private static readonly IEnemyActionEffect DamageGaols = OnNpcs(BNpcBaseId.GraniteGaol, Damage());
+
     // The gaol dies by its own Freefire.
     public static readonly EnemyAction Freefire = new(ActionId.Freefire)
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = SparesGaoled,
-        Effects = [Damage(Lethal), DefeatCaster()],
+        Effects = [Damage(Lethal), DamageGaols, DefeatCaster()],
         Timing = new() { ImpactDelay = 0.62f },
     };
 
@@ -362,7 +364,7 @@ public static class UwuActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Area = SparesGaoled,
-        Effects = [Damage(Lethal)],
+        Effects = [Damage(Lethal), DamageGaols],
         Timing = new() { ImpactDelay = 0.60f },
     };
 
