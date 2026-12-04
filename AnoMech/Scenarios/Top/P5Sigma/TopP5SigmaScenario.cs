@@ -119,7 +119,6 @@ public sealed class TopP5SigmaScenario : IMultiplayerReplayable
         world.Events.Add(26.16f, () => omegaM?.Cast(Actions.SubjectSimulationFDynamis));
         world.Events.Add(28.25f, () => omegaM?.Cast(Actions.SubjectSimulationFWarpDown));
         world.Events.Add(32.36f, () => omegaM?.Cast(Actions.Unknown7f30));
-        world.Events.Add(36.02f, () => { if (omegaM is not null) omegaM.HelperName = BNpcNameId.OmegaFDynamis; });
         world.Events.Add(36.47f, () => omegaM?.Cast(Actions.Unknown7b20));
         world.Events.Add(38.56f, () => omegaM?.Cast(ActionId.Teleport7b43, Vector3.Zero, animationLock: 1.1f));
         world.Events.Add(39.3f, () => omegaM?.SetPosition(Vector3.Zero));
@@ -222,8 +221,8 @@ public sealed class TopP5SigmaScenario : IMultiplayerReplayable
 
     private void Run_SuperfluidHelper()
     {
-        world.Events.Add(27.06f, () => beetle?.CastFromHelper(ActionId.SuperfluidAnimationM, at: OmegaMSpot, animationLock: 2.1f));
-        world.Events.Add(35.93f, () => beetle?.CastFromHelper(ActionId.SuperfluidAnimationF, at: OmegaMSpot, animationLock: 2.1f));
+        world.Events.Add(27.06f, () => omegaM?.CastFromHelper(ActionId.SuperfluidAnimationM, at: OmegaMSpot, animationLock: 2.1f));
+        world.Events.Add(35.93f, () => omegaM?.CastFromHelper(ActionId.SuperfluidAnimationF, at: OmegaMSpot, animationLock: 2.1f));
     }
 
     private void Run_EventObj_1EB83C_4000A6E7()

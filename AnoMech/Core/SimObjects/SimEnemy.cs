@@ -7,6 +7,7 @@ using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 
 namespace AnoMech.Core.SimObjects;
@@ -342,9 +343,14 @@ public sealed class SimEnemy : SimNpc
     public void Cast(EnemyAction action, CastTarget target = default, byte animationVariation = 0) =>
         actions.Start(action, target, animationVariation);
 
-    // The BNpcName row its pooled helpers are shown under where retail follows a form it took rather
-    // than its spawn name (TOP's Omega-M in its Omega-F form); null = its spawn NameId.
-    public uint? HelperName { get; set; }
+    // The BNpcName row its pooled helpers and its battle talk are shown under: that of the form it is in
+    // (a Transfiguration status's Transformation row), else its spawn NameId. A form an ActionEffect
+    // gave counts from its impact, when it shows, not from the ActionEffect.
+    internal uint FormName =>
+        ActiveStatuses
+            .Where(s => !s.Hidden && Natives.Data.Status(s.StatusId) is { Transfiguration: true })
+            .Select(s => Natives.Data.Transformation(s.StatusParam)?.BNpcName ?? 0)
+            .FirstOrDefault(name => name != 0, SpawnConfig.NameId);
 
     // The action cast by one of the zone's pooled helpers acting for this enemy, standing at `at`:
     // by default on the originator, else this enemy's placement. The originator is the player the
@@ -357,11 +363,9 @@ public sealed class SimEnemy : SimNpc
     public void CastFromHelper(uint actionId, CastTarget target = default, Placement? at = null, float animationLock = 0.6f) =>
         CastFromHelper(new EnemyAction(actionId) { Cast = new() { AnimationLock = animationLock } }, target, at);
 
-    // A line (InstanceContentTextData textId) this enemy says. Retail names the speaker after the
-    // form it is in, which can differ from its spawn NameId (TOP's Omega in its Omega-F form):
-    // shownAs is that BNpcName.
-    public void BattleTalk(uint textId, uint durationMs, uint? shownAs = null) =>
-        world.Map.BattleTalk(shownAs ?? SpawnConfig.NameId, textId, durationMs, EntityId);
+    // A line (InstanceContentTextData textId) this enemy says.
+    public void BattleTalk(uint textId, uint durationMs) =>
+        world.Map.BattleTalk(FormName, textId, durationMs, EntityId);
 
     // Interrupts the cast still on its bar: neither its effect nor its mechanics go out.
     public void CancelCast(CastCancelReason reason)

@@ -9,6 +9,7 @@ using LuminaModelChara = Lumina.Excel.Sheets.ModelChara;
 using LuminaModelSkeleton = Lumina.Excel.Sheets.ModelSkeleton;
 using LuminaStatus = Lumina.Excel.Sheets.Status;
 using LuminaTerritoryType = Lumina.Excel.Sheets.TerritoryType;
+using LuminaTransformation = Lumina.Excel.Sheets.Transformation;
 using LuminaContentFinderCondition = Lumina.Excel.Sheets.ContentFinderCondition;
 using LuminaWeather = Lumina.Excel.Sheets.Weather;
 
@@ -68,7 +69,12 @@ internal sealed class GameData : IGameData
     public StatusRow? Status(ushort statusId)
         => Plugin.DataManager.GetExcelSheet<LuminaStatus>().TryGetRow(statusId, out var row)
             ? new StatusRow(statusId, row.Name.ExtractText(), row.LockMovement, row.LockActions, row.LockControl, row.MaxStacks, row.ParamEffect,
-                row.CanDispel, row.Unknown0)
+                row.CanDispel, row.Unknown0, row.Transfiguration)
+            : null;
+
+    public TransformationRow? Transformation(uint transformationId)
+        => Plugin.DataManager.GetExcelSheet<LuminaTransformation>().TryGetRow(transformationId, out var row)
+            ? new TransformationRow(transformationId, row.BNpcName.RowId)
             : null;
 
     public TerritoryTypeRow? TerritoryType(uint territoryId)

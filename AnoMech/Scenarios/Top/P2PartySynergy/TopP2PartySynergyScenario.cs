@@ -125,7 +125,7 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
     {
         world.Events.Add(0f, () => omegaF = world.SpawnEnemy(new EnemySpawnConfig(InitialModeAttributeFlags: 0x10, BNpcBaseId: BNpcBaseId.OmegaF, NameId: BNpcNameId.OmegaM_1DD3, Level: 90, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.OmegaF, Placement: new Placement(new Vector3(3f, 0f, 0f), MathF.PI))));
         world.Events.Add(1f, () => omegaF?.AddStatus(StatusId.OmegaF, statusParam: 491));
-        world.Events.Add(1.88f, () => omegaF?.BattleTalk(BattleTalkId.PartyMemberGeneration, 6000, shownAs: BNpcNameId.OmegaF));
+        world.Events.Add(1.88f, () => omegaF?.BattleTalk(BattleTalkId.PartyMemberGeneration, 6000));
         world.Events.Add(1.92f, () => omegaF?.Cast(ActionId.PartySynergyF, animationLock: 3.1f));
         world.Events.Add(7.98f, () => omegaF?.SetTargetable(false));
         world.Events.Add(8.02f, () => omegaF?.PlayActionTimeline(ActionTimelineId.WarpStart));
@@ -207,7 +207,7 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
         if (state.Stacks.Get(0) is { } first)
             world.Events.Add(33.25f, () => omegaF?.CastFromHelper(Actions.Spotlight, first));
         if (state.Stacks.Get(1) is { } second)
-            world.Events.Add(33.25f, () => omegaM?.CastFromHelper(Actions.Spotlight, second));
+            world.Events.Add(33.25f, () => omegaF?.CastFromHelper(Actions.Spotlight, second));
     }
 
     private void Run_OptimizedFire()

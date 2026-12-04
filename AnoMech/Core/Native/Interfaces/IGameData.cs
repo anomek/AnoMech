@@ -12,6 +12,7 @@ public interface IGameData
     ModelCharaRow? ModelChara(uint modelCharaId);
     ModelSkeletonRow? ModelSkeleton(uint skeletonId);
     StatusRow? Status(ushort statusId);
+    TransformationRow? Transformation(uint transformationId);
     TerritoryTypeRow? TerritoryType(uint territoryId);
     ContentFinderConditionRow? ContentFinderCondition(uint contentFinderConditionId);
     bool ClassJobCategoryIncludes(uint classJobCategoryId, byte classJob);

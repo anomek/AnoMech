@@ -20,6 +20,7 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
     private static readonly Lazy<Sheet> Omens = Load("Omen");
     private static readonly Lazy<Sheet> Statuses = Load("Status");
     private static readonly Lazy<Sheet> TerritoryTypes = Load("TerritoryType");
+    private static readonly Lazy<Sheet> Transformations = Load("Transformation");
     private static readonly Lazy<Sheet> ContentFinderConditions = Load("ContentFinderCondition");
     private static readonly Lazy<Sheet> Weathers = Load("Weather");
 
@@ -78,7 +79,12 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
     public StatusRow? Status(ushort statusId)
         => Statuses.Value.Row(statusId) is { } row
             ? new StatusRow(statusId, Resolve(row.Text("Name")) ?? "", row.Bool("LockMovement"), row.Bool("LockActions"), row.Bool("LockControl"), row.Byte("MaxStacks"),
-                row.Byte("ParamEffect"), row.Bool("CanDispel"), row.Byte("ExclusionGroup"))
+                row.Byte("ParamEffect"), row.Bool("CanDispel"), row.Byte("ExclusionGroup"), row.Bool("Transfiguration"))
+            : null;
+
+    public TransformationRow? Transformation(uint transformationId)
+        => Transformations.Value.Row(transformationId) is { } row
+            ? new TransformationRow(transformationId, row.UInt("BNpcName"))
             : null;
 
     public TerritoryTypeRow? TerritoryType(uint territoryId)
