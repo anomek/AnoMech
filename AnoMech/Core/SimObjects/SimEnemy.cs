@@ -354,7 +354,7 @@ public sealed class SimEnemy : SimNpc
 
     // The action cast by one of the zone's pooled helpers acting for this enemy, standing at `at`:
     // by default on the originator, else this enemy's placement. The originator is the player the
-    // action comes out of (EnemyActionContext.Originator, AreaSpec.ExcludeOriginator). A dead or
+    // action comes out of (EnemyActionContext.Originator, Targets.ExceptOriginator). A dead or
     // despawned enemy still casts, unlinked.
     public void CastFromHelper(EnemyAction action, CastTarget target = default, Placement? at = null, byte animationVariation = 0,
         SimCharacter? originator = null) =>

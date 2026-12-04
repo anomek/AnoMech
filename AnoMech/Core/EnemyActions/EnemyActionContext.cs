@@ -41,8 +41,6 @@ public sealed class EnemyActionContext
     public SimCharacter? Originator { get; }
     public Placement Origin { get; }
     public SimParty Party { get; }
-    // Everyone the area caught, nearest to Origin first.
-    public IReadOnlyList<SimCharacter> Hits { get; internal set; } = [];
 
     // The NPCs the area caught, the caster aside; effects reach them only through OnNpcs.
     public IReadOnlyList<SimEnemy> NpcHits { get; internal set; } = [];

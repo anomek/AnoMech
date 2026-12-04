@@ -4,6 +4,7 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Fru.FruConstants;
 
@@ -288,7 +289,7 @@ public static class FruActions
     public static readonly EnemyAction Shadoweye = new(ActionId.Shadoweye)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Area = new() { ExcludeOriginator = true },
+        Area = new() { AdjustTargets = ExceptOriginator },
         Effects = [Gaze(lookAway: true)],
         DeathExplanation = "looked at the gaze",
     };
@@ -327,7 +328,7 @@ public static class FruActions
     public static readonly EnemyAction SpiritTaker = new(ActionId.SpiritTaker)
     {
         Cast = new() { AnimationLock = 2.8f },
-        Effects = [Damage(), OnOthers(Knockback(KnockbackId.SpiritTaker))],
+        Effects = [Damage(), On(ExceptCastTarget, Knockback(KnockbackId.SpiritTaker))],
         Timing = new() { ImpactDelay = 0.88f },
     };
 
@@ -476,7 +477,7 @@ public static class FruActions
     public static readonly EnemyAction DarkAero = new(ActionId.DarkAero)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage(), ApplyMagicVuln(0.95f), OnOthers(Knockback(KnockbackId.DarkAero, 0.81f))],
+        Effects = [Damage(), ApplyMagicVuln(0.95f), On(ExceptCastTarget, Knockback(KnockbackId.DarkAero, 0.81f))],
         Timing = new() { ImpactDelay = 0.61f },
     };
 
@@ -516,11 +517,11 @@ public static class FruActions
         Cast = new() { AnimationLock = 2.1f },
         Effects =
         [
-            OnFront(4, 
+            On(Front(4), 
                     Damage(VulnToMagic, split: WildCharge(front: 1, frontHit: TankBuster)), 
                     ApplyMagicVuln(6f, atImpact: true, inActionEffect: false)
             ),
-            OnBehindFront(4, Damage()),
+            On(BehindFront(4), Damage()),
             Knockback(KnockbackId.HallowedWings, 1.36f, ignoresKbi: false),
             DamageFragment,
         ],
@@ -633,7 +634,7 @@ public static class FruActions
         [
             Damage(VulnToMagic.VulnerableTo(resistanceDown), split: Stack(4)),
             ApplyMagicVuln(0.96f),
-            OnNearest(ApplyStatus(resistanceDown, 15.95f, atImpact: true)),
+            On(Front(1), ApplyStatus(resistanceDown, 15.95f, atImpact: true)),
         ],
         Timing = new() { ImpactDelay = 0.95f },
     };

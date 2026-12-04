@@ -188,10 +188,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
             ? (target is { } aimed && aimed.IsAlive() ? [aimed] : [])
             : AreaHits(action, origin, origin.Position == caster.Position ? caster.HitboxRadius : 0f, party)
                 .Where(h => h != caster).ToList();
-        if (action.Area.ExcludeOriginator && originator is not null)
-            hits = hits.Where(h => h != originator).ToList();
-        if (action.Area.AdjustTargets is { } adjust) hits = adjust(ctx, hits);
-        ctx.Hits = hits;
+        if (action.Area.AdjustTargets is { } adjust) hits = adjust.Adjust(ctx, hits);
         if (!IsSingleTarget(action))
             ctx.NpcHits = NpcAreaHits(action, origin, origin.Position == caster.Position ? caster.HitboxRadius : 0f);
         DiagnosticLog.Info(

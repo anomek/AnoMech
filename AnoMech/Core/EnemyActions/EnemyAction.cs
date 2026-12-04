@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -7,7 +6,8 @@ namespace AnoMech.Core.EnemyActions;
 
 // Everything one enemy action does; a purely visual cast needs none, use SimEnemy.Cast(actionId).
 // Most defaults (cast time, area shape) come from the game's Action Excel sheet.
-// Lives as a static readonly field in a scenario's <Scenario>Actions.cs.
+// Lives as a static readonly field in a family's <Family>Actions.cs, built once; scenarios pick one
+// to cast and never build or alter one at run time (AGENTS.md, "EnemyActions are static").
 public sealed record EnemyAction(uint ActionId)
 {
     public CastSpec Cast { get; init; } = new();
@@ -59,11 +59,8 @@ public sealed record AreaSpec
     // Changes the area's shape; required when the sheet's CastType is Custom.
     public CastType? CastTypeOverride { get; init; }
 
-    // Spares the cast's originator, whom retail leaves out of the action's targets.
-    public bool ExcludeOriginator { get; init; }
-
-    // Filters or orders the characters caught in the area before effects are applied.
-    public Func<EnemyActionContext, IReadOnlyList<SimCharacter>, IReadOnlyList<SimCharacter>>? AdjustTargets { get; init; }
+    // Who the area caught that retail leaves out of the action's targets; ready-made ones in Targets.
+    public ITargetAdjustment? AdjustTargets { get; init; }
 }
 
 // When the action's effects land.

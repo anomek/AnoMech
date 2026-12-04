@@ -6,19 +6,20 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 
 namespace AnoMech.Scenarios.Umad;
 
 public static class UmadActions
 {
-    internal static readonly VulnSpec MagicVulns = VulnerableTo(UmadConstants.StatusId.MagicVulnerabilityUp);
+    private static readonly VulnSpec MagicVulns = VulnerableTo(UmadConstants.StatusId.MagicVulnerabilityUp);
 
     // amplitude UNVERIFIED: no pull shows a magic hit on a holder; 1000 is the round number with retail's byte.
     private static readonly IEnemyActionEffect MagicVulnerabilityUp =
         ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 0.96f, amplitude: 1000);
 
-    internal static readonly IEnemyActionEffect LongMagicVulnerabilityUp =
+    private static readonly IEnemyActionEffect LongMagicVulnerabilityUp =
         ApplyStatus(UmadConstants.StatusId.MagicVulnerabilityUp, 1.96f, amplitude: 1000);
 
     public static readonly EnemyAction AutoAttack = new(UmadConstants.ActionId.AutoAttack1)
@@ -83,7 +84,7 @@ public static class UmadActions
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         // Centred on its holder, who isn't hit.
-        Area = new() { AdjustTargets = (ctx, hits) => hits.Where(h => h != ctx.Target).ToList() },
+        Area = new() { AdjustTargets = ExceptCastTarget },
         Effects =
         [
             Damage(MagicVulns, split: Stack(3)),
@@ -190,9 +191,34 @@ public static class UmadActions
     public static readonly EnemyAction Spellwave = new(UmadConstants.ActionId.Spellwave)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Area = new() { Size = MathF.PI / 4, ExcludeOriginator = true },
+        Area = new() { Size = MathF.PI / 4, AdjustTargets = ExceptOriginator },
         Effects = [Damage(MagicVulns), LongMagicVulnerabilityUp],
         Timing = new() { ImpactDelay = 0.62f },
+    };
+
+    public static readonly EnemyAction FuturesEndHit = EndHit(UmadConstants.ActionId.FutureSEnd_Resolve);
+    public static readonly EnemyAction FuturesEndCloneHit = EndHit(UmadConstants.ActionId.FutureSEnd_CloneResolve);
+    public static readonly EnemyAction PastsEndHit = EndHit(UmadConstants.ActionId.PastSEnd_Resolve);
+    public static readonly EnemyAction PastsEndCloneHit = EndHit(UmadConstants.ActionId.PastSEnd_CloneResolve);
+
+    private static EnemyAction EndHit(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 6f },
+        Effects = [Damage(MagicVulns), LongMagicVulnerabilityUp],
+        Timing = new() { ImpactDelay = 0.75f },
+    };
+
+    public static readonly EnemyAction AllThingsEndingFuture = AllThingsEnding(UmadConstants.ActionId.AllThingsEnding_Future, 0f);
+    public static readonly EnemyAction AllThingsEndingPast = AllThingsEnding(UmadConstants.ActionId.AllThingsEnding_Past, MathF.PI);
+
+    // Snapshots as the ability lands, not at bar end: from bar end there is no time left to reach
+    // the tower that follows. UNVERIFIED in game.
+    private static EnemyAction AllThingsEnding(uint actionId, float rotation) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 3f, Rotation = rotation },
+        Area = new() { Size = UmadConstants.Geometry.AllThingsEndHalfCone },
+        Effects = [Damage(MagicVulns, Lethal)],
+        Timing = new() { ImpactDelay = 1.10f, ResolveSnapshotOffset = CastSpec.ActionEffectOffset },
     };
 
     // -- P3 Black Hole --
@@ -309,9 +335,9 @@ public static class UmadActions
         Cast = new() { AnimationLock = 1.1f },
         Effects =
         [
-            OnOthers(Damage(VulnerableTo(UmadConstants.StatusId.EarthResistanceDownII))),
+            On(ExceptCastTarget, Damage(VulnerableTo(UmadConstants.StatusId.EarthResistanceDownII))),
             // amplitude UNVERIFIED: retail's byte read as signed; resistance downs don't decode like vulns.
-            OnOthers(ApplyStatus(UmadConstants.StatusId.EarthResistanceDownII, 1.96f, amplitude: -1)),
+            On(ExceptCastTarget, ApplyStatus(UmadConstants.StatusId.EarthResistanceDownII, 1.96f, amplitude: -1)),
         ],
         Timing = new() { ImpactDelay = 0.64f },
     };
@@ -490,7 +516,7 @@ public static class UmadActions
             Effects =
             [
                 Damage(VulnerableTo(lethalWound).ProtectedBy(cleansedBy), Flat),
-                OnHavingStatus(lethalWound, RemoveStatus(cleansedBy, inActionEffect: false)),
+                On(HavingStatus(lethalWound), RemoveStatus(cleansedBy, inActionEffect: false)),
                 RemoveStatus(OtherWound(wound), atImpact: true, inActionEffect: false),
                 ApplyStatus(wound, 0f, atImpact: true),
             ],

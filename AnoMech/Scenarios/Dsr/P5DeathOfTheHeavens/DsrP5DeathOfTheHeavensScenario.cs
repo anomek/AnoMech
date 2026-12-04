@@ -53,6 +53,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
 
         world.Events.Add(0.00f, PlacePlayersBesideThordan);
         world.Events.Add(0.00f, SpawnActors);
+        world.Events.Add(0.00f, DesignateDoomed);
         world.Events.Add(0.92f, KnightsAppear);
         world.Events.Add(2.00f, () => thordan?.Cast(ActionId.DeathOfTheHeavens, animationLock: 3.1f));
         world.Events.Add(6.73f, () => thordan?.VoiceLine(VoiceLineId.DeathOfTheHeavens));
@@ -65,7 +66,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         world.Events.Add(10.67f, () => Warp([vidofnir, darkscale], ActionTimelineId.WarpEnd2));
         world.Events.Add(10.78f, () => ListInEnemyList([vidofnir, zephirin, darkscale, vedrfolnir, guerrique], true));
         world.Events.Add(12.88f, () => world.Map.AddEffect(MapEffect.EyeOpens, (byte)state.Eye.Index()));
-        world.Events.Add(13.00f, () => darkscale?.Cast(Actions.Deathstorm(state.Doomed)));
+        world.Events.Add(13.00f, () => darkscale?.Cast(Actions.Deathstorm));
         world.Events.Add(15.20f, () => guerrique?.Cast(ActionId.HeavyImpact, animationLock: 3.1f));
         world.Events.Add(15.20f, () => guerrique?.CastFromHelper(Actions.HeavyImpactHit));
         world.Events.Add(17.10f, () => zephirin?.Cast(Actions.SpearOfTheFury));
@@ -121,6 +122,12 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     {
         foreach (var player in world.Party.Players().ToList())
             if (player.IsAlive()) player.TeleportTo(new Placement(new Vector3(-4f, 0f, 0f), MathF.PI / 2f));
+    }
+
+    private void DesignateDoomed()
+    {
+        foreach (var role in state.Doomed)
+            world.Party.Get(role)?.Designate(Designations.Doomed);
     }
 
     private void SpawnActors()

@@ -3,6 +3,7 @@ using System.Linq;
 using AnoMech.Core.EnemyActions;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Top.TopConstants;
 
@@ -64,9 +65,9 @@ public static class TopActions
         Timing = new() { ImpactDelay = 0.76f },
         Effects =
         [
-            OnOthers(Damage(Lethal)),
-            OnTarget(Damage()),
-            OnTarget(ApplyRuin(ComeRuin, 2, 6.96f)),
+            On(ExceptCastTarget, Damage(Lethal)),
+            On(OnlyCastTarget, Damage()),
+            On(OnlyCastTarget, ApplyRuin(ComeRuin, 2, 6.96f)),
         ],
     };
 

@@ -1,7 +1,7 @@
-using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Native.Interfaces;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Uwu.UwuConstants;
 
@@ -10,8 +10,7 @@ namespace AnoMech.Scenarios.Uwu;
 public static class UwuActions
 {
 
-    private static readonly AreaSpec SparesGaoled = new() { AdjustTargets = (_, hits) =>
-        hits.Where(h => !h.HasStatus(StatusId.Fetters)).ToList() };
+    private static readonly AreaSpec SparesGaoled = new() { AdjustTargets = NotHavingStatus(StatusId.Fetters) };
 
     // TODO: find proper delay and knockbackId; a push until the row is known
     private static readonly IEnemyActionEffect LandslideKnockback = Push(distance: 30, speed: 50, pushDelay: 0.7f);
@@ -181,7 +180,7 @@ public static class UwuActions
         Area = new() { CastTypeOverride = CastType.Cone2 },
         Effects = [
             Damage(split: Distribution.WildCharge(front: 1, frontHit: new Hit(VulnerableTo(StatusId.MistralSongVuln), TankBuster))),
-            OnFront(1, ApplyStatus(StatusId.MistralSongVuln, 1f)),
+            On(Front(1), ApplyStatus(StatusId.MistralSongVuln, 1f)),
         ],
         Timing = new() { ImpactDelay = 0.4f },
     };
@@ -257,7 +256,7 @@ public static class UwuActions
     public static readonly EnemyAction SearingWind = new(ActionId.SearingWind)
     {
         Cast = new() { AnimationLock = 0.6f },
-        Area = new() { CastTypeOverride = CastType.Circle, ExcludeOriginator = true },
+        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = ExceptOriginator },
         Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = 0.31f },
     };

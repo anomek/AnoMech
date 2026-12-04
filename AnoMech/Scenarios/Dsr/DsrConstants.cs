@@ -156,6 +156,11 @@ public static class DsrConstants
         public const uint HolyChain = 0x62E0;
     }
 
+    public static class Designations
+    {
+        public static readonly Designation Doomed = new(nameof(Doomed));
+    }
+
     public static class StatusId
     {
         public const ushort FirstInLine = 3004;

@@ -335,6 +335,12 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     public bool HasStatus(ushort statusId) => FindStatus(statusId) != null;
 
+    private readonly HashSet<Designation> designations = [];
+
+    public void Designate(Designation designation) => designations.Add(designation);
+
+    public bool IsDesignated(Designation designation) => designations.Contains(designation);
+
     public IReadOnlyList<(ushort StatusId, ushort Stacks, float RemainingTime)> ActiveStatusSnapshot =>
         statusList.Where(s => s.IsActive).Select(s => (s.StatusId, (ushort)s.Stacks, s.RemainingTime)).ToList();
 
@@ -409,6 +415,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     internal virtual void ClearRunState()
     {
         EndStatuses(null);
+        designations.Clear();
         if (ActorControl.Confused) ActorControl.SetConfused(false);
         confusedChaseHold = 0f;
         Motion.Clear();

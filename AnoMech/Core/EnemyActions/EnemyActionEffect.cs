@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.EnemyActions;
 
-// Applied to `hits`: those the area caught (EnemyActionContext.Hits), narrowed by any filter
+// Applied to `hits`: those the area caught, after AreaSpec.AdjustTargets, narrowed by any On(...)
 // wrapping the effect. Effects run in list order: one listed after a Damage sees who that damage killed.
 // This model is very rough approximation on what could be happening on server,
 // and is candidate for rework should we want to extend this further.
@@ -99,43 +98,14 @@ public static class EnemyActionEffects
     // CastSpec.AnimationLock, so set that from a replay.
     public static IEnemyActionEffect DefeatCaster() => new DefeatCasterEffect();
 
-    // `effect` applied to the caster.
-    public static IEnemyActionEffect OnCaster(params IEnemyActionEffect[] effect)
-        => new FilteredEffect(effect, (ctx, _) => [ctx.Caster]);
-
-    // `effect` applied to the cast's target alone, when the area caught it.
-    public static IEnemyActionEffect OnTarget(params IEnemyActionEffect[] effect)
-        => new FilteredEffect(effect, (ctx, hits) => hits.Where(t => ReferenceEquals(t, ctx.Target)));
-
-    // `effect` applied to everyone hit but the cast's target.
-    public static IEnemyActionEffect OnOthers(params IEnemyActionEffect[] effect)
-        => new FilteredEffect(effect, (ctx, hits) => hits.Where(t => !ReferenceEquals(t, ctx.Target)));
-
-    // `effect` applied to those hit who aren't looking at the caster when it runs.
-    public static IEnemyActionEffect OnNotFacingCaster(params IEnemyActionEffect[] effect)
-        => new FilteredEffect(effect, (ctx, hits) => hits.Where(t => !t.Placement().IsLookingAt(ctx.Caster.Position)));
-
-    // `effect` applied to the one hit nearest the action's origin: a line stack's front bait.
-    public static IEnemyActionEffect OnNearest(params IEnemyActionEffect[] effect)
-        => new FilteredEffect(effect, (ctx, hits) => hits.OrderBy(t => Vector3.DistanceSquared(t.Position, ctx.Origin.Position)).Take(1));
-
-    // `effect` applied to those hit who carry `statusId` when it runs.
-    public static IEnemyActionEffect OnHavingStatus(ushort statusId, params IEnemyActionEffect[] effect)
-        => new FilteredEffect(effect, (_, hits) => hits.Where(t => t.HasStatus(statusId)));
+    // `effect` applied to those hit that `who` picks, picked when it runs.
+    public static IEnemyActionEffect On(ITargetAdjustment who, params IEnemyActionEffect[] effect)
+        => new FilteredEffect(effect, who.Adjust);
 
     // `effect` applied to the NPCs of `bnpcBaseId` the area caught instead of the party hits (UWU's
     // Razor Plumes, pushed by Super Cyclone).
     public static IEnemyActionEffect OnNpcs(uint bnpcBaseId, params IEnemyActionEffect[] effect)
         => new FilteredEffect(effect, (ctx, _) => ctx.NpcHits.Where(npc => npc.BNpcBaseId == bnpcBaseId));
-
-    // `effect` applied to the front `count` hit: nearest the origin, or furthest up a line (the
-    // front of a wild charge).
-    public static IEnemyActionEffect OnFront(int count, params IEnemyActionEffect[] effect)
-        => new FilteredEffect(effect, (_, hits) => hits.Take(count));
-
-    // `effect` applied to everyone hit behind the front `count`.
-    public static IEnemyActionEffect OnBehindFront(int count, params IEnemyActionEffect[] effect)
-        => new FilteredEffect(effect, (_, hits) => hits.Skip(count));
 }
 
 internal sealed class DefeatCasterEffect : IEnemyActionEffect

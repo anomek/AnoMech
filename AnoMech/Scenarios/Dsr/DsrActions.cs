@@ -1,12 +1,11 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.EnemyActions;
-using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 
@@ -42,7 +41,7 @@ public static class DsrActions
             // amplitudes UNVERIFIED: the vuln assumed 3000 like FRU's same byte; the resistance down is retail's byte.
             ApplyStatus(StatusId.FireResistanceDownII, 12f, amplitude: 84),
             ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3f, amplitude: 3000),
-            OnOthers(Knockback(KnockbackId.DiveFromGraceJump)),
+            On(ExceptCastTarget, Knockback(KnockbackId.DiveFromGraceJump)),
         ],
         Timing = new() { ImpactDelay = 0.58f },
         DeathExplanation = "hit by a jump while still burning from a jump or tower",
@@ -128,14 +127,14 @@ public static class DsrActions
         DeathExplanation = "in front of Nidhogg for Drachenlance",
     };
 
-    // Only the doomed take it; the server picks them.
-    public static EnemyAction Deathstorm(IReadOnlySet<PartyRole> doomed) => new(ActionId.Deathstorm)
+    // Only the four the server picked at random.
+    public static readonly EnemyAction Deathstorm = new(ActionId.Deathstorm)
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new()
         {
             CastTypeOverride = CastType.Circle,
-            AdjustTargets = (_, hits) => hits.Where(h => h is ISimPartyMember m && doomed.Contains(m.Role)).ToList(),
+            AdjustTargets = Designated(Designations.Doomed),
         },
         Effects = [ApplyStatus(StatusId.Doom, 25.9f, atImpact: true)],
         Timing = new() { ImpactDelay = 0.75f },
@@ -241,14 +240,13 @@ public static class DsrActions
     };
 
     // One raidwide on whoever still holds Burning Chains about three seconds after they went out:
-    // Damage Down.
     public static readonly EnemyAction HolyChain = new(ActionId.HolyChain)
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new()
         {
             CastTypeOverride = CastType.Circle,
-            AdjustTargets = (_, hits) => hits.Where(h => h.HasStatus(StatusId.BurningChains)).ToList(),
+            AdjustTargets = HavingStatus(StatusId.BurningChains),
         },
         Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = 0.8f },

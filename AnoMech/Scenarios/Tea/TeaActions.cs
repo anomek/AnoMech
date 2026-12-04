@@ -7,6 +7,7 @@ using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Tea.TeaConstants;
 
@@ -25,7 +26,7 @@ public static class TeaActions
         Timing = new() { ImpactDelay = 0.63f },
     };
 
-    public static EnemyAction AlphaSword = new(ActionId.AlphaSword)
+    public static readonly EnemyAction AlphaSword = new(ActionId.AlphaSword)
     {
         Cast = new() { AnimationLock = 1.5f },
         Area = new() { Size = MathF.PI / 4f },
@@ -47,7 +48,7 @@ public static class TeaActions
             Damage(PhysicallyVulnerable),
             ApplyStatus(StatusId.MagicVulnerabilityUp, 10f, amplitude: 88),
             ApplyStatus(StatusId.PhysicalVulnerabilityUp, 17f, amplitude: 88),
-            OnNotFacingCaster(Knockback(KnockbackId.SuperBlasstyCharge, ignoresKbi: false)),
+            On(NotFacingCaster, Knockback(KnockbackId.SuperBlasstyCharge, ignoresKbi: false)),
         ],
         Timing = new() { ImpactDelay = 0.53f },
     };
@@ -82,7 +83,7 @@ public static class TeaActions
     public static readonly EnemyAction SuperJumpHit = new(ActionId.SuperJumpHit)
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
-        Effects = [OnTarget(Damage()), OnOthers(Damage(Lethal))],
+        Effects = [On(OnlyCastTarget, Damage()), On(ExceptCastTarget, Damage(Lethal))],
         Timing = new() { ImpactDelay = 0.98f },
     };
 
