@@ -8,8 +8,9 @@ using static AnoMech.Tests.NegativeRun;
 
 namespace AnoMech.Tests;
 
-// Pinned: R and RH bait the hammers, the loop is OT-MT-SH-C-M1-M2, OT and MT carry the Weight of
-// Light, MT OT SH C start steeped, the north orbs go first, Banish goes as pairs on the supports.
+// Pinned: R and RH bait the hammers, the loop starts beside RH and goes SH-MT-OT-M2-M1-C, MT and OT
+// carry the Weight of Light, MT OT SH C start steeped, the north orbs go first, Banish goes as pairs
+// on the supports.
 //
 //   15.87 Luminous Hammer x5, 1.58s apart: R from (-19.1,0) and RH from (19,0.2) walking in;
 //         each puddle shows 0.95s after its hit and arms 1.5s later.
@@ -32,7 +33,8 @@ public class FruP2LightRampantScenarioTests
                 o.NorthOrbsFirst = true;
                 o.Pairs = true;
                 o.SupportPairs = true;
-                o.WeightSlot = 0;
+                o.ChainStartsBeside = RegenHealer;
+                o.WeightSlot = 1;
                 o.InitiallySteeped = [MainTank, OffTank, ShieldHealer, CasterDps];
                 tweak?.Invoke(o);
             });

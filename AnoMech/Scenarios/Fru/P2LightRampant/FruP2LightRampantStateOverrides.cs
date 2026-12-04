@@ -14,8 +14,10 @@ public sealed class FruP2LightRampantStateOverrides
     public bool? SupportPairs { get; set; }
     // The four who start with a Lightsteeped stack.
     public IReadOnlyList<PartyRole>? InitiallySteeped { get; set; }
-    // Loop slot 0-5 of the first Powerful Light target; the second is the next slot.
+    // Link 0-5 of the chain loop, counted in the order the chains go on, whose two ends take Powerful Light.
     public int? WeightSlot { get; set; }
+    // The hammer baiter whose nearest unmarked player the chain loop starts from.
+    public PartyRole? ChainStartsBeside { get; set; }
 
     // Bait = one of the two Luminous Hammer baiters; Tether = one of the six chained.
     public PerRoleSetting<LightRampantDuty> Duty { get; set; } = new();
