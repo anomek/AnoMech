@@ -139,9 +139,11 @@ internal sealed class FakeBattleCharas : IBattleCharas
                     + (config.AnimationState != 0 ? $" animation_state=0x{config.AnimationState:X}" : "")
                     + (config.ModelScale != 0 ? $" model_scale={config.ModelScale}" : "")
                     + (AppearanceText(config.Appearance) is { Length: > 0 } appearance ? $" appearance={appearance}" : ""));
+        var statusSlot = 0;
         foreach (var status in config.Statuses ?? [])
         {
-            actor.Statuses[(status.StatusId, FakeCharacter.StatusSource(0xE0000000))] = new StatusSlot(status.StatusId, status.StatusParam, 0f, 0xE0000000);
+            if (Natives.Data.Status(status.StatusId) is not null && statusSlot < actor.StatusSlots.Length)
+                actor.StatusSlots[statusSlot++] = new StatusSlot(status.StatusId, status.StatusParam, 0f, 0xE0000000);
             Timeline.Add("status_gain", entityId, name, status.StatusId.ToString(), "", detail: $"dur=0.0 param={status.StatusParam} on_spawn");
         }
         return new FakeBattleChara(this, slot);

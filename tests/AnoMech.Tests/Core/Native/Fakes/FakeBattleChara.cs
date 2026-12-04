@@ -170,7 +170,9 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
             impactRow = owner.Timeline.Rows[^1];
         }
         owner.RecordResult(globalSequence, EntityId, statuses, impactRow);
-        if (Actor is { } a) a.Health = health;
+        if (Actor is not { } a) return;
+        WriteStatusSlots(a, (statuses ?? []).Select(s => ((int)s.Slot, s.Status)), recordList: false);
+        a.Health = health;
     }
 
     public void ForcedFollow(uint? targetEntityId)
@@ -266,15 +268,34 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
     {
         if (Actor is not { } a) return;
-        var now = statuses.Where(s => s.StatusId != 0).GroupBy(s => (s.StatusId, FakeCharacter.StatusSource(s.SourceEntityId))).ToDictionary(g => g.Key, g => g.First());
-        foreach (var (key, s) in now.Where(n => !a.Statuses.ContainsKey(n.Key)))
-            Record("status_gain", key.StatusId.ToString(), "", s.SourceEntityId, detail: $"dur={SimTimeline.F(s.RemainingTime, "F1")} param={s.Param}");
-        foreach (var key in a.Statuses.Keys.Where(k => !now.ContainsKey(k)))
-            Record("status_lose", key.StatusId.ToString());
-        a.Statuses = now;
+        WriteStatusSlots(a, statuses.Select((s, slot) => (slot, s)), recordList: EntityId >> 28 != 1);
         a.Health = health;
         a.Mana = mana;
     }
+
+    // status_gain / status_lose for what the client's statuses gain and lose, from either packet; for
+    // a list outside the party, also a status_list row (+id / -id) per slot it changes, as
+    // replay_timeline.py writes retail's.
+    private void WriteStatusSlots(FakeCharacter a, IEnumerable<(int Slot, StatusSlot Status)> writes, bool recordList)
+    {
+        var before = a.Statuses;
+        foreach (var (slot, status) in writes)
+        {
+            if (slot >= a.StatusSlots.Length) continue;
+            var old = a.StatusSlots[slot];
+            a.StatusSlots[slot] = status;
+            if (!recordList || old.StatusId == status.StatusId) continue;
+            if (old.StatusId != 0) Record("status_list", $"-{old.StatusId}");
+            if (status.StatusId != 0) Record("status_list", $"+{status.StatusId}", "", Id(status.SourceEntityId));
+        }
+        var after = a.Statuses;
+        foreach (var (key, s) in after.Where(n => !before.ContainsKey(n.Key)))
+            Record("status_gain", key.StatusId.ToString(), "", s.SourceEntityId, detail: $"dur={SimTimeline.F(s.RemainingTime, "F1")} param={s.Param}");
+        foreach (var key in before.Keys.Where(k => !after.ContainsKey(k)))
+            Record("status_lose", key.StatusId.ToString());
+    }
+
+    private static uint Id(uint entityId) => entityId == 0xE0000000 ? 0 : entityId;
 
     // ── Effects ──────────────────────────────────────────────────────────────
 

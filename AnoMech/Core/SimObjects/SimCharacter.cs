@@ -204,17 +204,18 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // sourceObject tells apart same-id instances from different appliers (UMAD P1 Tele-portent applies
     // the same id twice with separate expiries).
     public SimStatus AddStatus(ushort statusId, float duration = 0f, ushort? statusParam = null, GameObjectId sourceObject = default)
-        => AddStatus(statusId, duration, statusParam, sourceObject, announceGain: true, hidden: false, appliedBy: null);
+        => AddStatus(statusId, duration, statusParam, sourceObject, announceGain: true, hidden: false, listed: true, appliedBy: null);
 
     // An action's effect: its ActionEffect carries the gain unless announceGain, and `hidden` keeps a
     // new status out of the status list until SimStatus.Reveal; refreshing one the client already
-    // shows ignores it.
-    internal SimStatus AddStatusFromAction(ushort statusId, float duration, ushort? statusParam, bool hidden, bool announceGain,
+    // shows ignores it. listed false: the client learns of it from the action's EffectResult, with no
+    // status list.
+    internal SimStatus AddStatusFromAction(ushort statusId, float duration, ushort? statusParam, bool hidden, bool announceGain, bool listed,
         EnemyAction action, SimCharacter caster)
-        => AddStatus(statusId, duration, statusParam, default, announceGain, hidden, (action, caster));
+        => AddStatus(statusId, duration, statusParam, default, announceGain, hidden, listed, (action, caster));
 
     private SimStatus AddStatus(ushort statusId, float duration, ushort? statusParam, GameObjectId sourceObject, bool announceGain, bool hidden,
-        (EnemyAction Action, SimCharacter Caster)? appliedBy)
+        bool listed, (EnemyAction Action, SimCharacter Caster)? appliedBy)
     {
         Core.DiagnosticLog.Info($"[SimCharacter] AddStatus: {DiagnosticName} gets status {statusId} (duration={duration:F1}, statusParam={statusParam?.ToString() ?? "default"}, source=0x{sourceObject.ObjectId:X}).");
         var existing = FindStatus(statusId, sourceObject);
@@ -222,13 +223,13 @@ public abstract class SimCharacter : ISimObject, IPositioned
         var param = SimStatus.IsStacking(statusId)
             ? (ushort)Math.Clamp(previous + (statusParam ?? 1), 1, (int)Natives.Data.Status(statusId)!.MaxStacks)
             : statusParam ?? 0;
-        var status = existing ?? SpawnStatus(statusId, duration, param, sourceObject, announceGain, hidden);
+        var status = existing ?? SpawnStatus(statusId, duration, param, sourceObject, announceGain, hidden, listed);
         if (existing is not null)
         {
             existing.Refresh(duration, param);
             if (existing.Slot >= 0 && !existing.Hidden)
             {
-                statusListChanged = true;
+                if (listed) statusListChanged = true;
                 if (announceGain && !unannouncedGains.Contains(existing)) unannouncedGains.Add(existing);
             }
         }
@@ -245,14 +246,15 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     // A status of the same exclusion group gives up its slot to the new one, with no loss of its own,
     // once the new one shows.
-    private SimStatus SpawnStatus(ushort statusId, float duration, ushort param, GameObjectId sourceObject, bool announceGain, bool hidden)
+    private SimStatus SpawnStatus(ushort statusId, float duration, ushort param, GameObjectId sourceObject, bool announceGain, bool hidden,
+        bool listed)
     {
         var replaced = ExcludedBy(statusId);
         var slot = replaced is { Slot: >= 0 } ? replaced.Slot : FreeStatusSlot(statusId);
-        var status = new SimStatus(this, statusId, duration, param, sourceObject, slot, hidden, replaced);
+        var status = new SimStatus(this, statusId, duration, param, sourceObject, slot, hidden, replaced, listed);
         statusList.Add(status);
         if (status.Slot < 0 || hidden) return status;
-        statusListChanged = true;
+        if (listed) statusListChanged = true;
         if (announceGain) unannouncedGains.Add(status);
         return status;
     }

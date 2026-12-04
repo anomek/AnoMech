@@ -128,6 +128,24 @@ public struct StatusEffectListStatus
     [FieldOffset(0x8)] public uint SourceEntityId;
 }
 
+// What the server sends a character outside the party: the HP/MP block of the double list, then
+// one 30-entry status list for StatusManager slots 0-29.
+[StructLayout(LayoutKind.Explicit, Size = 0x180)]
+public struct StatusEffectListPacket
+{
+    public const int Capacity = 30;
+    public const int StatusesOffset = 0x14;
+
+    [FieldOffset(0x00)] public byte ClassJob;
+    [FieldOffset(0x01)] public byte Level;
+    [FieldOffset(0x02)] public byte Level_2;
+    [FieldOffset(0x04)] public uint CurrentHP;
+    [FieldOffset(0x08)] public uint MaxHP;
+    [FieldOffset(0x0C)] public ushort CurrentMP;
+    [FieldOffset(0x0E)] public ushort MaxMP;
+    [FieldOffset(0x10)] public byte DamageShield;
+}
+
 // The server's full HP/MP and status state for one character: two 30-entry status lists around
 // the HP/MP block, Statuses for StatusManager slots 0-29 and ExtraStatuses for 30-59.
 [StructLayout(LayoutKind.Explicit, Size = 0x2E8)]
@@ -343,6 +361,13 @@ internal unsafe class PacketDispatcherPointers
     [Signature("48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 83 3D ?? ?? ?? ?? 03 41 0F B6 F0 48 8B DA 8B F9 74 ?? 48 81 C2 68 01 00 00", UseFlags = SignatureUseFlags.Pointer, ScanType = ScanType.Text)]
     public static HandleStatusEffectListDoublePacketDelegate HandleStatusEffectListDoublePacket { get; private set; } = null!;
 
+    // The routine both status-list handlers share: it applies the HP/MP block and, with
+    // statusesFromCaller 0, the 30 entries after it. HandleStatusEffectListPacket is a two-instruction
+    // thunk calling it with 0; the double list's handler passes 1 and applies its own two lists.
+    // replay 0 is what the live packet dispatcher passes.
+    [Signature("48 8B C4 44 88 48 20 53 55 41 56 48 83 EC 60 83 3D ?? ?? ?? ?? 03 41 0F B6 E8 48 8B DA 44 8B F1", UseFlags = SignatureUseFlags.Pointer, ScanType = ScanType.Text)]
+    public static HandleStatusEffectListPacketDelegate HandleStatusEffectListPacket { get; private set; } = null!;
+
     // replay 0 is what the live packet dispatcher passes.
     [Signature("40 53 41 54 41 55 48 83 EC 40 83 3D ?? ?? ?? ?? 03 45 0F B6 E0 48 8B DA", UseFlags = SignatureUseFlags.Pointer, ScanType = ScanType.Text)]
     public static HandleEffectResultBasicPacketDelegate HandleEffectResultBasicPacket { get; private set; } = null!;
@@ -480,6 +505,7 @@ internal unsafe class PacketDispatcherPointers
     public delegate void HandleEffectResultBasicPacketDelegate(uint entityId, EffectResultBasicPacket* packet, byte replay);
     public delegate void HandleEffectResultPacketDelegate(uint entityId, EffectResultPacket* packet, byte replay);
     public delegate void HandleStatusEffectListDoublePacketDelegate(uint entityId, StatusEffectListDoublePacket* packet, byte replay);
+    public delegate void HandleStatusEffectListPacketDelegate(uint entityId, StatusEffectListPacket* packet, byte replay, byte statusesFromCaller);
     // replayGroup: non-zero writes GroupManager.ReplayGroup (replay playback) instead of MainGroup.
     public delegate void HandleUpdatePartyPacketDelegate(uint unused, UpdatePartyPacket* packet, byte replayGroup);
     public delegate void HandleFieldMarkerPresetPacketDelegate(MarkingController* controller, FieldMarkerPresetPacket* packet);

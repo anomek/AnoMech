@@ -13,7 +13,7 @@ public sealed class EnemyActionContext
     // Never removed from, so it enumerates in insertion order.
     private readonly Dictionary<SimCharacter, TargetOutcome> outcomes = [];
     private readonly List<(SimStatus Status, float RevealAt, bool AnnounceGain)> hiddenStatuses = [];
-    private readonly List<(SimCharacter, ushort, bool)> impactRemovals = [];
+    private readonly List<(SimCharacter, ushort, bool, bool)> impactRemovals = [];
     private readonly List<(ActionEffectEntry Entry, Action<SimCharacter> Apply)> casterStates = [];
 
     // Surecast, Arm's Length, Inner Strength.
@@ -87,8 +87,8 @@ public sealed class EnemyActionContext
 
     // Applied now, so effects after this one see it, and shown to the client, from the caster, with
     // the ActionEffect. atImpact: shown only with the EffectResult at TimingSpec.ImpactDelay, as
-    // always for a character outside the party, whom retail sends no status list. Either way the full
-    // duration runs from when it shows. statusParam: see SimCharacter.AddStatus; amplitude and
+    // always for a character outside the party, whom retail sends no status list for it. Either way
+    // the full duration runs from when it shows. statusParam: see SimCharacter.AddStatus; amplitude and
     // inActionEffect: see EnemyActionEffects.ApplyStatus.
     public void AddStatus(SimCharacter who, ushort statusId, float duration = 0f, bool atImpact = false,
         ushort? statusParam = null, int amplitude = 0, bool inActionEffect = true)
@@ -98,7 +98,8 @@ public sealed class EnemyActionContext
         var delay = duration > 0f ? revealAt : 0f;
         var hidden = revealAt > 0f;
         var unchanged = who.FindStatus(statusId)?.IsUnchangedBy(duration + delay, statusParam ?? 0) == true;
-        var status = who.AddStatusFromAction(statusId, duration + delay, statusParam, hidden, announceGain: !inActionEffect, Action, Caster);
+        var status = who.AddStatusFromAction(statusId, duration + delay, statusParam, hidden, announceGain: !inActionEffect,
+            listed: !ShownByEffectResultAlone(who, inActionEffect), Action, Caster);
         if (status is not { Slot: >= 0 }) return;
         status.ShownAsFrom(Caster);
         var outcome = Outcome(who);
@@ -118,9 +119,13 @@ public sealed class EnemyActionContext
             if (inActionEffect) outcome.StatusLosses.Add((statusId, held.StatusParam));
             if (inActionEffect || who is not ISimPartyMember) outcome.ChangedSlots.Add(held);
         }
-        if (atImpact || who is not ISimPartyMember) impactRemovals.Add((who, statusId, inActionEffect));
+        if (atImpact || who is not ISimPartyMember) impactRemovals.Add((who, statusId, !inActionEffect, !ShownByEffectResultAlone(who, inActionEffect)));
         else held?.Despawn(announceLoss: !inActionEffect);
     }
+
+    // A party member gets the status list with every change; anyone else gets none for a change the
+    // ActionEffect lists, only the EffectResult.
+    private static bool ShownByEffectResultAlone(SimCharacter who, bool inActionEffect) => inActionEffect && who is not ISimPartyMember;
 
     public void RemoveStatusAtImpact(SimCharacter who, ushort statusId) => RemoveStatus(who, statusId, atImpact: true, inActionEffect: false);
 
@@ -131,7 +136,7 @@ public sealed class EnemyActionContext
 
     internal IReadOnlyCollection<TargetOutcome> Outcomes => outcomes.Values;
     internal IReadOnlyList<(SimStatus Status, float RevealAt, bool AnnounceGain)> HiddenStatuses => hiddenStatuses;
-    internal IReadOnlyList<(SimCharacter Who, ushort StatusId, bool InActionEffect)> ImpactRemovals => impactRemovals;
+    internal IReadOnlyList<(SimCharacter Who, ushort StatusId, bool AnnounceLoss, bool Listed)> ImpactRemovals => impactRemovals;
     internal IReadOnlyList<(ActionEffectEntry Entry, Action<SimCharacter> Apply)> CasterStates => casterStates;
 
     private TargetOutcome Outcome(SimCharacter who)

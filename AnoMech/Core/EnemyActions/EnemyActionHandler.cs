@@ -208,10 +208,10 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         delivery.Unknown3D = ctx.Unknown3D;
         foreach (var (status, revealAt, announceGain) in ctx.HiddenStatuses)
             Schedule(revealAt, () => status.Reveal(announceGain));
-        foreach (var (who, statusId, inActionEffect) in ctx.ImpactRemovals)
+        foreach (var (who, statusId, announceLoss, listed) in ctx.ImpactRemovals)
             Schedule(action.Timing.ImpactDelay, () =>
             {
-                if (who.IsAlive()) who.FindStatus(statusId)?.Despawn(announceLoss: !inActionEffect);
+                if (who.IsAlive()) who.FindStatus(statusId)?.Despawn(announceLoss, listed);
             });
         // After the statuses it confirms, ahead of the deaths it shares a time with, so the killing
         // hit lands on a living target.
@@ -272,8 +272,9 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         => action is null ? hit : hit is null ? action : $"{action}; {hit}";
 
     // The EffectResults that make the client apply a target's entries, flytext included: the full
-    // one, with its status slots, for a character outside the party whose statuses changed. Then the
-    // caster's state changes. An impact due before the ActionEffect went out waits for it.
+    // one, with its status slots, for a target whose statuses changed; outside the party it is all
+    // that shows them. Then the caster's state changes. An impact due before the ActionEffect went
+    // out waits for it.
     private void Impact(Delivery delivery)
     {
         delivery.ImpactDue = delivery.Sequence == 0;

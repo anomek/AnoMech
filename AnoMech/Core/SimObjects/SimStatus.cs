@@ -40,10 +40,14 @@ public sealed class SimStatus : ISimObject
     // The status of the same exclusion group this one takes the place of when it shows.
     private SimStatus? replaces;
 
+    // False while the client is to learn of it from an EffectResult rather than the status list.
+    private bool listed;
+
     internal SimStatus(SimCharacter target, ushort statusId, float duration, ushort statusParam, GameObjectId sourceObject, int slot, bool hidden,
-        SimStatus? replaces = null)
+        SimStatus? replaces = null, bool listed = true)
     {
         this.replaces = replaces;
+        this.listed = listed;
         this.target = target;
         this.duration = duration;
         StatusId = statusId;
@@ -57,7 +61,7 @@ public sealed class SimStatus : ISimObject
 
     private void Replace()
     {
-        replaces?.End(StatusLossReason.Replaced, announceLoss: false);
+        replaces?.End(StatusLossReason.Replaced, announceLoss: false, listed);
         replaces = null;
     }
 
@@ -73,7 +77,8 @@ public sealed class SimStatus : ISimObject
         if (!Hidden) return;
         Hidden = false;
         if (IsActive) Replace();
-        if (IsActive && Slot >= 0) target.StatusListChanged(announceGain ? this : null);
+        if (IsActive && Slot >= 0 && listed) target.StatusListChanged(announceGain ? this : null);
+        listed = true;
     }
 
     // Applying it again with these values changes nothing: same param, and either permanent or added
@@ -103,16 +108,17 @@ public sealed class SimStatus : ISimObject
     public void Despawn() => End(StatusLossReason.Removed);
 
     // announceLoss false: the client learns of it from a status packet alone, as from an EffectResult.
-    internal void Despawn(bool announceLoss) => End(StatusLossReason.Removed, announceLoss);
+    // listed false: from the EffectResult alone, with no status list.
+    internal void Despawn(bool announceLoss, bool listed = true) => End(StatusLossReason.Removed, announceLoss, listed);
 
     // A null reason raises nothing: the character itself is going away, or leaving the run.
-    internal void End(StatusLossReason? reason, bool announceLoss = true)
+    internal void End(StatusLossReason? reason, bool announceLoss = true, bool listed = true)
     {
         if (!IsActive) return;
         IsActive = false;
         if (Slot >= 0 && !Hidden)
         {
-            target.StatusListChanged();
+            if (listed) target.StatusListChanged();
             if (announceLoss) target.ActorControl.LoseEffect(StatusId, StatusParam, SourceObject);
         }
         if (reason is { } why) target.SimEvents?.Raise(new StatusLost(target, StatusId, (ushort)Stacks, why));

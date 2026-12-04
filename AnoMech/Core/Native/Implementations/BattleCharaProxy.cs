@@ -415,10 +415,16 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
 
     // Party members and enemies alike get the Double list retail sends to players; the handler
     // doesn't care which kind of character it is.
+    // Retail sends party members the double list and everyone else the single one.
     public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
     {
         var obj = Ptr;
         if (obj == null) return;
+        if (((GameObject*)obj)->EntityId >> 28 != 1)
+        {
+            ReceiveSingleStatusList(obj, statuses, health, mana, shield);
+            return;
+        }
         var packet = new StatusEffectListDoublePacket
         {
             ClassJob = obj->ClassJob,
@@ -441,6 +447,30 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
             entry->SourceEntityId = statuses[i].SourceEntityId;
         }
         PacketDispatcherPointers.HandleStatusEffectListDoublePacket(((GameObject*)obj)->EntityId, &packet, 0);
+    }
+
+    private static void ReceiveSingleStatusList(BattleChara* obj, IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
+    {
+        var packet = new StatusEffectListPacket
+        {
+            ClassJob = obj->ClassJob,
+            Level = obj->Level,
+            Level_2 = obj->Level,
+            CurrentHP = health,
+            MaxHP = obj->MaxHealth,
+            CurrentMP = (ushort)mana,
+            MaxMP = (ushort)obj->MaxMana,
+            DamageShield = shield,
+        };
+        var entries = (StatusEffectListStatus*)((byte*)&packet + StatusEffectListPacket.StatusesOffset);
+        for (var i = 0; i < statuses.Count && i < StatusEffectListPacket.Capacity; i++)
+        {
+            entries[i].StatusId = statuses[i].StatusId;
+            entries[i].Param = statuses[i].Param;
+            entries[i].RemainingTime = statuses[i].RemainingTime;
+            entries[i].SourceEntityId = statuses[i].SourceEntityId;
+        }
+        PacketDispatcherPointers.HandleStatusEffectListPacket(((GameObject*)obj)->EntityId, &packet, 0, 0);
     }
 
     // ── Effects ──────────────────────────────────────────────────────────────
