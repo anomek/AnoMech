@@ -333,8 +333,9 @@ public sealed class SimEnemy : SimNpc
     // False during the async model-load window where DrawObject is still null.
     private bool IsEngineVisible() => Proxy?.IsDrawObjectVisible ?? false;
 
-    // A purely visual cast: just the action's bar and animation, hitting no one. For an action that
-    // has effects or needs more configuration, define an EnemyAction and use the overload taking it.
+    // A purely visual cast: the action's bar and animation, listing whoever its area catches with
+    // nothing done to them. For an action that has effects or needs more configuration, define an
+    // EnemyAction and use the overload taking it.
     public void Cast(uint actionId, CastTarget target = default, float animationLock = 0.6f, byte animationVariation = 0) =>
         actions.Start(new EnemyAction(actionId) { Cast = new() { AnimationLock = animationLock } }, target, animationVariation);
 

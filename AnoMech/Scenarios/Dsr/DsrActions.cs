@@ -178,6 +178,17 @@ public static class DsrActions
         DeathExplanation = "in Vedrfolnir's Twisting Dive line",
     };
 
+    // Cast at whoever walks into a twister: they die, and everyone else near it is thrown to the wall.
+    // UNVERIFIED: the animation lock, taken from UCOB's Twister.
+    public static readonly EnemyAction Twister = new(ActionId.Twister)
+    {
+        Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
+        Area = new() { CastTypeOverride = CastType.Circle },
+        Effects = [On(OnlyCastTarget, Instakill()), On(ExceptCastTarget, Damage(), Knockback(KnockbackId.Twister))],
+        Timing = new() { ImpactDelay = 0.49f },
+        DeathExplanation = "walked into a twister",
+    };
+
     public static readonly EnemyAction Cauterize = new(ActionId.Cauterize)
     {
         Cast = new() { AnimationLock = 3.1f },
@@ -204,7 +215,6 @@ public static class DsrActions
     public static readonly EnemyAction WingsOfSalvationHit = new(ActionId.WingsOfSalvationHit)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage(NoHit)],
     };
 
     // Looking at either is Damage Down.

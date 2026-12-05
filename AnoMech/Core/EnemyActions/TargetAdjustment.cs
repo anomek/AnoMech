@@ -16,6 +16,9 @@ public interface ITargetAdjustment
 
 public static class Targets
 {
+    // An action that only shows an animation another actor's action already carries.
+    public static readonly ITargetAdjustment Nobody = new Pick((_, _) => []);
+
     // The player the action comes out of (CastTarget.Originator).
     public static readonly ITargetAdjustment ExceptOriginator = Where((ctx, h) => h != ctx.Originator);
 
@@ -36,6 +39,19 @@ public static class Targets
     public static ITargetAdjustment Front(int count) => new Pick((_, hits) => hits.Take(count));
 
     public static ITargetAdjustment BehindFront(int count) => new Pick((_, hits) => hits.Skip(count));
+
+    // An area that has to hold exactly `count` players, none of them standing in another one (TEA's
+    // Enumeration): spares them all when it does. With the wrong count it hits everyone in it; with
+    // the right one it hits only those another Enumeration already counted. It marks whoever it counts
+    // as it picks, so the overlapping areas must resolve in the same frame (an instant action), and it
+    // belongs only in AreaSpec.AdjustTargets: inside On(...) it would count them again.
+    public static ITargetAdjustment Enumeration(int count) => new Pick((_, hits) =>
+    {
+        if (hits.Count != count) return hits;
+        var counted = hits.Where(h => h.HasStatus(SimOnlyStatus.InEnumeration)).ToList();
+        foreach (var h in hits) h.AddStatus(SimOnlyStatus.InEnumeration, 0.1f);
+        return counted;
+    });
 
     private static Pick Where(Func<EnemyActionContext, SimCharacter, bool> keep)
         => new((ctx, hits) => hits.Where(h => keep(ctx, h)));

@@ -32,6 +32,13 @@ public static class UwuActions
         Timing = new() { ImpactDelay = 1.1f },
     };
 
+    // Titan's own row, on top of the front helper line: it lists whoever is in it but never hurts them.
+    public static readonly EnemyAction LandslideTitanNormal = new(ActionId.LandslideTitanNormal)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Area = SparesGaoled,
+    };
+
     public static readonly EnemyAction LandslideLine = Landslide(ActionId.LandslideLine, 2.1f);
     public static readonly EnemyAction LandslideAwaken = Landslide(ActionId.LandslideAwaken, 1.1f);
     public static readonly EnemyAction LandslideLineUltima = Landslide(ActionId.LandslideLineUltima, 1.1f);

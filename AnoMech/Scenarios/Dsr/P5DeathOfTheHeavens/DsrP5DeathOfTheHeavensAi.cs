@@ -22,7 +22,7 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
     private const float AfterKnockbackRadius = 18.5f;
     private const float MeteorStackRadius = 4f;
 
-    private static readonly Vector2 SouthWestPuddle = new(-12.8f, 15.3f);
+    private static readonly Vector2 SouthWestPuddle = new(-12.2f, 14.6f);
 
     private DsrP5DeathOfTheHeavensState state = null!;
     private SimWorld world = null!;
@@ -42,8 +42,8 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
         ai.Move(23.3f, () => ByRole(StepBehindTheSecondRing), jitter: 0.1f);
         ai.Move(25.1f, () => ByRole(WaitForMarkersSpot));
         world.Events.Add(31.23f, ReadMarkers);
-        ai.Move(31.4f, () => ByRole(DoomAnchorSpot), jitter: 0f);
-        ai.Move(33.5f, () => ByRole(SparedSpotAcrossPartner), jitter: 0f, arrivalTime: 35.6f);
+        ai.Move(31.75f, () => ByRole(DoomAnchorSpot), jitter: 0f);
+        ai.Move(31.75f, () => ByRole(SparedSpotAcrossPartner), jitter: 0f);
         world.Events.Add(35.9f, FaceAwayFromBothGazes);
         ai.Move(37.5f, () => ByRole(PuddleOrOwnSpokeAfterKnockback), jitter: 0f);
         ai.Move(39.4f, () => ByRole(MeteorStackSpot));
@@ -80,10 +80,10 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
         (true, 1) => Rel(-11.5f, -15.5f),
         (true, 2) => Rel(11.5f, -15.5f),
         (true, _) => Rel(12.5f, 0f),
-        (false, 0) => Rel(-20f, 0f),
-        (false, 1) => Rel(-12.8f, 15.3f),
-        (false, 2) => Rel(12.8f, 15.3f),
-        (false, _) => Rel(20f, 0f),
+        (false, 0) => Rel(-19f, 0f),
+        (false, 1) => Rel(-12.2f, 14.6f),
+        (false, 2) => Rel(12.2f, 14.6f),
+        (false, _) => Rel(19f, 0f),
     };
 
     private Vector3? StepBehindTheSecondRing(PartyRole role) => (IsDoomed(role), LineNumber(role)) switch
@@ -128,10 +128,7 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
         if (marker == PlaystationMarker.Cross)
             return MarkedInLineup(PlaystationMarker.Cross, doomed: false).IndexOf(role) == 0 ? Rel(0f, -KnockbackStartRadius) : Rel(0f, KnockbackStartRadius);
         if (MarkedInLineup(marker, doomed: true) is not [var partner]) return null;
-        var partnerAt = world.Party.Get(partner) is { } p && p.IsAlive() && p.Position.LengthSquared() > 1f
-            ? p.Position
-            : Rel(DoomAnchorDirection(partner));
-        return -Vector3.Normalize(partnerAt with { Y = 0f }) * KnockbackStartRadius;
+        return -Vector3.Normalize(Rel(DoomAnchorDirection(partner))) * KnockbackStartRadius;
     }
 
     private void FaceAwayFromBothGazes()

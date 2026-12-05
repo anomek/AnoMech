@@ -56,6 +56,13 @@ public sealed class EnemyActionContext
 
     public bool IsKilled(SimCharacter who) => outcomes.TryGetValue(who, out var outcome) && outcome.Killed;
 
+    // Killed with no damage: the ActionEffect carries an instakill entry instead of a hit.
+    public void Instakill(SimCharacter who, string? explanation = null)
+    {
+        Outcome(who).Instakilled = true;
+        Kill(who, explanation);
+    }
+
     // The largest hit is the one shown.
     public void ShowDamage(SimCharacter who, uint amount, DamageType type)
     {
@@ -150,6 +157,7 @@ public sealed class EnemyActionContext
         public SimCharacter Target { get; } = target;
         public (uint Amount, DamageType Type)? Damage { get; set; }
         public bool Killed { get; set; }
+        public bool Instakilled { get; set; }
         public bool Dodged { get; set; }
         public string? Explanation { get; set; }
         public Push? Push { get; set; }

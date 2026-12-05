@@ -448,7 +448,7 @@ public static class FruActions
 
     // The Fragment keeps retail's battalion 0, and a friendly caster's ActionEffect plays no
     // animation; a hostile helper on its spot casts this beside the Fragment's own cast to show it.
-    public static readonly EnemyAction EdgeOfOblivionAnimation = EdgeOfOblivion with { Effects = [] };
+    public static readonly EnemyAction EdgeOfOblivionAnimation = EdgeOfOblivion with { Area = new() { AdjustTargets = Nobody }, Effects = [] };
 
     public static readonly EnemyAction Maelstrom = new(ActionId.Maelstrom)
     {

@@ -13,7 +13,11 @@ public sealed class DsrZone : IZone
     // only under its own weathers. 66 shows P3's square r1fz_e00 floor.
     public static readonly Phase P3 = new(Instance, "P3", 66, DsrConstants.BgmId.Freefall,
         init: world => world.EnforceArenaBoundary(new SquareArena(DsrConstants.Geometry.P3ArenaHalfWidth), "Went past the arena's edge."));
-    public static readonly Phase P5 = new(Instance, "P5", 46, DsrConstants.BgmId.AlternativeEnd, init: SpawnMeteorCircleMarks);
+    public static readonly Phase P5 = new(Instance, "P5", 46, DsrConstants.BgmId.AlternativeEnd, init: world =>
+    {
+        world.EnforceArenaBoundary(new CircleArena(DsrConstants.Geometry.P5ArenaRadius), "Went past the arena's edge.");
+        SpawnMeteorCircleMarks(world);
+    });
 
     public string Name => "Dragonsong's Reprise";
     public uint TerritoryId => 968;

@@ -32,7 +32,7 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
     // The Oracle's jumps land this short of their target, and don't move her when it's closer.
     private const float JumpLandingShort = 7.5f;
     // It takes every one of these and breaks on any other hit.
-    private static readonly uint[] FragmentSurvives = [ActionId.DarklitDragonsong, ActionId.HallowedWingsLeft, ActionId.HallowedWingsRight];
+    private static readonly uint[] FragmentSurvives = [ActionId.DarklitDragonsong, ActionId.HallowedWingsLeft, ActionId.HallowedWingsRight, ActionId.EdgeOfOblivion];
 
     private static readonly Vector3 OracleCenterSpot = new(0, 0, 5);
     private static readonly Vector3 UsurperAkhMornSpot = new(-3.55f, 0, 0);

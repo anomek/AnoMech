@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using AnoMech.Core.Game;
-using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Tea;
 
@@ -93,8 +92,6 @@ public static class TeaConstants
 
     public static class StatusId
     {
-        public const ushort EnumerationVuln = SimOnlyStatus.First + 0;
-
         public const ushort MagicVulnerabilityUp = 1138;
         public const ushort PhysicalVulnerabilityUp = 695;
         public const ushort EnigmaCodex = 2146;

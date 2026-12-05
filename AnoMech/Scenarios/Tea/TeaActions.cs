@@ -72,12 +72,10 @@ public static class TeaActions
     public static readonly EnemyAction Enumeration = new(ActionId.Enumeration)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects =
-        [
-            Damage(VulnerableTo(StatusId.EnumerationVuln), NoHit, split: Distribution.Exactly(3)),
-            ApplyStatus(StatusId.EnumerationVuln, 1f),
-        ],
+        Area = new() { AdjustTargets = Targets.Enumeration(3) },
+        Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = 0.62f },
+        DeathExplanation = "an Enumeration takes exactly 3, and nobody in both",
     };
 
     public static readonly EnemyAction SuperJumpHit = new(ActionId.SuperJumpHit)

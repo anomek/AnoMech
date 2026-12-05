@@ -17,6 +17,7 @@ public static class DsrConstants
         public const float P3ArenaHalfWidth = 21f;
         // P5's eye floats this far out on its compass point.
         public const float P5EyeRadius = 40f;
+        public const float P5ArenaRadius = 20f;
     }
 
     // A-D on the cardinals, 1-4 on the intercardinals clockwise from NW.
@@ -141,6 +142,7 @@ public static class DsrConstants
         public static readonly uint[] HeavyImpactRings = [0x63D7, 0x63D8, 0x63D9, 0x63DA];
         public const uint SpearOfTheFury = 0x6B93;
         public const uint TwistingDive = 0x6B8B;
+        public const uint Twister = 0x6B8C;
         public const uint Cauterize = 0x6B8D;
         public const uint LightningStorm = 0x63CC;
         public const uint LightningStormHit = 0x63CD;
@@ -200,6 +202,8 @@ public static class DsrConstants
         // Retail's row has never been captured.
         public const uint DiveFromGraceJump = 6;
         public const uint FaithUnmoving = 169;
+        // UNVERIFIED: UCOB's Twister row, the same 50y at 50y/s throw; no DSR twister has been seen to go off.
+        public const uint Twister = 111;
     }
 
     // P5's eye, in the MapEffect slot of its compass point.
@@ -213,7 +217,7 @@ public static class DsrConstants
     public static class EObjId
     {
         public const uint WingsOfSalvationPuddle = 2012805;
-        public const uint LightningStormMark = 2001168;
+        public const uint Twister = 2001168;
         public const uint MeteorCircleMark = 2012807;
     }
 

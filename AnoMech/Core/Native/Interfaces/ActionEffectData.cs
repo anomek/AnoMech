@@ -36,6 +36,7 @@ public readonly record struct ActionEffectEntry(byte Type, byte Param0, byte Par
     private const byte StatusRefreshType = 0x14;
     private const byte KnockbackType = 0x1F;
     private const byte ActionMarkerType = 0x1B;
+    private const byte InstakillType = 0x36;
     private const byte UnknownType3D = 0x3D;
     private const byte AnimationStateType = 0x48;
     private const byte ModelStateType = 0x49;
@@ -50,6 +51,9 @@ public readonly record struct ActionEffectEntry(byte Type, byte Param0, byte Par
         0, (byte)(amount >> 16), amount > ushort.MaxValue ? LargeValueFlag : (byte)0, (ushort)amount);
 
     public static ActionEffectEntry Dodge() => new(DodgeType, 0, 0, 0, 0, 0, 0);
+
+    // The target dies, with no damage number (FFLogs' instakill). All zero.
+    public static ActionEffectEntry Instakill() => new(InstakillType, 0, 0, 0, 0, 0, 0);
 
     // The gain flytext; the status list or the EffectResult puts it on the character. param is the
     // status's param, of which retail sends the low byte. Param0 is the low byte of the status's

@@ -6,7 +6,6 @@ public enum SeverityKind
     TankBuster,
     Lethal,
     Harmless,
-    NoHit,
     Flat,
     InstantDeath,
 }
@@ -19,9 +18,6 @@ public sealed record Severity(SeverityKind Kind, float MinMitigation = 0f)
     public static readonly Severity Lethal = new(SeverityKind.Lethal);
     // A hit that lands for 0: survivable unless the action's vulns say otherwise.
     public static readonly Severity Harmless = new(SeverityKind.Harmless);
-    // Lands on nobody: no damage and no ActionEffect entry, unless a distribution swaps in another hit
-    // or the target carries one of the action's vulnerabilities.
-    public static readonly Severity NoHit = new(SeverityKind.NoHit);
     // An amount the server sets itself instead of working it out from potency: survivable unless the
     // action's vulns say otherwise.
     public static readonly Severity Flat = new(SeverityKind.Flat);

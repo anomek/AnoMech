@@ -94,6 +94,10 @@ public static class EnemyActionEffects
     public static IEnemyActionEffect Gaze(bool lookAway, params IEnemyActionEffect[] onFail)
         => new GazeEffect(lookAway, onFail.Length > 0 ? onFail : [Damage(Severity.Lethal)]);
 
+    // Survivors die at TimingSpec.ImpactDelay with no damage, whatever their mitigation (UCOB and
+    // DSR Twister on whoever walks in): not a Damage severity, since retail sends no hit.
+    public static IEnemyActionEffect Instakill() => new InstakillEffect();
+
     // The caster dies by this action (a self-destruct). Its death animation waits for
     // CastSpec.AnimationLock, so set that from a replay.
     public static IEnemyActionEffect DefeatCaster() => new DefeatCasterEffect();
@@ -106,6 +110,16 @@ public static class EnemyActionEffects
     // Razor Plumes, pushed by Super Cyclone).
     public static IEnemyActionEffect OnNpcs(uint bnpcBaseId, params IEnemyActionEffect[] effect)
         => new FilteredEffect(effect, (ctx, _) => ctx.NpcHits.Where(npc => npc.BNpcBaseId == bnpcBaseId));
+}
+
+internal sealed class InstakillEffect : IEnemyActionEffect
+{
+    public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
+    {
+        foreach (var target in hits)
+            if (!ctx.IsKilled(target) && target.IsAlive())
+                ctx.Instakill(target);
+    }
 }
 
 internal sealed class DefeatCasterEffect : IEnemyActionEffect
@@ -152,7 +166,6 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             var hitSeverity = hit?.Severity ?? severity;
             var type = DamageType.Of(ctx.Action.ActionId, hitSeverity);
             var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party);
-            if (hitSeverity.Kind == SeverityKind.NoHit && cause == null) continue;
             ctx.ShowDamage(target, hitSeverity.FlyTextAmount(kills: cause != null), type);
             if (cause != null) ctx.Kill(target, Explain(reason, cause));
         }

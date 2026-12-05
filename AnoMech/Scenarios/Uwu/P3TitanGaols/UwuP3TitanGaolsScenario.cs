@@ -350,7 +350,7 @@ public sealed class UwuP3TitanGaolsScenario : IScenario
             ? Facing(titan.Position, target.Position)
             : FacingCentre(titan.Position);
         titan.SetPosition(new Placement(titan.Position, rotation));
-        titan.Cast(ActionId.LandslideTitanNormal, animationLock: 2.1f);
+        titan.Cast(Actions.LandslideTitanNormal);
     }
 
     private static Vector2 Flat(Vector3 p) => new(p.X, p.Z);

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
@@ -33,7 +34,11 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     private const float PuddleReach = 1.5f;
     private const float PuddleShowsAfterResolve = 0.78f;
     private const float SpentPuddleFadeOut = 3.2f;
-    private const float StormMarkShowsAfterSnapshot = 0.62f;
+    private const float TwisterShowsAfterSnapshot = 0.62f;
+    // UNVERIFIED: the spawn packet's radius; players killed stood up to 1.17y off, and one 0.63y off as
+    // it appeared lived, so it may arm a little after it shows.
+    private const float TwisterReach = 1f;
+    private const float TwisterAvoidRadius = 2f;
     private const float ChainsAfterMarkers = 4f;
 
     private SimWorld world = null!;
@@ -41,6 +46,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     private SimEnemy? thordan, grinnaux, charibert, noudenet, guerrique, zephirin, vedrfolnir, vidofnir, darkscale;
     private readonly List<SimEnemy> meteorCircles = new();
     private readonly List<SimEventObject> livePuddles = new();
+    private readonly List<(SimEventObject Twister, IObstacle Obstacle)> liveTwisters = new();
 
     public void Run(SimWorld worldParam, int? selectedAi)
     {
@@ -48,6 +54,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         state = new DsrP5DeathOfTheHeavensState(world.Rng, world.Party.PlayerRole, settingsWindow.Overrides);
         meteorCircles.Clear();
         livePuddles.Clear();
+        liveTwisters.Clear();
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<DsrP5DeathOfTheHeavensState>)AiStrats[idx]).Run(state, world);
 
@@ -80,13 +87,13 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         world.Events.Add(23.13f, () => HeavyImpactRing(0));
         world.Events.Add(23.20f, WingsOfSalvation);
         world.Events.Add(23.25f, LightningStorm);
-        world.Events.Add(23.75f, MarkWhereTheStormLeftEveryone);
+        world.Events.Add(23.75f, LeaveTwistersWhereEveryoneStood);
         world.Events.Add(25.00f, () => HeavyImpactRing(1));
         world.Events.Add(26.87f, () => HeavyImpactRing(2));
         world.Events.Add(27.18f, () => Leave(zephirin));
-        world.Events.Add(28.13f, () => ForEachStormMark(mark => mark.FadeOut()));
+        world.Events.Add(28.13f, FadeTwisters);
         world.Events.Add(28.77f, () => HeavyImpactRing(3));
-        world.Events.Add(29.20f, () => ForEachStormMark(mark => mark.Despawn()));
+        world.Events.Add(29.20f, () => ForEachTwister(twister => twister.Despawn()));
         world.Events.Add(29.21f, () => ListInEnemyList([darkscale, vedrfolnir], false));
         world.Events.Add(31.23f, MarkPlaystationAndChainPairs);
         world.Events.Add(31.28f, () => charibert?.Cast(ActionId.Heavensflame, animationLock: 2.1f));
@@ -115,7 +122,11 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
 
     public void OnStatusLost(StatusLost lost) => KillUncleansedDoom(lost);
 
-    public void Tick(float delta, float elapsed) => CleanseWhoeverStepsInAPuddle();
+    public void Tick(float delta, float elapsed)
+    {
+        CleanseWhoeverStepsInAPuddle();
+        SetOffTwistersSteppedInto();
+    }
 
     // P5 picks up where the party left Thordan after Heavenly Heel.
     private void PlacePlayersBesideThordan()
@@ -261,29 +272,54 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
             thordan?.CastFromHelper(Actions.LightningStormHit, member);
     }
 
-    // Retail leaves a mark where each player stood half a second after the storm; nothing touches it.
-    private void MarkWhereTheStormLeftEveryone()
+    // Twisting Dive leaves a twister where each player stood.
+    private void LeaveTwistersWhereEveryoneStood()
     {
         var spots = Alive().Select(m => m.Position).ToList();
-        world.Events.Add(StormMarkShowsAfterSnapshot, () =>
+        world.Events.Add(TwisterShowsAfterSnapshot, () =>
         {
             for (var i = 0; i < spots.Count; i++)
-                world.SpawnEventObject(new EventObjectSpawnConfig
-                {
-                    EObjId = EObjId.LightningStormMark,
-                    Placement = new Placement(spots[i], 0f),
-                    EventId = DirectorEventId,
-                    TargetableStatus = 5,
-                    TimelineState = 4,
-                    Arg2 = (0x40u + (uint)i) << 16 | 3,
-                });
+                if (world.SpawnEventObject(new EventObjectSpawnConfig
+                    {
+                        EObjId = EObjId.Twister,
+                        Placement = new Placement(spots[i], 0f),
+                        EventId = DirectorEventId,
+                        TargetableStatus = 5,
+                        TimelineState = 4,
+                        Arg2 = (0x40u + (uint)i) << 16 | 3,
+                    }) is { } twister)
+                    liveTwisters.Add((twister, world.Obstacles.Add(new CircleObstacle(new Vector2(spots[i].X, spots[i].Z), TwisterAvoidRadius))));
         });
     }
 
-    private void ForEachStormMark(Action<SimEventObject> act)
+    // The first to step into a live twister sets it off, and it's gone.
+    private void SetOffTwistersSteppedInto()
     {
-        foreach (var mark in world.Children.OfType<SimEventObject>().Where(o => o.EObjRowId == EObjId.LightningStormMark).ToList())
-            act(mark);
+        foreach (var (twister, obstacle) in liveTwisters.ToList())
+        {
+            var stepper = Alive().FirstOrDefault(m => Vector3.Distance(m.Position, twister.Position) <= TwisterReach);
+            if (stepper is null) continue;
+            thordan?.CastFromHelper(Actions.Twister, stepper, at: new Placement(twister.Position, 0f));
+            twister.Despawn();
+            world.Obstacles.Remove(obstacle);
+            liveTwisters.Remove((twister, obstacle));
+        }
+    }
+
+    private void FadeTwisters()
+    {
+        foreach (var (twister, obstacle) in liveTwisters)
+        {
+            twister.FadeOut();
+            world.Obstacles.Remove(obstacle);
+        }
+        liveTwisters.Clear();
+    }
+
+    private void ForEachTwister(Action<SimEventObject> act)
+    {
+        foreach (var twister in world.Children.OfType<SimEventObject>().Where(o => o.EObjRowId == EObjId.Twister).ToList())
+            act(twister);
     }
 
     private void MarkPlaystationAndChainPairs()
