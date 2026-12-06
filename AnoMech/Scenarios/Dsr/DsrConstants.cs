@@ -36,6 +36,7 @@ public static class DsrConstants
         public const ushort Freefall = 922;
         public const ushort AlternativeEnd = 925;
         public const ushort RevengeTwofold = 926;
+        public const ushort Dragonsong = 907;
     }
 
     public static class BNpcBaseId
@@ -55,6 +56,7 @@ public static class DsrConstants
         public const uint NidhoggP6 = 12612;
         public const uint HraesvelgrP6 = 12613;
         public const uint ScarletPrice = 13238;
+        public const uint DragonKingThordan = 12616;
     }
 
     public static class BNpcNameId
@@ -74,6 +76,7 @@ public static class DsrConstants
         public const uint MeteorCircle = 4386;
         public const uint Hraesvelgr = 4954;
         public const uint ScarletPrice = 3459;
+        public const uint DragonKingThordan = 11319;
     }
 
     public static class LayoutId
@@ -93,6 +96,7 @@ public static class DsrConstants
         public const uint NidhoggP6 = 0x890A49;
         public const uint HraesvelgrP6 = 0x87E015;
         public const uint ScarletPrice = 0x87DFFE;
+        public const uint DragonKingThordan = 0x88A3CF;
     }
 
     public static class Appearance
@@ -118,6 +122,7 @@ public static class DsrConstants
         public const uint MinstrelBeforeNidhogg = 32624;
         public const uint NidhoggArrives = 32607;
         public const uint NidhoggTaunt = 32608;
+        public const uint ExaflaresEdge = 32617;
     }
 
     public static class ActionId
@@ -177,6 +182,11 @@ public static class DsrConstants
         public const uint SpreadingFlames = 0x742B;
         public const uint EntangledFlames = 0x742C;
         public const uint EntangledPyre = 0x742D;
+        public const uint FlamesOfAscalon = 0x6D91;
+        public const uint IceOfAscalon = 0x6D92;
+        public const uint ExaflaresEdge = 0x6D9B;
+        public const uint ExaflaresEdgeHit = 0x6D9C;
+        public const uint ExaflaresEdgeFollowUp = 0x6D9D;
     }
 
     public static class Designations
@@ -209,6 +219,10 @@ public static class DsrConstants
         public const ushort DamageUp = 3129;
         public const ushort VulnerabilityDown = 2198;
         public const ushort MortalVowParam = 65441;
+        // Its param picks the glow on Thordan's sword.
+        public const ushort AscalonGlow = 2056;
+        public const ushort FlamesOfAscalonGlow = 298;
+        public const ushort IceOfAscalonGlow = 299;
     }
 
     public static class LockonId

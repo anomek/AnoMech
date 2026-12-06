@@ -371,4 +371,34 @@ public static class DsrActions
         ],
         Timing = new() { ImpactDelay = 0.3f },
     };
+
+    // UNVERIFIED: the impact delay; nobody was ever caught by an eruption.
+    public static readonly EnemyAction ExaflaresEdgeHit = new(ActionId.ExaflaresEdgeHit)
+    {
+        Cast = new() { AnimationLock = 1.9f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.5f },
+        DeathExplanation = "in an Exaflare's Edge eruption; each rolls forward and to both sides, never back",
+    };
+
+    public static readonly EnemyAction ExaflaresEdgeFollowUp = ExaflaresEdgeHit with { ActionId = ActionId.ExaflaresEdgeFollowUp };
+
+    // UNVERIFIED: the impact delay.
+    public static readonly EnemyAction FlamesOfAscalon = new(ActionId.FlamesOfAscalon)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.5f },
+        DeathExplanation = "inside Flames of Ascalon; a red sword means get away from Thordan",
+    };
+
+    // UNVERIFIED: the safe radius, taken from Flames of Ascalon's reach, and the impact delay.
+    public static readonly EnemyAction IceOfAscalon = new(ActionId.IceOfAscalon)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Area = new() { Size = 8f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.5f },
+        DeathExplanation = "outside Ice of Ascalon; a blue sword means get under Thordan",
+    };
 }
