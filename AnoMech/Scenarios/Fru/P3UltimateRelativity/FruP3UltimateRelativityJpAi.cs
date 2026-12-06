@@ -12,7 +12,7 @@ namespace AnoMech.Scenarios.Fru.P3UltimateRelativity;
 
 public sealed class FruP3UltimateRelativityJpAi : IScenarioAi<FruP3UltimateRelativityState>
 {
-    public string Name => "Lily Doll";
+    public string Name => "Nukemaru";
     public string Group => "JP";
 
     private const float S = 1f / 2.358f;
