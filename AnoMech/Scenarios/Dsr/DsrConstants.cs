@@ -13,11 +13,9 @@ public static class DsrConstants
 
     public static class Geometry
     {
-        // P3 is a square: players reach 20y along either axis but 25y out to the corners.
-        public const float P3ArenaHalfWidth = 21f;
-        // P5's eye floats this far out on its compass point.
+        public const float ArenaRadius = 21f;
+        public const float ArenaHalfWidth = 22f;
         public const float P5EyeRadius = 40f;
-        public const float P5ArenaRadius = 20f;
     }
 
     // A-D on the cardinals, 1-4 on the intercardinals clockwise from NW.
@@ -37,6 +35,7 @@ public static class DsrConstants
     {
         public const ushort Freefall = 922;
         public const ushort AlternativeEnd = 925;
+        public const ushort RevengeTwofold = 926;
     }
 
     public static class BNpcBaseId
@@ -53,6 +52,9 @@ public static class DsrConstants
         public const uint VidofnirP5 = 12631;
         public const uint DarkscaleP5 = 12630;
         public const uint MeteorCircle = 13920;
+        public const uint NidhoggP6 = 12612;
+        public const uint HraesvelgrP6 = 12613;
+        public const uint ScarletPrice = 13238;
     }
 
     public static class BNpcNameId
@@ -70,6 +72,8 @@ public static class DsrConstants
         public const uint Vidofnir = 11314;
         public const uint Darkscale = 3983;
         public const uint MeteorCircle = 4386;
+        public const uint Hraesvelgr = 4954;
+        public const uint ScarletPrice = 3459;
     }
 
     public static class LayoutId
@@ -86,6 +90,9 @@ public static class DsrConstants
         public const uint VidofnirP5 = 0x88AD11;
         public const uint DarkscaleP5 = 0x88AD10;
         public const uint MeteorCircle = 0x88AD13;
+        public const uint NidhoggP6 = 0x890A49;
+        public const uint HraesvelgrP6 = 0x87E015;
+        public const uint ScarletPrice = 0x87DFFE;
     }
 
     public static class Appearance
@@ -156,6 +163,20 @@ public static class DsrConstants
         public const uint HeavensflameHit = 0x62DF;
         public const uint HolyMeteor = 0x6B97;
         public const uint HolyChain = 0x62E0;
+        public const uint EmpowerOnFailure = 0x6D2F;
+        public const uint MortalVowPass = 0x6D31;
+        public const uint HraesvelgrCauterize = 0x6D3F;
+        public const uint HotWing = 0x6D2B;
+        public const uint HotWingHit = 0x6D2C;
+        public const uint HotTail = 0x6D2D;
+        public const uint HotTailHit = 0x6D2E;
+        public const uint WrothFlames = 0x6D45;
+        public const uint AkhMorn = 0x6D46;
+        public const uint AkhMornFollowUp = 0x6D47;
+        public const uint FlameBlast = 0x6729;
+        public const uint SpreadingFlames = 0x742B;
+        public const uint EntangledFlames = 0x742C;
+        public const uint EntangledPyre = 0x742D;
     }
 
     public static class Designations
@@ -179,6 +200,15 @@ public static class DsrConstants
         public const ushort LightningResistanceDownII = 2998;
         public const ushort BurningChains = 769;
         public const ushort LightOfAscalon = 943;
+        public const ushort SpreadingFlames = 2758;
+        public const ushort EntangledFlames = 2759;
+        public const ushort MortalVow = 2896;
+        public const ushort MortalAtonement = 2897;
+        public const ushort Suppuration = 3133;
+        public const ushort Bleeding = 2951;
+        public const ushort DamageUp = 3129;
+        public const ushort VulnerabilityDown = 2198;
+        public const ushort MortalVowParam = 65441;
     }
 
     public static class LockonId
@@ -219,12 +249,15 @@ public static class DsrConstants
         public const uint WingsOfSalvationPuddle = 2012805;
         public const uint Twister = 2001168;
         public const uint MeteorCircleMark = 2012807;
+        public const uint AkhMornFire = 2012803;
     }
 
     public static class TimelineId
     {
         public const ushort KnightAppears = 4562;
         public const ushort KnightLeaves = 4573;
+        public const ushort HraesvelgrTakesOff = 7737;
+        public const ushort HraesvelgrLands = 7747;
     }
 }
 
