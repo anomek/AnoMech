@@ -98,10 +98,10 @@ public sealed class FruP4DarklitDragonsongJpAi : IScenarioAi<FruP4DarklitDragons
         PartyRole.OffTank => FromSim(10.1f, 16.4f),
         PartyRole.RegenHealer => FromSim(10.1f, -16.4f),
         PartyRole.ShieldHealer => FromSim(16.4f, -10.1f),
-        PartyRole.MeleeDpsA => FromSim(-16.4f, 10.1f),
-        PartyRole.MeleeDpsB => FromSim(-10.1f, 16.4f),
-        PartyRole.PhysRangedDps => FromSim(-10.1f, -16.4f),
-        _ => FromSim(-16.4f, -10.1f),
+        PartyRole.MeleeDpsA => FromSim(-10.1f, -16.4f),
+        PartyRole.MeleeDpsB => FromSim(-16.4f, -10.1f),
+        PartyRole.PhysRangedDps => FromSim(-16.4f, 10.1f),
+        _ => FromSim(-10.1f, 16.4f),
     };
 
     private static Vector3? TankHealerNorthDpsSouthLineup(PartyRole role) => role switch
