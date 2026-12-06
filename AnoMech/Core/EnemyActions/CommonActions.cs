@@ -11,6 +11,6 @@ public static class CommonActions
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(Severity.Lethal)],
-        Timing = new() { DamageDelay = 0.58f },
+        Timing = new() { ImpactDelay = 0.58f },
     };
 }

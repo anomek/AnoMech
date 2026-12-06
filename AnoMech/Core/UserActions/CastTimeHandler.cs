@@ -54,10 +54,7 @@ internal sealed class CastTimeHandler : IUserActionHandler
         {
             castAction = 0;
             if (castGrantsDualcast && Plugin.Game?.Player is { } player)
-            {
-                player.RemoveStatus(DualcastStatus);
-                player.AddStatusParam(DualcastStatus, 0, 15f);
-            }
+                player.AddStatus(DualcastStatus, 15f);
             return;
         }
         OnPress(actionType, actionId);
@@ -71,8 +68,8 @@ internal sealed class CastTimeHandler : IUserActionHandler
         if (player == null) return false;
 
         // Grant Swiftcast / Triplecast (both abilities → they don't consume Dualcast, so return).
-        if (actionType == ActionType.Action && actionId == SwiftcastAction) { player.RemoveStatus(SwiftcastStatus); player.AddStatusParam(SwiftcastStatus, 0, 10f); return false; }
-        if (actionType == ActionType.Action && actionId == TriplecastAction) { player.RemoveStatus(TriplecastStatus); player.AddStatusParam(TriplecastStatus, 3, 15f); return false; }
+        if (actionType == ActionType.Action && actionId == SwiftcastAction) { player.AddStatus(SwiftcastStatus, 10f); return false; }
+        if (actionType == ActionType.Action && actionId == TriplecastAction) { player.AddStatus(TriplecastStatus, 15f, statusParam: 3); return false; }
 
         // Classify the executed action. Anything that isn't a category-4 ability (spell, weaponskill,
         // item, Sprint, …) consumes Dualcast.
@@ -101,7 +98,7 @@ internal sealed class CastTimeHandler : IUserActionHandler
         // the priority, and a spell-specific status (Acceleration/Firestarter/Thunderhead) already took it.
         if (isCastTimeSpell && !dualcastConsumed && !SpellSpecific(player, actionId))
         {
-            if (player.HasStatus(TriplecastStatus)) player.AddStatus(TriplecastStatus, 0f, -1);
+            if (player.HasStatus(TriplecastStatus)) player.RemoveStatus(TriplecastStatus, stacks: 1);
             else if (player.HasStatus(SwiftcastStatus)) player.RemoveStatus(SwiftcastStatus);
         }
 

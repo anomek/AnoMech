@@ -175,7 +175,7 @@ public sealed class FruP3UltimateRelativityScenario : IScenario
         {
             if (Wave(clock) != wave) continue;
             var param = state.Clockwise(clock) ? HourglassClockwiseParam : HourglassCounterclockwiseParam;
-            hourglasses[clock]?.AddStatusParam(StatusId.HourglassRotation, param, 4f);
+            hourglasses[clock]?.AddStatus(StatusId.HourglassRotation, 4f, statusParam: param);
             hourglasses[clock]?.Cast(ActionId.SinboundMeltdownCast, animationLock: 0.2f);
         }
         SetHourglasses(MapEffect.RelativityHourglassEmptying, clock => Wave(clock) == wave);
@@ -235,7 +235,7 @@ public sealed class FruP3UltimateRelativityScenario : IScenario
             if (!state.Shadoweye(role))
                 CastOn(state.DarkWater(role) ? Actions.DarkWater : Actions.DarkEruption, role);
             else if (world.Party.Get(role) is { } holder && holder.IsAlive())
-                oracle?.CastFromHelper(Actions.Shadoweye, at: holder.Placement());
+                oracle?.CastFromHelper(Actions.Shadoweye, originator: holder);
         }
     }
 

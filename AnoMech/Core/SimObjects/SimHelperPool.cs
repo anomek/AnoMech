@@ -29,7 +29,7 @@ internal sealed class SimHelperPool : ISimObject
     {
         if (Free() is not { } helper) return false;
         Unlink(helper);
-        helper.ActorControl.SetName(action.ShownAs ?? parent.HelperName ?? parent.SpawnConfig.NameId);
+        helper.ActorControl.SetName(parent.FormName);
         if (parent.IsAlive() && parent.IsActive && parent.EntityId != 0)
         {
             helper.ActorControl.SetOwner(parent.EntityId);

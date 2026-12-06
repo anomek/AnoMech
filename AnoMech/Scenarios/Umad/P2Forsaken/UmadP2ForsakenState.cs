@@ -7,8 +7,6 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
-using static AnoMech.Core.EnemyActions.EnemyActionEffects;
-using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Umad.UmadConstants;
 
 namespace AnoMech.Scenarios.Umad.P2Forsaken;
@@ -19,16 +17,16 @@ public sealed record EndAttack(uint CastBarAction)
     // Future's End cleaves the half facing the player as the cast starts, Past's End the other half.
     public static readonly EndAttack FuturesEnd = new(ActionId.FutureSEnd)
     {
-        KefkaHit = EndHit(ActionId.FutureSEnd_Resolve),
-        CloneHit = EndHit(ActionId.FutureSEnd_CloneResolve),
-        AllThingsEnding = AllThingsEndingHit(ActionId.AllThingsEnding_Future, 0f),
+        KefkaHit = UmadActions.FuturesEndHit,
+        CloneHit = UmadActions.FuturesEndCloneHit,
+        AllThingsEnding = UmadActions.AllThingsEndingFuture,
     };
 
     public static readonly EndAttack PastsEnd = new(ActionId.PastSEnd)
     {
-        KefkaHit = EndHit(ActionId.PastSEnd_Resolve),
-        CloneHit = EndHit(ActionId.PastSEnd_CloneResolve),
-        AllThingsEnding = AllThingsEndingHit(ActionId.AllThingsEnding_Past, MathF.PI),
+        KefkaHit = UmadActions.PastsEndHit,
+        CloneHit = UmadActions.PastsEndCloneHit,
+        AllThingsEnding = UmadActions.AllThingsEndingPast,
     };
 
     [JsonIgnore] public EnemyAction KefkaHit { get; private init; } = null!;
@@ -37,23 +35,6 @@ public sealed record EndAttack(uint CastBarAction)
 
     public static EndAttack FromCastBarAction(uint castBarAction)
         => castBarAction == PastsEnd.CastBarAction ? PastsEnd : FuturesEnd;
-
-    private static EnemyAction EndHit(uint actionId) => new(actionId)
-    {
-        Cast = new() { AnimationLock = 6f },
-        Effects = [Damage(UmadActions.MagicVulns), UmadActions.LongMagicVulnerabilityUp],
-        Timing = new() { DamageDelay = 0.75f },
-    };
-
-    // Snapshots as the ability lands, not at bar end: from bar end there is no time left to reach
-    // the tower that follows. UNVERIFIED in game.
-    private static EnemyAction AllThingsEndingHit(uint actionId, float rotation) => new(actionId)
-    {
-        Cast = new() { AnimationLock = 3f, Rotation = rotation },
-        Area = new() { Size = Geometry.AllThingsEndHalfCone },
-        Effects = [Damage(UmadActions.MagicVulns, Lethal)],
-        Timing = new() { DamageDelay = 1.10f, ResolveSnapshotOffset = CastSpec.ActionEffectOffset },
-    };
 }
 
 // Per-run randomized assignments the scenario and AI consume. Filled in the ctor

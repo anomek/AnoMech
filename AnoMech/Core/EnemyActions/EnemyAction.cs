@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -7,7 +6,8 @@ namespace AnoMech.Core.EnemyActions;
 
 // Everything one enemy action does; a purely visual cast needs none, use SimEnemy.Cast(actionId).
 // Most defaults (cast time, area shape) come from the game's Action Excel sheet.
-// Lives as a static readonly field in a scenario's <Scenario>Actions.cs.
+// Lives as a static readonly field in a family's <Family>Actions.cs, built once; scenarios pick one
+// to cast and never build or alter one at run time (AGENTS.md, "EnemyActions are static").
 public sealed record EnemyAction(uint ActionId)
 {
     public CastSpec Cast { get; init; } = new();
@@ -17,10 +17,6 @@ public sealed record EnemyAction(uint ActionId)
 
     // Extra explanation for deaths caused by this action
     public string? DeathExplanation { get; init; }
-
-    // The BNpcName row a pooled helper casting it is shown under, where retail names it after
-    // someone other than the actor it acts for (TOP Spotlight).
-    public uint? ShownAs { get; init; }
 }
 
 // Cast bar and animation settings the Action sheet lacks, plus overrides of the ones it has.
@@ -63,11 +59,8 @@ public sealed record AreaSpec
     // Changes the area's shape; required when the sheet's CastType is Custom.
     public CastType? CastTypeOverride { get; init; }
 
-    // Spares the one character on caster's spot.
-    public bool ExcludeCaster { get; init; }
-
-    // Filters or orders the characters caught in the area before effects are applied.
-    public Func<EnemyActionContext, IReadOnlyList<SimCharacter>, IReadOnlyList<SimCharacter>>? AdjustTargets { get; init; }
+    // Who the area caught that retail leaves out of the action's targets; ready-made ones in Targets.
+    public ITargetAdjustment? AdjustTargets { get; init; }
 }
 
 // When the action's effects land.
@@ -78,8 +71,8 @@ public sealed record TimingSpec
     // Hard to measure; keep 0 (bar end) unless the game clearly snapshots later. Past
     // CastSpec.ActionEffectOffset the ActionEffect goes out before the hits are known and shows no damage.
     public float ResolveSnapshotOffset { get; init; }
-    // Visual only: when flytext shows and killed characters die, counted from the snapshot.
-    // Also starts knockbacks that have no delay of their own.
-    // The default is a placeholder; measure each action's from a replay.
-    public float DamageDelay { get; init; } = 1f;
+    // When the action lands, counted from the snapshot: flytext shows, killed characters die, the
+    // EffectResults and the caster's changes go out. Also starts knockbacks that have no delay of
+    // their own. The default is a placeholder; measure each action's from a replay.
+    public float ImpactDelay { get; init; } = 1f;
 }

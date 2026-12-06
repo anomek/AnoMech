@@ -109,6 +109,16 @@ communicate that with user and try to verify first.
 - **Boss attacks** are `EnemyAction`s. Take cast times and AoE shapes from the Action sheet rather
   than hardcoding them. Use literal coordinates for spawns and moves unless a position really
   changes from run to run.
+- **`EnemyAction`s are static.** Each is a `static readonly` field in `<Family>Actions.cs`, built
+  once as the class loads; a private builder called with literals, or `with` on another field, is
+  fine there. A scenario picks which action to cast (a switch over fields is fine) but never builds
+  or alters one at run time: no factory taking a roll or state value, no `new`/`with` in a handler.
+  Per-run choices go through the cast (its target, where it's cast from), not into the action, and
+  effects read only what `EnemyActionContext` carries. A purely visual cast needs no
+  `EnemyAction`: `Cast(actionId)`.
+- **Hidden server picks** (the four Deathstorm dooms) are a `Designation` the scenario sets on the
+  characters from its roll, and the action filters by (`Targets.Designated`). Anything retail
+  shows (status, head marker, tether) is that instead.
 - **Sim events** reach the running scenario through its `IWorldEventListener` hooks
   (`OnActionResolved`, `OnStatusAdded`, `OnStatusLost`, `OnTetherEnded`). They are for what retail
   itself does when that happens: a debuff that detonates as it runs out or on its holder's death, a

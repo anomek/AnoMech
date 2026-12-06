@@ -415,10 +415,11 @@ internal sealed class PacketRecorder
             return sequence;
         }
 
-        public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health)
+        public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health, IReadOnlyList<EffectResultStatus>? statuses = null)
         {
-            recorder.Record(this, Delivery.Everyone, (actor, _) => new EffectResultPacket(actor, globalSequence, targetIndex, health, inner.MaxHealth));
-            inner.ReceiveEffectResult(globalSequence, targetIndex, health);
+            recorder.Record(this, Delivery.Everyone, (actor, _) => new EffectResultPacket(actor, globalSequence, targetIndex, health, inner.MaxHealth,
+                statuses?.Select(s => new StatusSlotPacket(s.Slot, s.Status.StatusId, s.Status.Param, s.Status.RemainingTime, recorder.SourceOf(s.Status.SourceEntityId))).ToList()));
+            inner.ReceiveEffectResult(globalSequence, targetIndex, health, statuses);
         }
 
         public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0)

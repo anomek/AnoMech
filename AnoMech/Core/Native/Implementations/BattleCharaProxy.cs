@@ -291,11 +291,38 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         return sequence;
     }
 
-    public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health)
+    public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health, IReadOnlyList<EffectResultStatus>? statuses = null)
     {
         var obj = Ptr;
         if (obj == null) return;
         var entityId = ((GameObject*)obj)->EntityId;
+        if (statuses is { Count: > 0 })
+        {
+            var full = new EffectResultPacket
+            {
+                Count = 1,
+                GlobalSequence = globalSequence,
+                EntityId = entityId,
+                CurrentHP = health,
+                MaxHP = obj->MaxHealth,
+                CurrentMP = (ushort)obj->Mana,
+                TargetIndex = targetIndex,
+                ClassJob = obj->ClassJob,
+                StatusCount = (byte)Math.Min(statuses.Count, EffectResultPacket.MaxStatuses),
+            };
+            var entries = (EffectResultStatusEntry*)full.Statuses;
+            for (var i = 0; i < full.StatusCount; i++)
+                entries[i] = new EffectResultStatusEntry
+                {
+                    Slot = statuses[i].Slot,
+                    StatusId = statuses[i].Status.StatusId,
+                    Param = statuses[i].Status.Param,
+                    RemainingTime = statuses[i].Status.RemainingTime,
+                    SourceEntityId = statuses[i].Status.SourceEntityId,
+                };
+            PacketDispatcherPointers.HandleEffectResultPacket(entityId, &full, 0);
+            return;
+        }
         var packet = new EffectResultBasicPacket
         {
             Count = 1,
@@ -388,10 +415,16 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
 
     // Party members and enemies alike get the Double list retail sends to players; the handler
     // doesn't care which kind of character it is.
+    // Retail sends party members the double list and everyone else the single one.
     public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
     {
         var obj = Ptr;
         if (obj == null) return;
+        if (((GameObject*)obj)->EntityId >> 28 != 1)
+        {
+            ReceiveSingleStatusList(obj, statuses, health, mana, shield);
+            return;
+        }
         var packet = new StatusEffectListDoublePacket
         {
             ClassJob = obj->ClassJob,
@@ -414,6 +447,30 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
             entry->SourceEntityId = statuses[i].SourceEntityId;
         }
         PacketDispatcherPointers.HandleStatusEffectListDoublePacket(((GameObject*)obj)->EntityId, &packet, 0);
+    }
+
+    private static void ReceiveSingleStatusList(BattleChara* obj, IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
+    {
+        var packet = new StatusEffectListPacket
+        {
+            ClassJob = obj->ClassJob,
+            Level = obj->Level,
+            Level_2 = obj->Level,
+            CurrentHP = health,
+            MaxHP = obj->MaxHealth,
+            CurrentMP = (ushort)mana,
+            MaxMP = (ushort)obj->MaxMana,
+            DamageShield = shield,
+        };
+        var entries = (StatusEffectListStatus*)((byte*)&packet + StatusEffectListPacket.StatusesOffset);
+        for (var i = 0; i < statuses.Count && i < StatusEffectListPacket.Capacity; i++)
+        {
+            entries[i].StatusId = statuses[i].StatusId;
+            entries[i].Param = statuses[i].Param;
+            entries[i].RemainingTime = statuses[i].RemainingTime;
+            entries[i].SourceEntityId = statuses[i].SourceEntityId;
+        }
+        PacketDispatcherPointers.HandleStatusEffectListPacket(((GameObject*)obj)->EntityId, &packet, 0, 0);
     }
 
     // ── Effects ──────────────────────────────────────────────────────────────

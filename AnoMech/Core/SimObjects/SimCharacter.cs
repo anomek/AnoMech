@@ -197,74 +197,74 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // Status Subsystem
     // -------------------------
 
-    // sourceObject distinguishes independent same-id instances (UMAD P1 Tele-portent applies
-    // the same id twice with separate expiries). broadcastAddEvent false leaves a new status's
-    // gain flytext to the caller, e.g. an ActionEffect's status entry. hidden keeps a new status out
-    // of the status list until SimStatus.Reveal; refreshing one the client already shows ignores it.
-    public SimStatus? AddStatus(ushort statusId, float duration = 0f, int stacks = 1, bool overrideStacks = false, GameObjectId sourceObject = default, bool broadcastAddEvent = true, bool hidden = false)
-        => AddStatus(statusId, duration, stacks, overrideStacks, sourceObject, broadcastAddEvent, hidden, appliedBy: null);
+    // New, or refreshed in place: a positive duration restarts the countdown, nothing is lost, and the
+    // gain is announced again, as retail does on a reapply.
+    // statusParam: for a stacking status (sheet MaxStacks > 0), the stacks to add, default 1, capped
+    // at MaxStacks; for any other status, its param (a transformation, a VFX variant…), default 0.
+    // sourceObject tells apart same-id instances from different appliers (UMAD P1 Tele-portent applies
+    // the same id twice with separate expiries).
+    public SimStatus AddStatus(ushort statusId, float duration = 0f, ushort? statusParam = null, GameObjectId sourceObject = default)
+        => AddStatus(statusId, duration, statusParam, sourceObject, announceGain: true, hidden: false, listed: true, appliedBy: null);
 
-    // appliedBy: the action whose effect applies it, for StatusAdded.
-    internal SimStatus? AddStatus(ushort statusId, float duration, int stacks, bool overrideStacks, GameObjectId sourceObject, bool broadcastAddEvent,
-        bool hidden, (EnemyAction Action, SimCharacter Caster)? appliedBy)
+    // An action's effect: its ActionEffect carries the gain unless announceGain, and `hidden` keeps a
+    // new status out of the status list until SimStatus.Reveal; refreshing one the client already
+    // shows ignores it. listed false: the client learns of it from the action's EffectResult, with no
+    // status list.
+    internal SimStatus AddStatusFromAction(ushort statusId, float duration, ushort? statusParam, bool hidden, bool announceGain, bool listed,
+        EnemyAction action, SimCharacter caster)
+        => AddStatus(statusId, duration, statusParam, default, announceGain, hidden, listed, (action, caster));
+
+    private SimStatus AddStatus(ushort statusId, float duration, ushort? statusParam, GameObjectId sourceObject, bool announceGain, bool hidden,
+        bool listed, (EnemyAction Action, SimCharacter Caster)? appliedBy)
     {
-        Core.DiagnosticLog.Info($"[SimCharacter] AddStatus: {DiagnosticName} gets status {statusId} (duration={duration:F1}, stacks={stacks}, overrideStacks={overrideStacks}, source=0x{sourceObject.ObjectId:X}).");
-        if (FindStatus(statusId, sourceObject) is {} status)
+        Core.DiagnosticLog.Info($"[SimCharacter] AddStatus: {DiagnosticName} gets status {statusId} (duration={duration:F1}, statusParam={statusParam?.ToString() ?? "default"}, source=0x{sourceObject.ObjectId:X}).");
+        var existing = FindStatus(statusId, sourceObject);
+        var previous = existing?.Stacks ?? 0;
+        var param = SimStatus.IsStacking(statusId)
+            ? (ushort)Math.Clamp(previous + (statusParam ?? 1), 1, (int)Natives.Data.Status(statusId)!.MaxStacks)
+            : statusParam ?? 0;
+        var status = existing ?? SpawnStatus(statusId, duration, param, sourceObject, announceGain, hidden, listed);
+        if (existing is not null)
         {
-            var previous = status.Stacks;
-            // overrideStacks: stacks is the absolute target; otherwise it's a
-            // relative delta (negative consumes stacks).
-            int delta = overrideStacks ? stacks - status.Stacks : stacks;
-            // Reapplying refreshes a status; it gains stacks only up to the sheet's MaxStacks.
-            if (!overrideStacks && delta > 0 && Natives.Data.Status(statusId) is { } row)
-                delta = Math.Clamp(Math.Max((int)row.MaxStacks, 1) - status.Stacks, 0, delta);
-            status.Reapply(duration, delta);
-            if (status.Stacks == 0)
+            existing.Refresh(duration, param);
+            if (existing.Slot >= 0 && !existing.Hidden)
             {
-                status.Despawn();   // last stack consumed → remove the status
-                return null;
+                if (listed) statusListChanged = true;
+                if (announceGain && !unannouncedGains.Contains(existing)) unannouncedGains.Add(existing);
             }
-            if (status.Slot >= 0 && !status.Hidden) statusListChanged = true;
-            // Consuming a stack or holding an override where it is applies nothing.
-            if (overrideStacks ? status.Stacks > previous : stacks > 0) RaiseStatusAdded(status, previous, appliedBy);
-            return status;
         }
-
-        // No existing status: a non-positive request has nothing to remove.
-        if (stacks <= 0) return null;
-        var added = SpawnStatus(statusId, duration, (ushort)stacks, sourceObject, broadcastAddEvent, hidden);
-        RaiseStatusAdded(added, 0, appliedBy);
-        return added;
+        SimEvents?.Raise(new StatusAdded(this, statusId, (ushort)status.Stacks, (ushort)previous, appliedBy?.Action, appliedBy?.Caster));
+        return status;
     }
-
-    private void RaiseStatusAdded(SimStatus status, ushort previousStacks, (EnemyAction Action, SimCharacter Caster)? appliedBy)
-        => SimEvents?.Raise(new StatusAdded(this, status.StatusId, status.Stacks, previousStacks, appliedBy?.Action, appliedBy?.Caster));
 
     // For logging: the party role when available, else the type name.
     private string DiagnosticName => (this as ISimPartyMember)?.Role.ToString() ?? GetType().Name;
 
-    public SimStatus AddStatusParam(ushort statusId, int param, float duration = 0f)
-    {
-        var added = SpawnStatus(statusId, duration, (ushort)param, default, broadcastAddEvent: true, hidden: false);
-        RaiseStatusAdded(added, 0, appliedBy: null);
-        return added;
-    }
-
     // One the spawn packet already carried: tracked like any other, with nothing sent for it.
-    internal void AdoptSpawnStatus(ushort statusId, ushort param)
-        => statusList.Add(new SimStatus(this, statusId, 0f, param, default, FreeStatusSlot(statusId), hidden: false));
+    private protected void AddStatusFromSpawn(ushort statusId, ushort statusParam)
+        => statusList.Add(new SimStatus(this, statusId, 0f, statusParam, default, FreeStatusSlot(statusId), hidden: false));
 
-    private SimStatus SpawnStatus(ushort statusId, float duration, ushort param, GameObjectId sourceObject, bool broadcastAddEvent, bool hidden)
+    // A status of the same exclusion group gives up its slot to the new one, with no loss of its own,
+    // once the new one shows.
+    private SimStatus SpawnStatus(ushort statusId, float duration, ushort param, GameObjectId sourceObject, bool announceGain, bool hidden,
+        bool listed)
     {
-        var status = new SimStatus(this, statusId, duration, param, sourceObject, FreeStatusSlot(statusId), hidden);
+        var replaced = ExcludedBy(statusId);
+        var slot = replaced is { Slot: >= 0 } ? replaced.Slot : FreeStatusSlot(statusId);
+        var status = new SimStatus(this, statusId, duration, param, sourceObject, slot, hidden, replaced, listed);
         statusList.Add(status);
         if (status.Slot < 0 || hidden) return status;
-        statusListChanged = true;
-        if (broadcastAddEvent) unannouncedGains.Add(status);
+        if (listed) statusListChanged = true;
+        if (announceGain) unannouncedGains.Add(status);
         return status;
     }
 
     private const int StatusSlots = 60;
+
+    private SimStatus? ExcludedBy(ushort statusId)
+        => Natives.Data.Status(statusId) is { ExclusionGroup: not 0 and var group }
+            ? statusList.FirstOrDefault(s => s.IsActive && s.StatusId != statusId && Natives.Data.Status(s.StatusId)?.ExclusionGroup == group)
+            : null;
 
     // The lowest free slot, as the server fills them. Ids without a sheet row get none: the party
     // list and nameplates look the row up.
@@ -280,7 +280,11 @@ public abstract class SimCharacter : ISimObject, IPositioned
     private bool statusListChanged;
     private readonly List<SimStatus> unannouncedGains = [];
 
-    internal void StatusListChanged() => statusListChanged = true;
+    internal void StatusListChanged(SimStatus? gained = null)
+    {
+        statusListChanged = true;
+        if (gained is not null && !unannouncedGains.Contains(gained)) unannouncedGains.Add(gained);
+    }
 
     // Once per tick, however many statuses changed. A status removed and re-added within one tick
     // keeps its slot, so the client sees a refresh and doesn't replay the gain effects.
@@ -289,7 +293,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
         if (statusListChanged) SendStatusList(Proxy?.Health ?? 0, Proxy?.Mana ?? 0);
         foreach (var status in unannouncedGains)
             if (status.IsActive)
-                ActorControl.GainEffect(status.StatusId, status.Stacks);
+                ActorControl.GainEffect(status.StatusId, status.StatusParam);
         unannouncedGains.Clear();
     }
 
@@ -300,20 +304,21 @@ public abstract class SimCharacter : ISimObject, IPositioned
         var slots = new StatusSlot[StatusSlots];
         foreach (var status in statusList)
             if (status.IsActive && status.Slot >= 0 && !status.Hidden)
-                slots[status.Slot] = new StatusSlot(status.StatusId, status.Stacks, status.RemainingTime, (status.ShownSource ?? status.SourceObject).ObjectId);
+                slots[status.Slot] = new StatusSlot(status.StatusId, status.StatusParam, status.RemainingTime, (status.ShownSource ?? status.SourceObject).ObjectId);
         var shield = Mitigation.ShieldFraction(statusList.Where(s => s.IsActive).Select(s => s.StatusId));
         chara.ReceiveStatusList(slots, health, mana, (byte)Math.Clamp(shield * 100f, 0f, 100f));
     }
 
-    public void RemoveStatus(ushort statusId)
-    {
-        RemoveStatus(statusId, default);
-    }
-
-    // Source-aware: an id the character holds twice (two appliers) needs the right one named.
-    public void RemoveStatus(ushort statusId, GameObjectId sourceObject)
+    // The whole status, or `stacks` of it; a non-stacking status, or its last stack, ends it.
+    public void RemoveStatus(ushort statusId, int? stacks = null, GameObjectId sourceObject = default)
     {
         if (FindStatus(statusId, sourceObject) is not {} status) return;
+        if (stacks is { } count && SimStatus.IsStacking(statusId) && status.Stacks > count)
+        {
+            status.Refresh(0f, (ushort)(status.Stacks - count));
+            if (status.Slot >= 0 && !status.Hidden) statusListChanged = true;
+            return;
+        }
         Core.DiagnosticLog.Info($"[SimCharacter] RemoveStatus: {DiagnosticName} loses status {statusId}.");
         status.Despawn();
     }
@@ -330,8 +335,14 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     public bool HasStatus(ushort statusId) => FindStatus(statusId) != null;
 
+    private readonly HashSet<Designation> designations = [];
+
+    public void Designate(Designation designation) => designations.Add(designation);
+
+    public bool IsDesignated(Designation designation) => designations.Contains(designation);
+
     public IReadOnlyList<(ushort StatusId, ushort Stacks, float RemainingTime)> ActiveStatusSnapshot =>
-        statusList.Where(s => s.IsActive).Select(s => (s.StatusId, s.Stacks, s.RemainingTime)).ToList();
+        statusList.Where(s => s.IsActive).Select(s => (s.StatusId, (ushort)s.Stacks, s.RemainingTime)).ToList();
 
     public IReadOnlyList<SimStatus> ActiveStatuses => statusList.Where(s => s.IsActive).ToList();
 
@@ -404,6 +415,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     internal virtual void ClearRunState()
     {
         EndStatuses(null);
+        designations.Clear();
         if (ActorControl.Confused) ActorControl.SetConfused(false);
         confusedChaseHold = 0f;
         Motion.Clear();

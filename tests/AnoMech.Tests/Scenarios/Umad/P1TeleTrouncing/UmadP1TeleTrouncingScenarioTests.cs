@@ -91,12 +91,12 @@ public class UmadP1TeleTrouncingScenarioTests
             .TeleportAt(36f, to: new(-18.3f, 0), facing: FacingSouth)
             .ShouldFail();
 
-    // The holder dies with the two who stayed.
+    // The two who stayed die; the holder isn't hit.
     [Test]
     public void ConfettiStackShortABodyKillsStackers()
         => TeleTrouncing(OffTank)
             .TeleportAt(21f, to: new(-10, 10))
-            .ShouldKill(ActionId.DoubleTroubleTrapStack, MainTank, RegenHealer, ShieldHealer);
+            .ShouldKill(ActionId.DoubleTroubleTrapStack, RegenHealer, ShieldHealer);
 
     // The holders 9.9y apart and M1 4.95y from each; the support stack of five survives.
     [Test]

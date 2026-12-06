@@ -35,9 +35,9 @@ public class MovementSpeedTests
     public void OtherStatusesLeaveIt()
         => Assert.That(FactorWith((VulnerabilityUp, 1)), Is.EqualTo(1f));
 
-    private float FactorWith(params (ushort StatusId, int Param)[] statuses)
+    private float FactorWith(params (ushort StatusId, ushort Param)[] statuses)
     {
-        foreach (var (statusId, param) in statuses) walker.AddStatusParam(statusId, param);
+        foreach (var (statusId, param) in statuses) walker.AddStatus(statusId, statusParam: param);
         return MovementSpeed.Factor(walker.ActiveStatuses);
     }
 }

@@ -32,7 +32,7 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
     // The Oracle's jumps land this short of their target, and don't move her when it's closer.
     private const float JumpLandingShort = 7.5f;
     // It takes every one of these and breaks on any other hit.
-    private static readonly uint[] FragmentSurvives = [ActionId.DarklitDragonsong, ActionId.HallowedWingsLeft, ActionId.HallowedWingsRight];
+    private static readonly uint[] FragmentSurvives = [ActionId.DarklitDragonsong, ActionId.HallowedWingsLeft, ActionId.HallowedWingsRight, ActionId.EdgeOfOblivion];
 
     private static readonly Vector3 OracleCenterSpot = new(0, 0, 5);
     private static readonly Vector3 UsurperAkhMornSpot = new(-3.55f, 0, 0);
@@ -62,7 +62,7 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
         world.Events.Add(1f, () => oracle?.SetTarget(world.Party.Get(PartyRole.OffTank), follow: false));
         world.Events.Add(1.47f, () => BattleTalk(usurper, 0x5, UsurperBattleTalk));
         world.Events.Add(1.5f, () => usurper?.ActorControl.Transform(UsurperDragonBNpcState));
-        world.Events.Add(1.5f, () => usurper?.AddStatusParam(TransfigurationStatus, UsurperDragonTransformation));
+        world.Events.Add(1.5f, () => usurper?.AddStatus(TransfigurationStatus, statusParam: UsurperDragonTransformation));
         world.Events.Add(1.5f, () => usurper?.SetModelState(4));
         world.Events.Add(1.8f, SpawnGreatWyrm);
         world.Events.Add(2.4f, () => wyrm?.SetTarget(world.Party.Get(PartyRole.OffTank), follow: false));
@@ -88,7 +88,7 @@ public sealed class FruP4DarklitDragonsongScenario : IScenario
         world.Events.Add(19.2f, () => ryne?.SetModelState(0x05));
         world.Events.Add(21.1f, () => Waters().ForEach(m => m.AddStatus(StatusId.DarkWaterWaiting, DarkWaterAt - 21.1f)));
         world.Events.Add(21.1f, () => Waters().ForEach(m => m.AddStatus(StatusId.DarkWaterMarkerDelay, 35.1f - 21.1f)));
-        world.Events.Add(ChainsAt, () => world.Party.ActiveMembers().ToList().ForEach(m => m.AddStatus(StatusId.Lightsteeped, 12f, 3, overrideStacks: true)));
+        world.Events.Add(ChainsAt, () => world.Party.ActiveMembers().ToList().ForEach(m => m.AddStatus(StatusId.Lightsteeped, 12f, statusParam: 3)));
         world.Events.Add(ChainsAt, () => Chain(StatusId.RefulgentChain, TetherId.ChainsOfEverlastingLight, CursesAt - ChainsAt));
         world.Events.Add(24.1f, ShowTowers);
         world.Events.Add(24.1f, () => BattleTalk(gaia, 0x7, BNpcNameId.Gaia));

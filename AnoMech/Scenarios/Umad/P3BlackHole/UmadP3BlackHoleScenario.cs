@@ -156,11 +156,15 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     public void OnActionResolved(ActionResolved resolved)
     {
         Towers.ResolveTower(world, resolved, ActionId.StompAMole, UmadActions.UnmitigatedImpact, minSoakers: 1);
-        QueueCleansesForSpentCrusts(resolved);
     }
 
     public void OnStatusLost(StatusLost lost)
     {
+        if (lost is { StatusId: StatusId.PrimordialCrust, Reason: StatusLossReason.Removed })
+        {
+            world.Events.Add(CleanseDelayAfterSpentCrust, () => PrimodialCrustsToResolve++);
+            return;
+        }
         if (lost is not { StatusId: StatusId.PrimordialCrust, Reason: StatusLossReason.Expired }) return;
         lost.Holder.RemoveStatus(StatusId.FirstInLine);
         lost.Holder.RemoveStatus(StatusId.SecondInLine);
@@ -320,7 +324,6 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
         world.Events.Add(143.61f, () => exdeath_4000414C?.Cast(ActionId.BlizzardIII_Cast, animationLock: 3.1f));
         world.Events.Add(150.66f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.RegenHealer)));
         world.Events.Add(153.69f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.RegenHealer)));
-        world.Events.Add(157.13f, () => exdeath_4000414C?.Cast(ActionId.BlizzardIII_Raidwide, animationLock: 4.1f));
         
         RunThunder(1, 42.63f, exdeath_4000414C);
         RunThunder(2, 83.94f, exdeath_4000414C);
@@ -340,7 +343,7 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     {
         var kefkaPos = new Placement(new Vector3(0.000f, 0.000f, 0.000f), 0);
         world.Events.Add(0f, () => kefka = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.KefkaP3, NameId: BNpcNameId.Kefka, Level: 100, Targetable: false, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.KefkaP3, Placement: new Placement(new Vector3(0.000f, 0.000f, 0.000f), 0.000f))));
-        world.Events.Add(5.88f, () => kefka?.AddStatus(StatusId.Max, stacks: (ushort)506, overrideStacks: true));
+        world.Events.Add(5.88f, () => kefka?.AddStatus(StatusId.Max, statusParam: 506));
         world.Events.Add(5.88f, () => kefka?.SetModelState((byte)0x05));
         world.Events.Add(5.88f, () => kefka?.SetPosition(kefkaPos));
         world.Events.Add(6.05f, () => kefka?.PlayActionTimeline(TimelineId.KefkaP3Show));
@@ -361,10 +364,8 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
         world.Events.Add(72.02f, () => kefka?.SetPosition(state.KefkaPosition[2].Apply(kefkaPos)));
         world.Events.Add(72.21f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
         
-        world.Events.Add(74.25f, () => kefka?.Cast(ActionId.LookUponMeAndDespair, animationLock: 3.1f));
-        world.Events.Add(79.38f, () => kefka?.SetModelState((byte)0x07));
-        world.Events.Add(81.39f, () => kefka?.Cast(ActionId.StandUp_ToWall, animationLock: 4.1f));
-        world.Events.Add(82.20f, () => kefka?.SetModelState((byte)0x05));
+        world.Events.Add(74.25f, () => kefka?.Cast(UmadActions.LookUponMeAndDespairCast));
+        world.Events.Add(81.39f, () => kefka?.Cast(UmadActions.StandUpToWall));
         
         world.Events.Add(106.61f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
         world.Events.Add(108.56f, () => kefka?.SetPosition(state.KefkaPosition[3].Apply(kefkaPos)));
@@ -376,13 +377,10 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
         world.Events.Add(130.02f, () => kefka?.SetPosition(state.KefkaPosition[4].Apply(kefkaPos)));
         world.Events.Add(130.18f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
         
-        world.Events.Add(132.26f, () => kefka?.Cast(ActionId.LookUponMeAndDespair2, animationLock: 3.1f));
-        world.Events.Add(137.40f, () => kefka?.SetModelState((byte)0x07));
-        world.Events.Add(139.41f, () => kefka?.Cast(ActionId.StandUp_Levitate, animationLock: 4.1f));
-        world.Events.Add(140.22f, () => kefka?.SetModelState((byte)0x06));
+        world.Events.Add(132.26f, () => kefka?.Cast(UmadActions.LookUponMeAndDespairCast2));
+        world.Events.Add(139.41f, () => kefka?.Cast(UmadActions.StandUpLevitate));
         
-        world.Events.Add(145.52f, () => kefka?.Cast(ActionId.StompAMole_Cast, animationLock: 8.1f));
-        world.Events.Add(152.13f, () => kefka?.SetModelState((byte)0x05));
+        world.Events.Add(145.52f, () => kefka?.Cast(UmadActions.StompAMoleCast));
     }
 
     private void Run_EventObj_1EC03D_40004163()
@@ -525,21 +523,11 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
 
     private static Placement FacingCentre(Vector3 position) => new Placement(position, 0f).Face(Vector3.Zero);
 
-    // A crust this shot spends queues a cleanse for Tick, which retail casts this long after the
-    // shot. Whoever it left at Meanest Existence without a crust, and didn't kill, spent theirs.
-    private const float CleanseDelayAfterSpentCrust = 1.55f;
+    // A crust Nothingness spends queues a cleanse for Tick, which retail casts this long after the
+    // crust goes at the hit's impact.
+    private const float CleanseDelayAfterSpentCrust = 1.05f;
 
     private static void ShootNothingness(SimEnemy? hole, SimCharacter? target) => hole?.Cast(UmadActions.Nothingness, target);
-
-    private void QueueCleansesForSpentCrusts(ActionResolved resolved)
-    {
-        if (resolved.Action.ActionId != ActionId.Nothingness) return;
-        var spent = resolved.Hits.Count(h => h.HasStatus(StatusId.MeanestExistence)
-                                             && !h.HasStatus(StatusId.PrimordialCrust)
-                                             && !resolved.Killed.Contains(h));
-        if (spent > 0)
-            world.Events.Add(CleanseDelayAfterSpentCrust, () => PrimodialCrustsToResolve += spent);
-    }
 
     private void Run_Black_Hole_40004166()
     {

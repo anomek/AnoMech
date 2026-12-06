@@ -128,7 +128,7 @@ public sealed class UwuP3TitanGaolsScenario : IScenario
     {
         if (resolved.Action.ActionId is not (ActionId.Burst or ActionId.Freefire)) return;
         foreach (var gaol in resolved.NpcHits.Where(npc => npc.BNpcBaseId == BNpcBaseId.GraniteGaol))
-            world.Events.Add(resolved.Action.Timing.DamageDelay, () => BreakGaol(gaol));
+            world.Events.Add(resolved.Action.Timing.ImpactDelay, () => BreakGaol(gaol));
     }
 
     public void Tick(float delta, float elapsed)
@@ -350,7 +350,7 @@ public sealed class UwuP3TitanGaolsScenario : IScenario
             ? Facing(titan.Position, target.Position)
             : FacingCentre(titan.Position);
         titan.SetPosition(new Placement(titan.Position, rotation));
-        titan.Cast(ActionId.LandslideTitanNormal, animationLock: 2.1f);
+        titan.Cast(Actions.LandslideTitanNormal);
     }
 
     private static Vector2 Flat(Vector3 p) => new(p.X, p.Z);

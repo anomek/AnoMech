@@ -73,6 +73,8 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
             {
                 ["omen_delay"] = SimTimeline.F(cast.OmenDelay, "F1"),
                 ["ballista"] = Id(cast.Ballista) is var b and not 0 ? b.ToString("X8") : "",
+                // As the replay's: the fields no other column carries. The proxy repeats the id and leaves padding zero.
+                ["packet"] = $"type={(byte)cast.ActionType} action={cast.ActionId} pad=0",
             });
         a.IsCasting = true;
         a.CastActionId = cast.ActionId;
@@ -99,6 +101,13 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
                 ["knockback"] = string.Join("/", Entries(effect, KnockbackEffectType).Select(e => e.Value.ToString()).Distinct()),
                 // Not a replay column: the hits by entity id, for comparing two clients' rows.
                 ["targets"] = string.Join(" ", (effect.Targets ?? []).Select(t => Id(t.Id).ToString("X8"))),
+                ["effects"] = EffectSignatures(effect),
+                // The packet's own position, unlike the row's x/z (the caster's).
+                ["ae_pos"] = $"{SimTimeline.F(effect.Position.X)},{SimTimeline.F(effect.Position.Y)},{SimTimeline.F(effect.Position.Z)}",
+                // As the replay's: the header fields no other column carries; the proxy sends 0xE0000000 for no ballista.
+                ["packet"] = $"target_type={effect.AnimationTarget?.Type ?? 0:X} spell={effect.SpellId} type={(byte)effect.ActionType} flags={effect.Flags:X2} "
+                             + $"source_seq={effect.SourceSequence} ballista={effect.Ballista?.ObjectId ?? 0xE0000000:X} pad=0",
+                ["entries"] = EffectEntries(effect),
             });
         owner.RecordEffect(sequence, EntityId, effect.ActionId);
         if (Actor is { } caster)
@@ -115,6 +124,27 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     private static IEnumerable<ActionEffectEntry> Entries(ActionEffectData effect, params byte[] types)
         => (effect.Targets ?? []).SelectMany(t => t.Effects ?? []).Where(e => types.Contains(e.Type));
 
+    // As the replay's `effects` column: each target's class and entry types, in packet order.
+    private string EffectSignatures(ActionEffectData effect)
+        => string.Join(" ", (effect.Targets ?? []).Select(t =>
+        {
+            var id = Id(t.Id);
+            var cls = id == EntityId ? "self" : id >> 28 == 1 ? "party" : "enemy";
+            var types = (t.Effects ?? []).Select(e => e.Type).Where(type => type != 0).Distinct().Order().Select(type => type.ToString("X2"));
+            return $"{cls}:" + (string.Join("/", types) is { Length: > 0 } joined ? joined : "-");
+        }));
+
+    // As the replay's `entries` column: every entry of each target, as type.param0..param4.value.
+    private string EffectEntries(ActionEffectData effect)
+        => string.Join(" ", (effect.Targets ?? []).Select(t =>
+        {
+            var id = Id(t.Id);
+            var cls = id == EntityId ? "self" : id >> 28 == 1 ? "party" : "enemy";
+            var entries = (t.Effects ?? []).Where(e => e.Type != 0)
+                .Select(e => $"{e.Type:X2}.{e.Param0:X2}{e.Param1:X2}{e.Param2:X2}{e.Param3:X2}{e.Param4:X2}.{e.Value}");
+            return $"{cls}:" + (string.Join(",", entries) is { Length: > 0 } joined ? joined : "-");
+        }));
+
     // Directions 1 (sheet angle) and 2 (random) aren't faked; 6 comes as the push packet.
     private static (float Heading, KnockbackRow Row)? KnockbackHeading(uint knockbackId, FakeCharacter source, FakeCharacter pushed)
     {
@@ -130,12 +160,19 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
         return heading is { } h ? (h, row) : null;
     }
 
-    public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health)
+    public void ReceiveEffectResult(uint globalSequence, byte targetIndex, uint health, IReadOnlyList<EffectResultStatus>? statuses = null)
     {
+        Dictionary<string, string>? impactRow = null;
         if (EntityId >> 28 == 1 && owner.TakeEffect(globalSequence) is { } effect)
+        {
             owner.Timeline.Add("impact", effect.Caster, owner.Find(effect.Caster)?.Name ?? "", effect.ActionId.ToString(),
                 ActionName(effect.ActionId), EntityId, Name);
-        if (Actor is { } a) a.Health = health;
+            impactRow = owner.Timeline.Rows[^1];
+        }
+        owner.RecordResult(globalSequence, EntityId, statuses, impactRow);
+        if (Actor is not { } a) return;
+        WriteStatusSlots(a, (statuses ?? []).Select(s => ((int)s.Slot, s.Status)), recordList: false);
+        a.Health = health;
     }
 
     public void ForcedFollow(uint? targetEntityId)
@@ -234,15 +271,34 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     public void ReceiveStatusList(IReadOnlyList<StatusSlot> statuses, uint health, uint mana, byte shield)
     {
         if (Actor is not { } a) return;
-        var now = statuses.Where(s => s.StatusId != 0).GroupBy(s => (s.StatusId, FakeCharacter.StatusSource(s.SourceEntityId))).ToDictionary(g => g.Key, g => g.First());
-        foreach (var (key, s) in now.Where(n => !a.Statuses.ContainsKey(n.Key)))
-            Record("status_gain", key.StatusId.ToString(), "", s.SourceEntityId, detail: $"dur={SimTimeline.F(s.RemainingTime, "F1")} param={s.Param}");
-        foreach (var key in a.Statuses.Keys.Where(k => !now.ContainsKey(k)))
-            Record("status_lose", key.StatusId.ToString());
-        a.Statuses = now;
+        WriteStatusSlots(a, statuses.Select((s, slot) => (slot, s)), recordList: EntityId >> 28 != 1);
         a.Health = health;
         a.Mana = mana;
     }
+
+    // status_gain / status_lose for what the client's statuses gain and lose, from either packet; for
+    // a list outside the party, also a status_list row (+id / -id) per slot it changes, as
+    // replay_timeline.py writes retail's.
+    private void WriteStatusSlots(FakeCharacter a, IEnumerable<(int Slot, StatusSlot Status)> writes, bool recordList)
+    {
+        var before = a.Statuses;
+        foreach (var (slot, status) in writes)
+        {
+            if (slot >= a.StatusSlots.Length) continue;
+            var old = a.StatusSlots[slot];
+            a.StatusSlots[slot] = status;
+            if (!recordList || old.StatusId == status.StatusId) continue;
+            if (old.StatusId != 0) Record("status_list", $"-{old.StatusId}");
+            if (status.StatusId != 0) Record("status_list", $"+{status.StatusId}", "", Id(status.SourceEntityId));
+        }
+        var after = a.Statuses;
+        foreach (var (key, s) in after.Where(n => !before.ContainsKey(n.Key)))
+            Record("status_gain", key.StatusId.ToString(), "", s.SourceEntityId, detail: $"dur={SimTimeline.F(s.RemainingTime, "F1")} param={s.Param}");
+        foreach (var key in before.Keys.Where(k => !after.ContainsKey(k)))
+            Record("status_lose", key.StatusId.ToString());
+    }
+
+    private static uint Id(uint entityId) => entityId == 0xE0000000 ? 0 : entityId;
 
     // ── Effects ──────────────────────────────────────────────────────────────
 

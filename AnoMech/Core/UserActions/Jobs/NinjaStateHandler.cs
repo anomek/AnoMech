@@ -38,7 +38,6 @@ internal sealed unsafe class NinjaStateHandler : IUserActionHandler
     private const ushort RaijuReadyStatus = 2690;
     private const float MudraSeconds = 6f;
     private const float RaijuReadySeconds = 30f;
-    private const int RaijuReadyMaxStacks = 3;
 
     private static readonly AnyWeaponskillPredicate Weaponskill = new();
 
@@ -124,8 +123,7 @@ internal sealed unsafe class NinjaStateHandler : IUserActionHandler
         {
             if (mudras.Count == 0) mudraLeft = MudraSeconds;
             mudras.Add(mudra);
-            player.RemoveStatus(MudraStatus);
-            player.AddStatusParam(MudraStatus, 0, mudraLeft);
+            player.AddStatus(MudraStatus, mudraLeft);
         }
         else if (IsJutsu(actionId))
         {
@@ -161,12 +159,7 @@ internal sealed unsafe class NinjaStateHandler : IUserActionHandler
         return jutsu;
     }
 
-    private static void GrantRaijuReady(SimCharacter player)
-    {
-        var stacks = player.FindStatus(RaijuReadyStatus)?.Stacks ?? 0;
-        player.RemoveStatus(RaijuReadyStatus);
-        player.AddStatusParam(RaijuReadyStatus, Math.Min(stacks + 1, RaijuReadyMaxStacks), RaijuReadySeconds);
-    }
+    private static void GrantRaijuReady(SimCharacter player) => player.AddStatus(RaijuReadyStatus, RaijuReadySeconds);
 
     private static int? Mudra(uint actionId) => actionId switch
     {

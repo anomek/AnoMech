@@ -54,13 +54,11 @@ public sealed class FruP3ApocalypseScenario : IScenario
         world.Events.Add(0f, SpawnActors);
         world.Events.Add(1f, () => oracle?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false));
         world.Events.Add(2.1f, () => oracle?.VoiceLine(VoiceLineId.SpellInWaitingRefrain));
-        world.Events.Add(2.1f, () => oracle?.Cast(ActionId.SpellInWaitingRefrain, animationLock: 3.1f));
-        world.Events.Add(4.9f, () => oracle?.AddStatus(StatusId.SpellInWaitingRefrain, sourceObject: oracle.GameObjectId));
-        world.Events.Add(7.2f, () => oracle?.Cast(ActionId.DarkWaterCast, animationLock: 3.1f));
+        world.Events.Add(2.1f, () => oracle?.Cast(Actions.SpellInWaitingRefrain));
+        world.Events.Add(7.2f, () => oracle?.Cast(Actions.DarkWaterCast));
         world.Events.Add(7.2f, () => MarkWaterHolders(LockonId.Stack, 1, 2, 3));
         world.Events.Add(12.3f, TargetWaterHolders);
         world.Events.Add(WaterAppliedAt, ApplyDarkWater);
-        world.Events.Add(13f, () => oracle?.RemoveStatus(StatusId.SpellInWaitingRefrain, oracle.GameObjectId));
         world.Events.Add(15.3f, OracleBattleTalk);
         world.Events.Add(15.3f, () => oracle?.Cast(ActionId.ApocalypseCast, animationLock: 2.1f));
         world.Events.Add(15.8f, SpawnLights);

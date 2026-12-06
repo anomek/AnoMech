@@ -23,6 +23,7 @@ internal sealed class FakeBattleCharas : IBattleCharas
 
     private readonly FakeCharacter?[] slots = new FakeCharacter?[SlotCount];
     private readonly Dictionary<uint, (uint Caster, uint ActionId)> effects = new();
+    private readonly Dictionary<uint, EffectResults> results = new();
     private readonly HashSet<int> reserved = [];
     private readonly List<(int Slot, FakeCharacter Actor, int Frames)> arriving = [];
     private readonly Random arrivals = new(17);
@@ -53,10 +54,38 @@ internal sealed class FakeBattleCharas : IBattleCharas
         => Player.EntityId == entityId ? Player : slots.FirstOrDefault(a => a?.EntityId == entityId);
 
     // An ActionEffect's global sequence, until the first party EffectResult names it (its impact).
-    internal void RecordEffect(uint sequence, uint caster, uint actionId) => effects[sequence] = (caster, actionId);
+    internal void RecordEffect(uint sequence, uint caster, uint actionId)
+    {
+        effects[sequence] = (caster, actionId);
+        results[sequence] = new EffectResults(caster);
+    }
 
     internal (uint Caster, uint ActionId)? TakeEffect(uint sequence)
         => effects.Remove(sequence, out var effect) ? effect : null;
+
+    // An EffectResult for the ActionEffect with this global sequence, as the replay's `results`
+    // column: the target's class and the statuses an enemy gave it that the packet carries. Written
+    // on the impact row once there is one.
+    internal void RecordResult(uint sequence, uint target, IReadOnlyList<EffectResultStatus>? statuses,
+        Dictionary<string, string>? impactRow = null)
+    {
+        if (!results.TryGetValue(sequence, out var entry)) return;
+        var cls = target >> 28 == 1 ? "party" : target == entry.Caster ? "self" : "enemy";
+        var carried = (statuses ?? [])
+            .Where(s => s.Status.StatusId != 0 && s.Status.SourceEntityId >> 28 == 4)
+            .Select(s => $"{s.Status.StatusId}.{s.Status.Param}")
+            .ToList();
+        entry.Results.Add($"{cls}:" + (carried.Count > 0 ? string.Join(",", carried) : "-"));
+        entry.ImpactRow ??= impactRow;
+        if (entry.ImpactRow is { } row) row["results"] = string.Join(" ", entry.Results);
+    }
+
+    private sealed class EffectResults(uint caster)
+    {
+        public uint Caster { get; } = caster;
+        public List<string> Results { get; } = [];
+        public Dictionary<string, string>? ImpactRow { get; set; }
+    }
 
     internal FakeCharacter? ActorAt(int slot) => slot < 0 ? Player : slots[slot];
 
@@ -112,10 +141,12 @@ internal sealed class FakeBattleCharas : IBattleCharas
                     + (config.AnimationState != 0 ? $" animation_state=0x{config.AnimationState:X}" : "")
                     + (config.ModelScale != 0 ? $" model_scale={config.ModelScale}" : "")
                     + (AppearanceText(config.Appearance) is { Length: > 0 } appearance ? $" appearance={appearance}" : ""));
+        var statusSlot = 0;
         foreach (var status in config.Statuses ?? [])
         {
-            actor.Statuses[(status.StatusId, FakeCharacter.StatusSource(0xE0000000))] = new StatusSlot(status.StatusId, status.Param, 0f, 0xE0000000);
-            Timeline.Add("status_gain", entityId, name, status.StatusId.ToString(), "", detail: $"dur=0.0 param={status.Param} on_spawn");
+            if (Natives.Data.Status(status.StatusId) is not null && statusSlot < actor.StatusSlots.Length)
+                actor.StatusSlots[statusSlot++] = new StatusSlot(status.StatusId, status.StatusParam, 0f, 0xE0000000);
+            Timeline.Add("status_gain", entityId, name, status.StatusId.ToString(), "", detail: $"dur=0.0 param={status.StatusParam} on_spawn");
         }
         return new FakeBattleChara(this, slot);
     }

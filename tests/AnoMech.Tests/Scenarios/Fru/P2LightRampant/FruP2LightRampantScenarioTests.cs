@@ -1,4 +1,5 @@
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P2LightRampant;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -64,7 +65,7 @@ public class FruP2LightRampantScenarioTests
     [Test]
     public void FifthLightsteepedStackWipes()
         => LightRampant(MainTank)
-            .At(18.9f, p => p.Member(MainTank)!.AddStatus(StatusId.Lightsteeped, 30f, 4, overrideStacks: true))
+            .At(18.9f, p => TopUpLightsteeped(p.Member(MainTank)!, 4))
             .ShouldKill(ActionId.Lightsteep, PerRole.All);
 
     [TestCase(27f, 0f, -12f)]
@@ -113,4 +114,7 @@ public class FruP2LightRampantScenarioTests
         => LightRampant(MainTank)
             .TeleportAt(21.5f, to: new(8, -5))
             .ShouldKill(ActionId.RefulgentFate, PerRole.All);
+
+    private static void TopUpLightsteeped(SimCharacter member, int stacks)
+        => member.AddStatus(StatusId.Lightsteeped, 30f, statusParam: (ushort)(stacks - (member.FindStatus(StatusId.Lightsteeped)?.Stacks ?? 0)));
 }

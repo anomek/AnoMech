@@ -138,7 +138,7 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         for (var i = 0; i < Math.Min(SpawnStatusSlots, statuses.Count); i++)
         {
             slots[i].StatusId = statuses[i].StatusId;
-            slots[i].Param = statuses[i].Param;
+            slots[i].Param = statuses[i].StatusParam;
             slots[i].SourceObjectId = 0xE0000000;
         }
     }

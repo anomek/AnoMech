@@ -127,7 +127,7 @@ public sealed class UmadP2ForsakenScenario : IMultiplayerReplayable
     private void Run_OtherDebuffs()
     {
         
-        world.Events.Add(11.04f, () => party.ForEachActive(p => p.AddStatus(StatusId.SpellsTrouble, duration: 999f, stacks: (ushort)4, overrideStacks: true)));
+        world.Events.Add(11.04f, () => party.ForEachActive(p => p.AddStatus(StatusId.SpellsTrouble, duration: 999f, statusParam: 4)));
         world.Events.Add(11.04f, () => party.ForEachActive(p => p.AddStatus(StatusId.Unknown13DC)));
     }
 
@@ -214,7 +214,7 @@ public sealed class UmadP2ForsakenScenario : IMultiplayerReplayable
     private void ReassignLockon(SimCharacter soaker, uint lockon)
     {
         var role = ((ISimPartyMember)soaker).Role;
-        soaker.AddStatus(StatusId.SpellsTrouble, duration: 999f, stacks: -1);
+        soaker.RemoveStatus(StatusId.SpellsTrouble, stacks: 1);
         state.Lockons[role] = soaker.HasStatus(StatusId.SpellsTrouble) ? lockon : 0;
         if (state.Lockons[role] != 0) soaker.AttachLockonVfx(lockon);
         DiagnosticLog.Info($"Lockon reassignment {role}={state.Lockons[role]}");
@@ -237,7 +237,7 @@ public sealed class UmadP2ForsakenScenario : IMultiplayerReplayable
                     var position = character.Placement();
                     var closest = party.Find.Closest(character.Position, character);
                     if (closest != null) position = position.Face(closest.Position);
-                    kefka?.CastFromHelper(UmadActions.Spellwave, at: position);
+                    kefka?.CastFromHelper(UmadActions.Spellwave, at: position, originator: character);
                     break;
             }
         });

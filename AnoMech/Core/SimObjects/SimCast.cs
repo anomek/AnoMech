@@ -77,7 +77,8 @@ public sealed class SimCast : ISimObject
         var effectRotation = rotation ?? parent.Rotation;
         var sequence = chara.ReceiveActionEffect(new ActionEffectData(
             actionId, actionType, animationLock, spellId, animationVariation, flags,
-            effectRotation, coordinates.ToGlobal(position ?? Vector3.Zero),
+            // Retail's position is the world origin for an action aimed at a character.
+            effectRotation, position is { } point ? coordinates.ToGlobal(point) : Vector3.Zero,
             animationTargetId, targets, ballistaId));
 
         remainingAnimationLock = animationLock;

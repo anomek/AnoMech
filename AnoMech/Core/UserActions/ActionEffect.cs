@@ -48,16 +48,10 @@ internal sealed unsafe class SetGaugeEffect(ResourceGauge gauge, int value) : IA
     }
 }
 
-// Leaf: grant a status to the player for `duration` seconds (replaces any existing copy).
-// `stacks` sets Status.Param — 0 for a plain buff, or the stack count for a stacking buff
-// (Requiescat, Sacred Sight); we don't decrement per-consume yet, it just expires.
-internal sealed class StatusEffect(ushort statusId, float duration, int stacks = 0) : IActionEffect
+// Leaf: grant a status to the player for `duration` seconds; statusParam: see SimCharacter.AddStatus.
+internal sealed class StatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
 {
-    public void Apply(ActionContext ctx)
-    {
-        ctx.Caster.RemoveStatus(statusId);
-        ctx.Caster.AddStatusParam(statusId, stacks, duration);
-    }
+    public void Apply(ActionContext ctx) => ctx.Caster.AddStatus(statusId, duration, statusParam);
 }
 
 // Leaf: remove the first dispellable status (Status sheet CanDispel) from each friendly recipient.
@@ -75,35 +69,29 @@ internal sealed class DispelEffect : IActionEffect
     public static void Dispel(SimCharacter member)
     {
         if (member.ActiveStatuses.FirstOrDefault(s => Natives.Data.Status(s.StatusId) is { CanDispel: true }) is not { } status) return;
-        void Remove() => member.RemoveStatus(status.StatusId, status.SourceObject);
+        void Remove() => member.RemoveStatus(status.StatusId, sourceObject: status.SourceObject);
         if (Plugin.Game is { } game) game.Events.Add(Delay, Remove);
         else Remove();
     }
 }
 
 // Leaf: grant a status to the action's friendly recipients (see ActionTargets).
-internal sealed class TargetStatusEffect(ushort statusId, float duration, int stacks = 0) : IActionEffect
+internal sealed class TargetStatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
 {
     public void Apply(ActionContext ctx)
     {
         foreach (var member in ActionTargets.Friendly(ctx))
-        {
-            member.RemoveStatus(statusId);
-            member.AddStatusParam(statusId, stacks, duration);
-        }
+            member.AddStatus(statusId, duration, statusParam);
     }
 }
 
 // Leaf: debuff the enemies the action hits (Reprisal).
-internal sealed class EnemyStatusEffect(ushort statusId, float duration, int stacks = 0) : IActionEffect
+internal sealed class EnemyStatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
 {
     public void Apply(ActionContext ctx)
     {
         foreach (var enemy in ActionTargets.Hostile(ctx))
-        {
-            enemy.RemoveStatus(statusId);
-            enemy.AddStatusParam(statusId, stacks, duration);
-        }
+            enemy.AddStatus(statusId, duration, statusParam);
     }
 }
 

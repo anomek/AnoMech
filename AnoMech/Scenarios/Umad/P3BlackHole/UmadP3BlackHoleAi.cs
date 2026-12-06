@@ -617,8 +617,9 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
         }
         var bhPos = new Vector2(blackHole.Position.X, blackHole.Position.Z);
         var heldPos = new Vector2(held.Position.X, held.Position.Z);
-        // Pull spot, then nudged 1.5y farther from the black hole along the bh→player axis.
-        var rawSpot = CardinalClockwise(bhPos) + Vector2.Normalize(heldPos - bhPos) * 1.5f;
+        // Pull spot, then nudged 1.5y toward the centre. Not along the hole→player axis: where the
+        // grab landed varies with the seed, and ClampOutside turns that into a different spot.
+        var rawSpot = CardinalClockwise(bhPos) - Vector2.Normalize(bhPos) * 1.5f;
         // The raw spot can coincide with a passive hole's avoid radius (both ~14y out), where
         // ClampOutside and Steer fight and the bot stalls; push it clear up front.
         var spot = world.Obstacles.ClampOutside(rawSpot, margin: 2f);

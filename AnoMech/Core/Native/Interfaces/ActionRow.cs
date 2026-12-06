@@ -15,6 +15,7 @@ public sealed record ActionRow(
     bool CanTargetSelf,
     bool CanTargetParty,
     sbyte AttackType,
+    byte Aspect,
     // Aimed at a ground point: the server's ActionEffect then carries no animation target.
     bool TargetArea,
     bool IsPlayerAction,

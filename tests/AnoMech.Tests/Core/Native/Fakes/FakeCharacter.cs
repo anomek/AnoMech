@@ -32,7 +32,11 @@ internal sealed class FakeCharacter(uint entityId, string name)
     // By id and source: one id applied by two sources is two entries, as in the status list. The spawn
     // packet names no source as 0xE0000000, the status list as 0.
     public static uint StatusSource(uint entityId) => entityId == 0xE0000000 ? 0 : entityId;
-    public Dictionary<(ushort StatusId, uint Source), AnoMech.Core.Native.Interfaces.StatusSlot> Statuses { get; set; } = new();
+    public Dictionary<(ushort StatusId, uint Source), AnoMech.Core.Native.Interfaces.StatusSlot> Statuses
+        => StatusSlots.Where(s => s.StatusId != 0).GroupBy(s => (s.StatusId, StatusSource(s.SourceEntityId))).ToDictionary(g => g.Key, g => g.First());
+
+    // The StatusManager's slots, as status lists and EffectResults write them.
+    public AnoMech.Core.Native.Interfaces.StatusSlot[] StatusSlots { get; } = new AnoMech.Core.Native.Interfaces.StatusSlot[60];
 
     public bool IsCasting { get; set; }
     public uint CastActionId { get; set; }

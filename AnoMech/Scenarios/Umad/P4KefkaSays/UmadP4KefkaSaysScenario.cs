@@ -194,13 +194,10 @@ public sealed class UmadP4KefkaSaysScenario : IMultiplayerReplayable
         world.Events.Add(41.08f, () => kefka?.Cast(ActionId.MysteryMagic, animationLock: 3.1f));
         world.Events.Add(48.76f, () => kefka?.Cast(UmadActions.AutoAttack, party.Get(PartyRole.MainTank)));
         
-        world.Events.Add(49.25f, () => kefka?.Cast(ActionId.KefkaRest, animationLock: 2.1f));
-        world.Events.Add(53.05f, () => kefka?.SetModelState((byte)0x04));
-        world.Events.Add(66.10f, () => kefka?.Cast(ActionId.KefkaUnrest, animationLock: 2.1f));
-        world.Events.Add(66.91f, () => kefka?.SetModelState((byte)0x00));
+        world.Events.Add(49.25f, () => kefka?.Cast(UmadActions.KefkaRest));
+        world.Events.Add(66.10f, () => kefka?.Cast(UmadActions.KefkaUnrest));
         
-        world.Events.Add(68.20f, () => kefka?.Cast(ActionId.ManaCharge, animationLock: 3.1f));
-        world.Events.Add(72.00f, () => kefka?.AddStatus(StatusId.ManaCharge));
+        world.Events.Add(68.20f, () => kefka?.Cast(UmadActions.ManaCharge));
         world.Events.Add(73.20f, () => kefka?.Cast(UmadActions.AutoAttack, party.Get(PartyRole.MainTank)));
         
         world.Events.Add(74.37f, () => kefka?.AddStatus(StatusId.ThunderCharged));
@@ -235,13 +232,13 @@ public sealed class UmadP4KefkaSaysScenario : IMultiplayerReplayable
         world.Events.Add(6.32f, () => neoExdeath?.SetPosition(new Placement(new Vector3(14.142f, 0.000f, -14.142f), -0.785f)));
         world.Events.Add(6.46f, () => neoExdeath?.PlayActionTimeline(TimelineId.NeoExdeathShow));
         
-        world.Events.Add(11.28f, () => neoExdeath?.AddStatus(StatusId.KefkaLiesVfx, stacks: state.Wave1TrueVal, overrideStacks: true));
+        world.Events.Add(11.28f, () => neoExdeath?.AddStatus(StatusId.KefkaLiesVfx, statusParam: state.Wave1TrueVal));
         world.Events.Add(11.37f, () => neoExdeath?.Cast(UmadActions.GrandCross));
         world.Events.Add(21.82f, () => neoExdeath?.RemoveStatus(StatusId.KefkaLiesVfx));
-        world.Events.Add(26.21f, () => neoExdeath?.AddStatus(StatusId.KefkaLiesVfx, stacks: state.Wave2TrueVal, overrideStacks: true));
+        world.Events.Add(26.21f, () => neoExdeath?.AddStatus(StatusId.KefkaLiesVfx, statusParam: state.Wave2TrueVal));
         world.Events.Add(26.30f, () => neoExdeath?.Cast(UmadActions.GrandCross));
         world.Events.Add(36.81f, () => neoExdeath?.RemoveStatus(StatusId.KefkaLiesVfx));
-        world.Events.Add(41.17f, () => neoExdeath?.AddStatus(StatusId.KefkaLiesVfx, stacks: state.Wave3TrueVal, overrideStacks: true));
+        world.Events.Add(41.17f, () => neoExdeath?.AddStatus(StatusId.KefkaLiesVfx, statusParam: state.Wave3TrueVal));
         world.Events.Add(41.26f, () => neoExdeath?.Cast(UmadActions.GrandCross));
         world.Events.Add(51.76f, () => neoExdeath?.RemoveStatus(StatusId.KefkaLiesVfx));
         
@@ -249,8 +246,8 @@ public sealed class UmadP4KefkaSaysScenario : IMultiplayerReplayable
         world.Events.Add(55.25f, () => neoExdeath?.SetPosition(state.NeoExdeathDirection.Apply(new Placement(new Vector3(0, 0, -20), 0))));
         world.Events.Add(55.58f, () => neoExdeath?.PlayActionTimeline(TimelineId.NeoExdeathShow));
         
-        world.Events.Add(57.30f, () => neoExdeath?.AddStatus(StatusId.KefkaLiesVfx, stacks: state.Wave4TrueVal, overrideStacks: true));
-        world.Events.Add(57.39f, () => neoExdeath?.Cast(state.Antilights[0].ResolveFloodAction, animationLock: 3.1f));
+        world.Events.Add(57.30f, () => neoExdeath?.AddStatus(StatusId.KefkaLiesVfx, statusParam: state.Wave4TrueVal));
+        world.Events.Add(57.39f, () => neoExdeath?.Cast(state.Antilights[0].ResolveFloodAction));
         
         world.Events.Add(65.52f, () => neoExdeath?.PlayActionTimeline(ActionTimelineId.WarpStart));
     }
@@ -261,11 +258,10 @@ public sealed class UmadP4KefkaSaysScenario : IMultiplayerReplayable
         world.Events.Add(6.37f, () => chaos?.SetPosition(new Placement(new Vector3(-12.728f, 0.000f, -12.728f), 0.785f)));
         world.Events.Add(6.46f, () => chaos?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         
-        world.Events.Add(16.42f, () => chaos?.AddStatus(StatusId.KefkaLiesVfx, stacks: state.ChaosMysteries[0].StatusValue, overrideStacks: true));
-        world.Events.Add(16.51f, () => chaos?.Cast(state.ChaosMysteries[0].Cast.Action, animationLock: 3.0f));
-        world.Events.Add(31.35f, () => chaos?.RemoveStatus(StatusId.KefkaLiesVfx));
-        world.Events.Add(31.35f, () => chaos?.AddStatus(StatusId.KefkaLiesVfx, stacks: state.ChaosMysteries[1].StatusValue, overrideStacks: true));
-        world.Events.Add(31.43f, () => chaos?.Cast(state.ChaosMysteries[1].Cast.Action, animationLock: 3.0f));
+        world.Events.Add(16.42f, () => chaos?.AddStatus(StatusId.KefkaLiesVfx, statusParam: state.ChaosMysteries[0].StatusValue));
+        world.Events.Add(16.51f, () => chaos?.Cast(state.ChaosMysteries[0].Cast.Action));
+        world.Events.Add(31.35f, () => chaos?.AddStatus(StatusId.KefkaLiesVfx, statusParam: state.ChaosMysteries[1].StatusValue));
+        world.Events.Add(31.43f, () => chaos?.Cast(state.ChaosMysteries[1].Cast.Action));
         
         world.Events.Add(43.49f, () => chaos?.PlayActionTimeline(ActionTimelineId.WarpStart));
     }

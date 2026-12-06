@@ -26,7 +26,7 @@ public sealed class FruP3UltimateRelativityAi : IScenarioAi<FruP3UltimateRelativ
         var ai = new AiManager(world);
         ai.Move(1f, () => ByRole(CenterSpot));
         ai.Move(19.2f, () => ByRole(role => FireSpot(role, 0)), arrivalTime: FireAt(0));
-        ai.Move(23.9f, () => ByRole(role => BaitSpot(role, 0)), arrivalTime: ReturnAt(earlyReturn: true));
+        ai.Move(23.9f, () => ByRole(role => BaitSpot(role, 0)), jitter: 0f, arrivalTime: ReturnAt(earlyReturn: true));
         LeaveNowOthersArriveBy(ai, 28.6f, role => BaitedLaser(role, 0), role => FireSpot(role, 1, intermediate: true), arrivalTime: 30.6f);
         ai.Move(30.6f, () => ByRole(role => FireSpot(role, 1)), jitter: 0f, arrivalTime: FireAt(1));
         LeaveNowOthersArriveBy(ai, 34f, role => FireWave(state.Debuff(role)) == 1, role => BaitSpot(role, 1), arrivalTime: ReturnAt(earlyReturn: false));
