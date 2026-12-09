@@ -10,12 +10,25 @@ public static class DsrConstants
 {
     public const byte Level = 90;
     public const uint DirectorEventId = 0x8003759A;
+    // UNVERIFIED what reads it. Retail sends (half, step) as each mechanic starts: 0 before the door
+    // boss, 1 after, the step climbing through the fight (P5 start 0x1, Wrath of the Heavens 0xF).
+    public const uint DirectorCheckpoint = 0x80000016;
 
     public static class Geometry
     {
         public const float ArenaRadius = 21f;
         public const float ArenaHalfWidth = 22f;
         public const float P5EyeRadius = 40f;
+    }
+
+    // The twisters Twisting Dive leaves where each player stood.
+    public static class TwisterSpec
+    {
+        public const float ShowsAfterSnapshot = 0.62f;
+        // UNVERIFIED: the spawn packet's radius; players killed stood up to 1.17y off, and one 0.63y off as
+        // it appeared lived, so it may arm a little after it shows.
+        public const float Reach = 1f;
+        public const float AvoidRadius = 2f;
     }
 
     // A-D on the cardinals, 1-4 on the intercardinals clockwise from NW.
@@ -48,6 +61,9 @@ public static class DsrConstants
         public const uint SerCharibert = 12603;
         public const uint SerNoudenet = 12639;
         public const uint SerGuerrique = 12637;
+        public const uint SerIgnasse = 12635;
+        public const uint SerPaulecrain = 12634;
+        public const uint SerVellguine = 12633;
         public const uint SerZephirin = 12592;
         public const uint Vedrfolnir = 12646;
         public const uint VidofnirP5 = 12631;
@@ -69,6 +85,9 @@ public static class DsrConstants
         public const uint SerCharibert = 3642;
         public const uint SerNoudenet = 3644;
         public const uint SerGuerrique = 3641;
+        public const uint SerIgnasse = 3638;
+        public const uint SerPaulecrain = 3637;
+        public const uint SerVellguine = 3636;
         public const uint SerZephirin = 3633;
         public const uint Vedrfolnir = 3984;
         public const uint Vidofnir = 11314;
@@ -88,6 +107,9 @@ public static class DsrConstants
         public const uint SerCharibert = 0x875BF1;
         public const uint SerNoudenet = 0x87C991;
         public const uint SerGuerrique = 0x87C98F;
+        public const uint SerIgnasse = 0x87C98E;
+        public const uint SerPaulecrain = 0x87C98D;
+        public const uint SerVellguine = 0x87C994;
         public const uint SerZephirin = 0x875C22;
         public const uint Vedrfolnir = 0x88AD0A;
         public const uint VidofnirP5 = 0x88AD11;
@@ -107,6 +129,9 @@ public static class DsrConstants
         public static readonly NpcAppearance SerCharibert = new(MainHand: 0x4000E03E9, Equipment: [0x10004, 0x10004, 0x0, 0xA0001]);
         public static readonly NpcAppearance SerNoudenet = new(MainHand: 0x400160321, Equipment: [0x30004, 0x30004, 0x0, 0xC0001]);
         public static readonly NpcAppearance SerGuerrique = new(MainHand: 0x200300191, Equipment: [0x30002, 0x30002, 0x0, 0x60001]);
+        public static readonly NpcAppearance SerIgnasse = new(MainHand: 0x3000901F5, Equipment: [0x30003, 0x30003, 0x0, 0x90001]);
+        public static readonly NpcAppearance SerPaulecrain = new(MainHand: 0x8000501F5, Equipment: [0x20003, 0x20003, 0x0, 0x80001]);
+        public static readonly NpcAppearance SerVellguine = new(MainHand: 0x4001401F5, Equipment: [0x10003, 0x10003, 0x0, 0x70001]);
         public static readonly NpcAppearance SerZephirin = new(MainHand: 0x3002305DD, Equipment: [0x10001, 0x10001, 0x0, 0x10001]);
     }
 
@@ -115,6 +140,7 @@ public static class DsrConstants
         public const uint NidhoggArrives = 8201236;
         public const uint DiveFromGrace = 8201234;
         public const uint DeathOfTheHeavens = 8201187;
+        public const uint WrathOfTheHeavens = 8201185;
     }
 
     public static class BattleTalkId
@@ -147,6 +173,19 @@ public static class DsrConstants
         public const uint DarkdragonDiveFail = 0x671B;
         public const uint SoulTether = 0x671C;
         public const uint RevengeOfTheHorde = 0x7436;
+        public const uint WrathOfTheHeavens = 0x6B89;
+        public const uint SpiralPierce = 0x6B8A;
+        public const uint SkywardLeap = 0x72A2;
+        public const uint VidofnirCauterize = 0x6B8E;
+        public const uint ChainLightning = 0x6B8F;
+        public const uint ChainLightningHit = 0x6B90;
+        public const uint LiquidHeaven = 0x6B91;
+        public const uint AscalonsMercyRevealed = 0x63CA;
+        public const uint AscalonsMercyRevealedHit = 0x63CB;
+        public const uint AltarFlare = 0x63E4;
+        public const uint AltarFlareHit = 0x63E5;
+        public const uint EmptyDimension = 0x62DA;
+        public const uint AncientQuaga = 0x63C6;
         public const uint DeathOfTheHeavens = 0x6B92;
         public const uint Deathstorm = 0x6B94;
         public const uint HeavyImpact = 0x63D5;
@@ -192,6 +231,7 @@ public static class DsrConstants
     public static class Designations
     {
         public static readonly Designation Doomed = new(nameof(Doomed));
+        public static readonly Designation Thunderstruck = new(nameof(Thunderstruck));
     }
 
     public static class StatusId
@@ -204,6 +244,9 @@ public static class DsrConstants
         public const ushort ElusiveJumpTarget = 2757;
         public const ushort FireResistanceDownII = 2902;
         public const ushort PhysicalVulnerabilityUp = 2940;
+        public const ushort MagicVulnerabilityUp = 2941;
+        public const ushort Thunderstruck = 2833;
+        public const ushort Burns = 2945;
         public const ushort HeartOfMan = 2746;
         public const ushort SoulTetherVuln = SimOnlyStatus.First + 0;
         public const ushort Doom = 2976;
@@ -232,12 +275,16 @@ public static class DsrConstants
         public const uint ThirdInLine = 0x141;
         // Circle, triangle, square, cross in a row.
         public const uint Circle = 0x119;
+        public const uint SkywardLeap = 0xE;
+        // Both dragons' Cauterize aim at whoever holds it.
+        public const uint Cauterize = 0x14;
     }
 
     public static class TetherId
     {
         public const ushort SoulTether = 84;
         public const ushort BurningChains = 9;
+        public const ushort SpiralPierce = 5;
     }
 
     public static class KnockbackId
@@ -262,6 +309,7 @@ public static class DsrConstants
     {
         public const uint WingsOfSalvationPuddle = 2012805;
         public const uint Twister = 2001168;
+        public const uint LiquidHeavenPuddle = 2012804;
         public const uint MeteorCircleMark = 2012807;
         public const uint AkhMornFire = 2012803;
     }

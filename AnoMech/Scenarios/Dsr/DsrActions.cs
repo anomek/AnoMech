@@ -249,6 +249,114 @@ public static class DsrActions
         DeathExplanation = "Heavensflame spreads overlapped",
     };
 
+    // Falls off with distance from the knight. A second Spiral Pierce or Skyward Leap on anyone kills,
+    // through the Magic Vulnerability Up the first one left. UNVERIFIED: the lethal range; the tethered
+    // always stood at the far wall, 41-43.5y from their knight.
+    public static readonly EnemyAction SpiralPierce = new(ActionId.SpiralPierce)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects =
+        [
+            Damage(VulnerableTo(StatusId.MagicVulnerabilityUp), split: Falloff(40f)),
+            ApplyStatus(StatusId.MagicVulnerabilityUp, 12f, amplitude: 3000),
+        ],
+        Timing = new() { ImpactDelay = 0.63f },
+        DeathExplanation = "Spiral Pierce; the tethered take it alone, at the wall across from their knight",
+    };
+
+    public static readonly EnemyAction SkywardLeap = new(ActionId.SkywardLeap)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects =
+        [
+            Damage(VulnerableTo(StatusId.MagicVulnerabilityUp)),
+            ApplyStatus(StatusId.MagicVulnerabilityUp, 12f, amplitude: 3000),
+            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3f, amplitude: 1000),
+        ],
+        Timing = new() { ImpactDelay = 0.5f },
+        DeathExplanation = "hit by Skyward Leap and a Spiral Pierce; the leap lands 24y around the blue marker",
+    };
+
+    // Only the two the server picked at random.
+    public static readonly EnemyAction ChainLightning = new(ActionId.ChainLightning)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new()
+        {
+            CastTypeOverride = CastType.Circle,
+            AdjustTargets = Designated(Designations.Thunderstruck),
+        },
+        Effects = [Damage(), ApplyStatus(StatusId.Thunderstruck, 15f, atImpact: true)],
+        Timing = new() { ImpactDelay = 1.0f },
+    };
+
+    // Goes off on its holder, who takes nothing; anyone else in it gets Damage Down.
+    public static readonly EnemyAction ChainLightningHit = new(ActionId.ChainLightningHit)
+    {
+        Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
+        Area = new()
+        {
+            CastTypeOverride = CastType.Circle,
+            AdjustTargets = ExceptOriginator,
+        },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.31f },
+        DeathExplanation = "within 5y of a Thunderstruck player as it ran out",
+    };
+
+    // UNVERIFIED: the half-angle; players standing 20.6° apart were each hit once.
+    public static readonly EnemyAction AscalonsMercyRevealedHit = new(ActionId.AscalonsMercyRevealedHit)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new() { Size = MathF.PI / 12f },
+        Effects =
+        [
+            Damage(VulnerableTo(StatusId.PhysicalVulnerabilityUp)),
+            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3f, amplitude: 2000),
+        ],
+        Timing = new() { ImpactDelay = 0.4f },
+        DeathExplanation = "caught in two of Ascalon's Mercy Revealed's cones; one goes at each player",
+    };
+
+    // A hit is Damage Down.
+    public static readonly EnemyAction AltarFlareHit = new(ActionId.AltarFlareHit)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 1.1f },
+        DeathExplanation = "in an Altar Flare circle; each lands where its target stood four seconds before",
+    };
+
+    public static readonly EnemyAction LiquidHeaven = new(ActionId.LiquidHeaven)
+    {
+        Cast = new() { AnimationLock = 1.2f },
+        Effects = [Damage(VulnerableTo(StatusId.MagicVulnerabilityUp))],
+        Timing = new() { ImpactDelay = 1.08f },
+        DeathExplanation = "hit by Liquid Heaven while still carrying Magic Vulnerability Up from Spiral Pierce or Skyward Leap",
+    };
+
+    public static readonly EnemyAction VidofnirCauterize = Cauterize with
+    {
+        ActionId = ActionId.VidofnirCauterize,
+        DeathExplanation = "in Vidofnir's Cauterize line",
+    };
+
+    public static readonly EnemyAction EmptyDimension = new(ActionId.EmptyDimension)
+    {
+        Cast = new() { OmenDelay = 4.0f, AnimationLock = 3.1f },
+        Area = new() { Size = 6f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 1.46f },
+        DeathExplanation = "outside Empty Dimension's safe centre; stand under Ser Grinnaux",
+    };
+
+    public static readonly EnemyAction AncientQuaga = new(ActionId.AncientQuaga)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Effects = [Damage()],
+        Timing = new() { ImpactDelay = 1.5f },
+    };
+
     // One raidwide on whoever still holds Burning Chains about three seconds after they went out:
     public static readonly EnemyAction HolyChain = new(ActionId.HolyChain)
     {
