@@ -52,7 +52,6 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
             ((IScenarioAi<DsrP5WrathOfTheHeavensState>)AiStrats[idx]).Run(state, world);
 
         world.Events.Add(0.00f, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x1, 0xF));
-        world.Events.Add(0.00f, PlacePlayersBesideThordan);
         world.Events.Add(0.00f, SpawnActors);
         world.Events.Add(0.00f, DesignateThunderstruck);
         world.Events.Add(0.87f, KnightsAppear);
@@ -120,12 +119,6 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     {
         twisters.SetOffSteppedInto((stepper, spot) => vedrfolnir?.CastFromHelper(Actions.Twister, stepper, at: new Placement(spot, 0f)));
         BurnWhoeverStandsInAPuddle();
-    }
-
-    private void PlacePlayersBesideThordan()
-    {
-        foreach (var player in world.Party.Players().ToList())
-            if (player.IsAlive()) player.TeleportTo(new Placement(new Vector3(0f, 0f, 4f), MathF.PI));
     }
 
     private void DesignateThunderstruck()

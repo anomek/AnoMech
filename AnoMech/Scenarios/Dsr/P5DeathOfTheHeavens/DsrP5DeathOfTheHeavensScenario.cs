@@ -52,7 +52,6 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<DsrP5DeathOfTheHeavensState>)AiStrats[idx]).Run(state, world);
 
-        world.Events.Add(0.00f, PlacePlayersBesideThordan);
         world.Events.Add(0.00f, SpawnActors);
         world.Events.Add(0.00f, DesignateDoomed);
         world.Events.Add(0.92f, KnightsAppear);
@@ -122,13 +121,6 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         twisters.SetOffSteppedInto((stepper, spot) => thordan?.CastFromHelper(Actions.Twister, stepper, at: new Placement(spot, 0f)));
     }
 
-    // P5 picks up where the party left Thordan after Heavenly Heel.
-    private void PlacePlayersBesideThordan()
-    {
-        foreach (var player in world.Party.Players().ToList())
-            if (player.IsAlive()) player.TeleportTo(new Placement(new Vector3(-4f, 0f, 0f), MathF.PI / 2f));
-    }
-
     private void DesignateDoomed()
     {
         foreach (var role in state.Doomed)
@@ -142,7 +134,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
             NameId: BNpcNameId.KingThordan,
             Level: Level,
             Targetable: true,
-            Placement: new Placement(Vector3.Zero, -MathF.PI / 2f),
+            Placement: new Placement(Vector3.Zero, 0f),
             InitialModeAttributeFlags: 0x10,
             LayoutId: LayoutId.KingThordanP5,
             Appearance: Appearance.KingThordan,

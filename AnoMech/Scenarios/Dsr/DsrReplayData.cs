@@ -14,6 +14,7 @@ public static class DsrReplayData
 {
     public static readonly DutyInitData DutyInitData = new(
         new EntranceBarrier(2007457, 0x875BE2, 0x875BE0, new Vector3(100f, 0f, 118f), 0f),
+        new Vector3(99.87f, 0f, 118.13f),
         new HelperPool(9020, 24),
         [4, 4, 4, 4, 4, 4, 4, 4, 4],
         [],

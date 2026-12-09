@@ -47,26 +47,27 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<TopP2PartySynergyState>)AiStrats[idx]).Run(state, world);
 
-        Run_Omega_4000A4E9();
-        Run_Omega_4000A4E8();
+        Run_Omega_4000A4E9(solo);
+        Run_Omega_4000A4E8(solo);
         Run_Omega_F_4000A4FD();
         Run_Omega_M_4000A4FE();
-        Run_Omega_M_4000A4FF();
-        Run_Optical_Unit_4000A3E7();
+        if (!solo) Run_Omega_M_4000A4FF();
+        if (!solo) Run_Optical_Unit_4000A3E7();
         Run_SuperliminalSteel();
-        Run_Superfluid();
-        Run_Spotlight();
-        Run_OptimizedFire();
-        Run_InstanceEvents();
+        Run_Superfluid(solo);
+        if (!solo) Run_Spotlight();
+        if (!solo) Run_OptimizedFire();
+        Run_InstanceEvents(solo);
         Run_PlayerTethers(solo);
         Run_PlayerLockons(solo);
     }
 
-    private void Run_InstanceEvents()
+    private void Run_InstanceEvents(bool solo)
     {
         var index = (byte)(state.NewNorthA.Index() + 1);
         world.Events.Add(7.93f, () => world.Map.AddEffect(packetFlags: 0x00020001U, index: index));
         world.Events.Add(17.95f, () => world.Map.AddEffect(packetFlags: 0x00800040U, index: index));
+        if (solo) return;
         world.Events.Add(20.67f, () => world.Map.AddEffect(packetFlags: 0x10000001U, index: index));
         world.Events.Add(26.82f, () => world.Map.AddEffect(packetFlags: 0x00080004U, index: index));
     }
@@ -104,7 +105,7 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
 
     public void Tick(float delta, float elapsed) { }
 
-    private void Run_Omega_4000A4E9()
+    private void Run_Omega_4000A4E9(bool solo)
     {
         world.Events.Add(0f, () => omegaM = world.SpawnEnemy(new EnemySpawnConfig(InitialModeAttributeFlags: 0x10, BNpcBaseId: BNpcBaseId.OmegaM, NameId: BNpcNameId.OmegaM_1DD3, Level: 90, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.OmegaM, Placement: new Placement(new Vector3(-3f, 0f, 0f), MathF.PI))));
         world.Events.Add(1f, () => omegaM?.AddStatus(StatusId.OmegaM_D7E, statusParam: 490));
@@ -115,13 +116,14 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
         world.Events.Add(10.16f, () => omegaM?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(14.48f, () => omegaM?.Cast(Actions.SubjectSimulationF));
         world.Events.Add(16.61f, () => omegaM?.Cast(Actions.SubjectSimulationFWarpDown));
+        if (solo) return;
         world.Events.Add(20.72f, () => omegaM?.Cast(Actions.SubjectSimulationFWarpUp));
         world.Events.Add(24.82f, () => omegaM?.Cast(Actions.Unknown7b20));
         world.Events.Add(28.93f, () => omegaM?.Cast(Actions.Discharger));
         world.Events.Add(36.50f, () => omegaM?.SetTargetable(true));
     }
 
-    private void Run_Omega_4000A4E8()
+    private void Run_Omega_4000A4E8(bool solo)
     {
         world.Events.Add(0f, () => omegaF = world.SpawnEnemy(new EnemySpawnConfig(InitialModeAttributeFlags: 0x10, BNpcBaseId: BNpcBaseId.OmegaF, NameId: BNpcNameId.OmegaM_1DD3, Level: 90, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.OmegaF, Placement: new Placement(new Vector3(3f, 0f, 0f), MathF.PI))));
         world.Events.Add(1f, () => omegaF?.AddStatus(StatusId.OmegaF, statusParam: 491));
@@ -133,6 +135,7 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
         world.Events.Add(10.16f, () => omegaF?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(14.48f, () => omegaF?.Cast(Actions.SubjectSimulationM));
         world.Events.Add(16.61f, () => omegaF?.Cast(Actions.Unknown7b17));
+        if (solo) return;
         world.Events.Add(20.72f, () => omegaF?.Cast(Actions.Unknown7b1d));
         world.Events.Add(24.82f, () => omegaF?.Cast(Actions.Unknown7b1f));
         world.Events.Add(31.82f, () => omegaF?.Cast(Actions.EfficientBladework));
@@ -194,10 +197,11 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
             at: state.AttackDir.Apply(Geometry.SuperliminalSteelOmenPlacement)));
     }
 
-    private void Run_Superfluid()
+    private void Run_Superfluid(bool solo)
     {
         world.Events.Add(15.46f, () => omegaM?.CastFromHelper(ActionId.SuperfluidAnimationM, animationLock: 2.1f));
         world.Events.Add(15.95f, () => omegaF?.CastFromHelper(ActionId.SuperfluidAnimationF, animationLock: 2.1f));
+        if (solo) return;
         world.Events.Add(23.88f, () => omegaF?.CastFromHelper(ActionId.SuperfluidAnimationM, animationLock: 2.1f));
         world.Events.Add(24.28f, () => omegaM?.CastFromHelper(ActionId.SuperfluidAnimationF, animationLock: 2.1f));
     }
