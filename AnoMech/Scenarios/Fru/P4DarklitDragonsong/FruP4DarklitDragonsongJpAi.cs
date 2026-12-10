@@ -32,8 +32,8 @@ public sealed class FruP4DarklitDragonsongJpAi : IScenarioAi<FruP4DarklitDragons
         seats = SeatFreePlayersBetweenTheTowers();
         afterWaterSwap = SwapFreeWaterWithItsPartnerWhenWatersShareASide();
         var ai = new AiManager(world);
-        ai.Move(2f, () => ByRole(Middle), arrivalTime: 6.6f);
-        ai.Move(6.65f, () => ByRole(OpeningSpread), arrivalTime: 8.8f);
+        ai.Move(2f, () => ByRole(MainTankOnTheNorthwestMarkerOthersStackedNortheast), arrivalTime: 6.6f);
+        ai.Move(6.65f, () => ByRole(MiddleWithTheMainTankJustSouth), arrivalTime: 8.8f);
         ai.Move(14.5f, () => ByRole(TankHealerNorthDpsSouthLineup), arrivalTime: 24.2f);
         ai.Move(24.2f, () => ByRole(role => Formation(role, seats)), arrivalTime: 28.2f);
         ai.Move(28.2f, () => ByRole(role => Formation(role, afterWaterSwap)), arrivalTime: TowersAt);
@@ -92,17 +92,17 @@ public sealed class FruP4DarklitDragonsongJpAi : IScenarioAi<FruP4DarklitDragons
 
     private static Vector3? Middle(PartyRole role) => FromSim((int)role % 2 * 0.3f, (int)role * 0.08f);
 
-    private static Vector3? OpeningSpread(PartyRole role) => role switch
+    private static Vector3? MainTankOnTheNorthwestMarkerOthersStackedNortheast(PartyRole role)
+        => IntercardMarker(role == PartyRole.MainTank ? 7 : 1) + Middle(role)!.Value * 0.3f;
+
+    private static Vector3? MiddleWithTheMainTankJustSouth(PartyRole role)
+        => role == PartyRole.MainTank ? new Vector3(0, 0, 7.4f) : Middle(role);
+
+    private static Vector3 IntercardMarker(int octant)
     {
-        PartyRole.MainTank => FromSim(16.4f, 10.1f),
-        PartyRole.OffTank => FromSim(10.1f, 16.4f),
-        PartyRole.RegenHealer => FromSim(10.1f, -16.4f),
-        PartyRole.ShieldHealer => FromSim(16.4f, -10.1f),
-        PartyRole.MeleeDpsA => FromSim(-10.1f, -16.4f),
-        PartyRole.MeleeDpsB => FromSim(-16.4f, -10.1f),
-        PartyRole.PhysRangedDps => FromSim(-16.4f, 10.1f),
-        _ => FromSim(-10.1f, 16.4f),
-    };
+        var angle = octant * MathF.PI / 4;
+        return new Vector3(MathF.Sin(angle), 0, -MathF.Cos(angle)) * IntercardMarkerRadius;
+    }
 
     private static Vector3? TankHealerNorthDpsSouthLineup(PartyRole role) => role switch
     {
@@ -137,8 +137,7 @@ public sealed class FruP4DarklitDragonsongJpAi : IScenarioAi<FruP4DarklitDragons
     {
         var east = !state.EastWing;
         var octant = North(role) ? (east ? 1 : 7) : (east ? 3 : 5);
-        var angle = octant * MathF.PI / 4;
-        return new Vector3(MathF.Sin(angle), 0, -MathF.Cos(angle)) * IntercardMarkerRadius + Middle(role)!.Value * 0.3f;
+        return IntercardMarker(octant) + Middle(role)!.Value * 0.3f;
     }
 
     private Vector3? AwayFromTheSecondHit(PartyRole role) => FromSim(North(role) ? 15 : -15, 0) + Middle(role)!.Value * 0.3f;
