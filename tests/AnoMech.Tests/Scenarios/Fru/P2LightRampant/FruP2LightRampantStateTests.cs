@@ -27,7 +27,7 @@ public class FruP2LightRampantStateTests
         {
             var state = new FruP2LightRampantState(new Rng(seed), RegenHealer, overrides);
             Assert.That(state.HammerBaiters, Is.EquivalentTo(new[] { MainTank, CasterDps }), $"seed {seed}");
-            Assert.That(state.Chained, Has.Exactly(6).Items, $"seed {seed}");
+            Assert.That(Enum.GetValues<PartyRole>().Where(r => !state.BaitsHammer(r)), Has.Exactly(6).Items, $"seed {seed}");
         }
     }
 
