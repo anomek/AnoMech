@@ -28,7 +28,6 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
     public string Name => "Tele-trouncing";
     public IPhase Phase => UmadZone.P1;
     public float BgmSecondsAtStart => 17.73f;
-    public bool SupportsSolo => true;
     public bool SupportsMultiplayer => true;
     public IReadOnlyList<IScenarioAi> AiStrats => [new UmadP1TeleTrouncingAi()];
     public object SettingsOverrides => settingsWindow.Overrides;

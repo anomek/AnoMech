@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -75,7 +76,7 @@ public sealed class UcobP5ExaflaresScenario : IMultiplayerReplayable
             Targetable: true,
             EnemyList: EnemyListMode.Always,
             Visibility: SpawnVisibility.Visible,
-            Placement: new Placement(Vector3.Zero, 0f),
+            Placement: new Placement(Vector3.Zero, MathF.PI),
             LayoutId: BNpcLayoutId.BahamutPrime,
             Statuses: [new SpawnStatus(StatusId.LohsDaih, (ushort)LohsDaihTransformation)]));
     }

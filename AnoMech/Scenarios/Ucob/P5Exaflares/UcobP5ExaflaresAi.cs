@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Ucob.P5Exaflares;
@@ -27,11 +28,17 @@ public sealed class UcobP5ExaflaresAi : IScenarioAi<UcobP5ExaflaresState>
     private const float RequiredClearance = UcobP5ExaflaresState.HitRadius + BlastClearance - ClearanceTolerance;
     private const float CalmHorizon = 8f;
     private const float MinimumSafeHorizon = 1.5f;
+    private const float BossHitbox = 4.2f;
+    private const float DodgeJitter = 1.5f;
+
+    private static readonly float[] TankBearings = [-8f, 8f];
+    private static readonly float[] PartyBearings = [150f, 162f, 174f, 186f, 198f, 210f];
 
     private static readonly float[] StandOffAlongLane = [-12f, -6f, 0f, 6f, 12f];
 
     private UcobP5ExaflaresState state = null!;
     private SimWorld world = null!;
+    private Rng jitterRng = null!;
     private IReadOnlyList<Vector3> spots = [];
     private readonly Vector3?[] committed = new Vector3?[8];
     private readonly bool[] holding = new bool[8];
@@ -40,9 +47,12 @@ public sealed class UcobP5ExaflaresAi : IScenarioAi<UcobP5ExaflaresState>
     {
         state = stateParam;
         world = worldParam;
+        jitterRng = world.Stream("ai-jitter");
         spots = BuildLaneSpots();
         Array.Clear(committed);
         Array.Clear(holding);
+
+        new AiManager(world).Move(0f, TanksNorthPartySouthOfTheBoss);
 
         var decisions = (int)MathF.Ceiling(
             (state.LastHitAt - UcobP5ExaflaresState.FirstTelegraphAt) / DecisionInterval) + 1;
@@ -51,6 +61,22 @@ public sealed class UcobP5ExaflaresAi : IScenarioAi<UcobP5ExaflaresState>
             var at = UcobP5ExaflaresState.FirstTelegraphAt + i * DecisionInterval;
             world.Events.Add(at, () => PlaceBotsOnSafeLanes(at));
         }
+    }
+
+    private static IAiMove TanksNorthPartySouthOfTheBoss()
+    {
+        var spots = new Vector2?[8];
+        spots[(int)PartyRole.MainTank] = OnBossHitbox(TankBearings[0]);
+        spots[(int)PartyRole.OffTank] = OnBossHitbox(TankBearings[1]);
+        for (var i = 0; i < PartyBearings.Length; i++)
+            spots[(int)PartyRole.RegenHealer + i] = OnBossHitbox(PartyBearings[i]);
+        return AiMove.Create(spots).NaturalOrder();
+    }
+
+    private static Vector2 OnBossHitbox(float bearingDegrees)
+    {
+        var radians = bearingDegrees * MathF.PI / 180f;
+        return new Vector2(MathF.Sin(radians), -MathF.Cos(radians)) * BossHitbox;
     }
 
     private IReadOnlyList<Vector3> BuildLaneSpots()
@@ -100,11 +126,21 @@ public sealed class UcobP5ExaflaresAi : IScenarioAi<UcobP5ExaflaresState>
                 continue;
             }
 
-            committed[slot] = target;
+            var jittered = JitteredAlongLane(from, target, now, telegraphed);
+            committed[slot] = jittered;
             holding[slot] = false;
-            taken.Add(target);
-            bot.MoveTo(target, DodgeSpeed);
+            taken.Add(jittered);
+            bot.MoveTo(jittered, DodgeSpeed);
         }
+    }
+
+    private Vector3 JitteredAlongLane(Vector3 from, Vector3 spot, float now, IReadOnlyList<ExaflareHit> threats)
+    {
+        var candidate = spot + state.Travel * ((jitterRng.NextSingle() * 2f - 1f) * DodgeJitter);
+        var calmUntil = now + CalmHorizon;
+        var asSafe = MathF.Min(SafeUntil(from, candidate, now, threats), calmUntil)
+                     >= MathF.Min(SafeUntil(from, spot, now, threats), calmUntil);
+        return asSafe && IsInsideArena(candidate) ? candidate : spot;
     }
 
     private void Hold(int slot, SimCharacter bot, Vector3 at, List<Vector3> taken)

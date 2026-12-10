@@ -15,6 +15,7 @@ public class UltimatePredationAi : IScenarioAi<UltimatePredationState>
     public string Name => "NAUR";
 
     private UltimatePredationState state = null!;
+    private SimWorld world = null!;
 
     // Resolves this run's three safe-spot tie-breaks unconditionally, so LastState always has
     // them ready to broadcast even when the host runs no bots itself. Idempotent: the three
@@ -34,6 +35,7 @@ public class UltimatePredationAi : IScenarioAi<UltimatePredationState>
     public void Run(UltimatePredationState state, SimWorld world)
     {
         this.state = state;
+        this.world = world;
 
         var ai = new AiManager(world);
         var safeCardinal = GetSafeCardinal(state);
@@ -55,8 +57,8 @@ public class UltimatePredationAi : IScenarioAi<UltimatePredationState>
         ai.Move(43.25f, EruptionBaits4, jitter: 0.25f);
         ai.Move(45.35f, () => AiMove.All(new(0, -8.9f)), jitter: 0.25f);
         ai.Move(54f, () => AiMove.All(new(0, -18)), jitter: 0.25f);
-        ai.Move(55.75f, UltimaLandslideDodge, jitter: 0.125f);
-        ai.Move(58f, () => AiMove.All(new(0, -18)), jitter: 0.25f);
+        ai.Move(55.2f, LandslidesDodge, jitter: 0.125f);
+        ai.Move(58.4f, () => AiMove.All(new(0, -18)), jitter: 0.25f);
         ai.Move(60f, PartySplit, jitter: 0.25f);
         ai.Move(73.5f, PartySplitFeatherRain, jitter: 0.5f);
         ai.Move(77f, PartySplit, jitter: 0.25f);
@@ -277,21 +279,54 @@ public class UltimatePredationAi : IScenarioAi<UltimatePredationState>
             ).NaturalOrder();
     }
 
-    private IAiMove UltimaLandslideDodge()
+    private IAiMove LandslidesDodge()
     {
-        var positions = new Vector2[]
+        const float Step = 0.25f;
+        const float SearchRadius = 9f;
+        const float WantedMargin = 1f;
+        var stack = new Vector2(0, -18);
+
+        var grid = new List<SafePosition>();
+        for (var x = -SearchRadius - WantedMargin; x <= SearchRadius + WantedMargin; x += Step)
+            for (var z = -SearchRadius - WantedMargin; z <= SearchRadius + WantedMargin; z += Step)
+                grid.Add(new(new(stack.X + x, 0, stack.Y + z), 0));
+
+        var hits = LandslideHits(grid);
+        var unsafeSpots = hits.Select(x => x.Position2).ToList();
+
+        float Margin(SafePosition spot)
+            => unsafeSpots.Select(u => Vector2.Distance(u, spot.Position2)).DefaultIfEmpty(WantedMargin).Min();
+
+        var best = grid
+            .Where(x => !hits.Contains(x))
+            .Where(x => Vector2.Distance(x.Position2, stack) <= SearchRadius)
+            .Where(x => x.Position2.Length() <= Geometry.ArenaRadius - 1)
+            .OrderByDescending(x => MathF.Min(Margin(x), WantedMargin))
+            .ThenBy(x => Vector2.DistanceSquared(x.Position2, stack))
+            .FirstOrDefault();
+
+        return AiMove.All(best?.Position2 ?? stack);
+    }
+
+    private HashSet<SafePosition> LandslideHits(List<SafePosition> spots)
+    {
+        var finder = new CharacterFind<SafePosition>(spots);
+        var hits = new HashSet<SafePosition>();
+
+        if (state.ScenarioObjects.Titan is { } titan)
         {
-            new(-3.75f, -17.5f),
-            new(3.75f, -17.5f)
-        };
+            foreach (var offset in Geometry.TitanLandslideOffsets)
+                hits.UnionWith(finder.InsideActionAoe(ActionId.LandslideLine, new(titan.Position, titan.Rotation + offset)));
+            foreach (var offset in Geometry.TitanLandslideAwakenOffsets)
+                hits.UnionWith(finder.InsideActionAoe(ActionId.LandslideAwaken, new(titan.Position, titan.Rotation + offset)));
+        }
 
-        var titanPosition2 = new Vector2(state.ScenarioObjects.Titan!.Position.X, state.ScenarioObjects.Titan.Position.Z);
+        var ultimaLines = world.Children.OfType<SimEnemy>()
+            .Where(e => e.IsCasting && e.CastActionId == ActionId.LandslideLineUltima);
+        foreach (var line in ultimaLines)
+            hits.UnionWith(finder.InsideActionAoe(ActionId.LandslideLineUltima, line.Placement()));
 
-        var closest = positions
-            .OrderBy(x => Vector2.DistanceSquared(x, titanPosition2))
-            .First();
-
-        return AiMove.All(closest);
+        return hits;
     }
 
     private IAiMove PartySplit()
@@ -327,6 +362,8 @@ public class UltimatePredationAi : IScenarioAi<UltimatePredationState>
         public Vector3 Position { get; } = Position;
 
         public float Rotation { get; } = Rotation;
+
+        public Vector2 Position2 => new(Position.X, Position.Z);
 
         public static SafePosition FromPlacement(Placement placement)
         {

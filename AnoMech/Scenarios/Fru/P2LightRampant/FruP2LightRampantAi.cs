@@ -24,7 +24,11 @@ public sealed class FruP2LightRampantAi : IScenarioAi<FruP2LightRampantState>
         state = stateParam;
         world = worldParam;
         var ai = new AiManager(world);
-        ai.Move(3f, () => ByRole(Preposition), arrivalTime: 8.75f);
+        foreach (var role in Enum.GetValues<PartyRole>())
+        {
+            var conga = Conga(role);
+            ai.Move(conga.LeavesTheMiddleAt, () => Only(role, conga.Spot));
+        }
         ai.Move(9.75f, () => ByRole(role => state.BaitsHammer(role) ? Lineup(role) : null), arrivalTime: HammerSnapshotAt(0));
         ai.Move(10.75f, () => ByRole(role => state.BaitsHammer(role) ? null : Lineup(role)), arrivalTime: 12.3f);
         ai.Move(12.3f, () => ByRole(role => state.BaitsHammer(role) ? null : Tower(state.Index(role))), jitter: 0f, arrivalTime: CursesAt);
@@ -51,17 +55,19 @@ public sealed class FruP2LightRampantAi : IScenarioAi<FruP2LightRampantState>
 
     private static Vector3 FromSim(float north, float east) => new(east * S, 0, -north * S);
 
-    private static Vector3? Preposition(PartyRole role) => role switch
+    private static (Vector3 Spot, float LeavesTheMiddleAt) Conga(PartyRole role) => role switch
     {
-        PartyRole.MainTank => FromSim(14.5f, 4.5f),
-        PartyRole.OffTank => FromSim(11, 11),
-        PartyRole.RegenHealer => FromSim(11, -11),
-        PartyRole.ShieldHealer => FromSim(14.5f, -4.5f),
-        PartyRole.MeleeDpsA => FromSim(-14.5f, 4.5f),
-        PartyRole.MeleeDpsB => FromSim(-11, 11),
-        PartyRole.PhysRangedDps => FromSim(-11, -11),
-        _ => FromSim(-14.5f, -4.5f),
+        PartyRole.RegenHealer => (new(-6.6f, 0, -4.2f), 1f),
+        PartyRole.ShieldHealer => (new(-2.6f, 0, -7.2f), 0.8f),
+        PartyRole.MainTank => (new(2.7f, 0, -7.15f), 0.6f),
+        PartyRole.OffTank => (new(6.35f, 0, -4f), 0.75f),
+        PartyRole.PhysRangedDps => (new(-7.1f, 0, 4.3f), 1f),
+        PartyRole.CasterDps => (new(-3f, 0, 7.45f), 1.35f),
+        PartyRole.MeleeDpsA => (new(2.45f, 0, 7.45f), 1.1f),
+        _ => (new(6.45f, 0, 4.4f), 1.35f),
     };
+
+    private static IAiMove Only(PartyRole role, Vector3 spot) => ByRole(r => r == role ? spot : null);
 
     private Vector3? Lineup(PartyRole role) => state.Index(role) switch
     {

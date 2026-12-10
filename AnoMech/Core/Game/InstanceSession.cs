@@ -56,14 +56,14 @@ public sealed class InstanceSession
         if (!Natives.Zone.IsActive) // defensive check, should always be true
         {
             AddRsData(init); // need to be done before Enter
-            if (!Natives.Zone.Enter(zone.TerritoryId, init.EntranceBarrier.Position))
+            if (!Natives.Zone.Enter(zone.TerritoryId, init.PlayerSpawn))
             {
                 refusal = "the zone was not entered (see the log)";
                 return null;
             }
         }
         world.Map.Enter(zone.TerritoryId);
-        var session = new InstanceSession(world, zone, init.EntranceBarrier.Position - zone.Origin, mode);
+        var session = new InstanceSession(world, zone, init.PlayerSpawn - zone.Origin, mode);
         // Before any action mutates it, so Exit can restore it.
         Natives.UserActions.OnSessionStart();
         world.ScenarioOrigin = zone.Origin;

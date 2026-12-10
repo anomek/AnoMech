@@ -9,11 +9,7 @@ namespace AnoMech.Scenarios.Fru.P2LightRampant;
 
 // Two Luminous Hammer baiters; the other six chained in a loop that takes the six towers, two of
 // them neighbours on the loop marked for Powerful Light; two waves of orbs, north or south first;
-// Banish as pairs or spreads.
-//
-// Simplification: retail chains the six in a random loop, which the NA conga then sorts by
-// priority. Here the loop already is that conga order, or the selected strat's ring when it has
-// one (IFruP2LightRampantChainRing), so the bots and the player resolve it alike.
+// Banish as pairs or spreads. The loop itself comes from where the six stand as the chains go on.
 public sealed class FruP2LightRampantState
 {
     public const float CursesAt = 18.75f;
@@ -28,11 +24,12 @@ public sealed class FruP2LightRampantState
         [PartyRole.PhysRangedDps, PartyRole.RegenHealer, PartyRole.CasterDps, PartyRole.ShieldHealer,
          PartyRole.MeleeDpsA, PartyRole.MainTank, PartyRole.MeleeDpsB, PartyRole.OffTank];
 
-    // 0-5: the chained loop, alternating north and south group; 6-7: the hammer baiters.
+    // 0-5: the loop the strat's ring makes, alternating north and south group; 6-7: the hammer baiters.
     private readonly PartyRole[] slots;
 
     public IReadOnlyList<PartyRole> InitiallySteeped { get; }
     public int WeightSlot { get; }
+    public PartyRole ChainStartsBeside { get; }
     public bool NorthOrbsFirst { get; }
     public bool Pairs { get; }
     public bool SupportPairs { get; }
@@ -58,6 +55,7 @@ public sealed class FruP2LightRampantState
         if (north.Count == 4) { south.Add(north[0]); north.RemoveAt(0); }
         if (south.Count == 4) { north.Add(south[0]); south.RemoveAt(0); }
         slots = chainRing is null ? [.. north, .. south, .. puddles] : [.. chainRing.Except(puddles), .. puddles];
+        ChainStartsBeside = overrides.ChainStartsBeside is { } beside && puddles.Contains(beside) ? beside : puddles[rng.Next(2)];
     }
 
     public PartyRole Slot(int index) => slots[index];
@@ -65,10 +63,7 @@ public sealed class FruP2LightRampantState
     public bool BaitsHammer(PartyRole role) => Index(role) >= 6;
     public bool NorthGroup(PartyRole role) => Index(role) % 2 == 0;
 
-    public IEnumerable<PartyRole> Chained => slots.Take(6);
-    public (PartyRole, PartyRole) ChainLink(int index) => (slots[index], slots[(index + 1) % 6]);
     public IEnumerable<PartyRole> HammerBaiters => slots.Skip(6);
-    public PartyRole[] Weights => [slots[WeightSlot], slots[(WeightSlot + 1) % 6]];
 
     public int InitialStacks(PartyRole role) => (InitiallySteeped.Contains(role) ? 1 : 0) + (BaitsHammer(role) ? 1 : 0);
 
