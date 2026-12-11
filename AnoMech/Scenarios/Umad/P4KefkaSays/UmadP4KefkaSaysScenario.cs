@@ -15,10 +15,6 @@ using static AnoMech.Scenarios.Umad.UmadConstants;
 
 namespace AnoMech.Scenarios.Umad.P4KefkaSays;
 
-// Auto-generated body from tools/parser.py --code, rehomed into the canonical layout.
-// Player id -> role (first-seen order in the window):
-//   10066D86 MT, 100AC8F1 OT, 100AE96C H1, 100702A3 H2,
-//   10018AEA M1, 100AF82E M2, 100A7A8F R1, 1009061B C.
 public sealed class UmadP4KefkaSaysScenario : IMultiplayerReplayable
 {
     public string Name => "Kefka Says";
