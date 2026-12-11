@@ -96,9 +96,10 @@ communicate that with user and try to verify first.
   Each scenario points up at its phase, and `ScenarioCatalog` builds the menu tree from that. Register new
   scenarios in `ScenarioCatalog`. A family folder (`Scenarios/Top/`) holds `<Family>Zone.cs`,
   `<Family>Constants.cs` (IDs) and `<Family>Actions.cs` (`EnemyAction` definitions). Each scenario
-  folder holds `*Scenario` (timeline, spawns, casts), `*Ai` (party strats), `*State` (per-run
-  rolls) and `*StateOverrides` + `*SettingsWindow` (user-forced rolls).
-- **Strats live only in `*Ai`.** `*Scenario` and `*State` describe what the fight does, the same
+  folder holds `*Scenario` (timeline, spawns, casts), `*Ai` (party strats) and `*Rolls` (every
+  random choice, see Rolls below). Scenarios not yet migrated still have `*State`,
+  `*StateOverrides` and `*SettingsWindow` instead.
+- **Strats live only in `*Ai`.** `*Scenario` and `*Rolls` describe what the fight does, the same
   for every strat, and never branch on which strat is selected. The one allowed exception is a
   simplification that depends on the strat, e.g. skipping something the selected strat makes
   irrelevant.
@@ -141,9 +142,34 @@ communicate that with user and try to verify first.
   status's `Stacks`, a resolve's `Origin` and `Hits`), and pass values through the closure of a
   scheduled follow-up. Keep a field only when the fight genuinely needs memory across steps that
   no event can carry.
-- **Randomness** comes only from `world.Rng`, rolled into `*State`, so a seed reproduces a run.
-  Every strat in `AiStrats` must clear the fight with no deaths: `ScenarioCatalogTests` checks this
-  for every catalog entry.
+- **Randomness** comes only from `world.Rng`, through the scenario's rolls, so a seed reproduces a
+  run. Every strat in `AiStrats` must clear the fight with no deaths: `ScenarioCatalogTests` checks
+  this for every catalog entry.
+
+### Rolls
+
+- `<Scn>Rolls : RollsDefinition<<Scn>Rolls>` declares each random choice as a `public static
+  readonly` roll; the `extension(Rolls<<Scn>Rolls> rolls)` block under it gives every roll a
+  property (`rolls.Kick`) plus pure values derived from them. Nothing else lives there: no timings,
+  geometry or mid-run state. The scenario implements `IScenario<<Scn>Rolls>`; Core keeps the pins
+  and draws the rolls before `Run`.
+- Roll the most specific type: a record with static instances carrying what the scenario needs
+  (`DiamondDustKick.Axe.Action`), `IRollValue` for its label; shared ones are `Direction`,
+  `RoleGroup`, `PlaystationMarker`. Enums are fine; bool/int only for a real flag or count.
+- `Roll<T>` choices are fight-wide (host-set). Anything about which player gets what is an
+  `Assignment`: each player can pick their own card. Keep assignments few: cards that never share
+  a holder go in one assignment, cards that can overlap in separate ones. A per-player wish that
+  rolls nothing (Beyond Defence Force/Avoid) is a `PlayerSetting`.
+- Dependencies are declared, never computed at draw time: `Except`/`Among` on an assignment or on
+  a single card, or roll the relation itself (`GuerriqueLanding`) and derive the absolute value.
+- Cards are dealt in declaration order, each to an equally likely allowed player. A card nobody
+  can take throws: write assignments with no dead ends; the catalog test catches the rest.
+- Strat logic (lineups, priorities) stays in `*Ai`, never in rolls.
+- Pre-roll mid-run randomness that doesn't depend on positions; positional picks stay in the
+  scenario on `world.Rng`.
+- Check a roll's odds against replays or FFLogs before trusting the old code or its comments.
+- Tests pin through `RollPins` (`Pin(roll, value)`, `Pin(assignment, role, card[, index])`). The
+  settings panel is generated from `.Ui(...)`; no hand-written settings windows.
 
 ## Multiplayer
 

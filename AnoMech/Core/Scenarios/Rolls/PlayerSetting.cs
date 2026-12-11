@@ -38,4 +38,7 @@ public sealed class PlayerSettings<T> where T : class
 
     // Null: Auto.
     public T? Of(PartyRole role) => settings.GetValueOrDefault(role);
+
+    public override string ToString()
+        => settings.Count == 0 ? "all Auto" : string.Join(", ", settings.Select(s => $"{s.Key} {RollLabels.Of(s.Value)}"));
 }

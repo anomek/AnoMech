@@ -173,6 +173,9 @@ public sealed class Assigned<TCard> : IAssigned where TCard : notnull
 
     public IReadOnlyList<PartyRole> Holders() => order.Where(cards.ContainsKey).ToList();
 
+    public override string ToString()
+        => string.Join(", ", Holders().Select(role => $"{role} {RollLabels.Of(cards[role])}"));
+
     public IReadOnlyList<PartyRole> Holders(TCard card) => order.Where(role => Holds(role, card)).ToList();
 
     public PartyRole Holder(TCard card)

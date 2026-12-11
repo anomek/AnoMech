@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text;
 using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 
 namespace AnoMech.Tests;
 
@@ -56,11 +57,21 @@ internal static class ScenarioArtifacts
         return TestContext.CurrentContext.TestDirectory;
     }
 
-    // The scenario's per-run state object(s), member by member, as they stood when the run ended.
+    // The scenario's drawn rolls, roll by roll; or, for one not yet on rolls, its per-run state
+    // object(s), member by member, as they stood when the run ended.
     private static string DescribeState(IScenario? scenario)
     {
         if (scenario is null) return "No scenario.";
         var text = new StringBuilder();
+        foreach (var field in scenario.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+        {
+            if (field.GetValue(scenario) is not IDrawnRolls drawn) continue;
+            var definition = field.FieldType.GetGenericArguments()[0];
+            text.AppendLine($"{definition.Name}:");
+            foreach (var roll in definition.GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => typeof(Roll).IsAssignableFrom(f.FieldType)))
+                text.AppendLine($"  {roll.Name} = {RollValue(Read(() => drawn.Value((Roll)roll.GetValue(null)!)))}");
+        }
+        if (text.Length > 0) return text.ToString();
         var states = scenario.GetType()
             .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
             .Where(f => f.FieldType.Name.EndsWith("State", StringComparison.Ordinal))
@@ -73,8 +84,17 @@ internal static class ScenarioArtifacts
             foreach (var (name, value) in Members(state))
                 text.AppendLine($"  {name} = {Format(value)}");
         }
-        return text.Length == 0 ? $"{scenario.GetType().Name} has no *State field." : text.ToString();
+        return text.Length == 0 ? $"{scenario.GetType().Name} has no rolls or *State field." : text.ToString();
     }
+
+    // Named the way the settings panel names it (Side.Left as "Left").
+    private static string RollValue(object? value) => value switch
+    {
+        null => "null",
+        string text => text,
+        IEnumerable items => $"[{string.Join(", ", items.Cast<object?>().Select(RollValue))}]",
+        _ => RollLabels.Of(value),
+    };
 
     private static IEnumerable<(string Name, object? Value)> Members(object target)
     {
