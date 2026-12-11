@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
 
 namespace AnoMech.Scenarios.Umad.P1TeleTrouncing;
 

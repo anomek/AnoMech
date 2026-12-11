@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Scenarios;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Dsr.P7ExaflaresEdge;

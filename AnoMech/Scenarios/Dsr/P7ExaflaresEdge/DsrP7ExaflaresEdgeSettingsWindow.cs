@@ -1,4 +1,5 @@
 using System;
+using AnoMech.Windows.ScenarioSettings;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P7ExaflaresEdge;

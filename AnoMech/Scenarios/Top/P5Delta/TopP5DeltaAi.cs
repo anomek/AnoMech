@@ -4,15 +4,13 @@ using System.Numerics;
 using AnoMech.Core;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.TopConstants.Geometry;
 
 namespace AnoMech.Scenarios.Top.P5Delta;
 
-// First AI strategy for TOP P5 Delta. Reads the shared TopP5DeltaState so its
-// movement decisions stay in sync with the scenario's randomized layout, and
-// schedules movement through World.Events so it can react to fight timestamps.
-public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
+public class TopP5DeltaAi : IScenarioAi<Rolls<TopP5DeltaRolls>>
 {
     // Tether-resolve positions in scenario-local coords (origin (0,0) = world (100,100)).
     // Even slots are caller-specified, odd slots are mirrored across the east-west axis
@@ -21,11 +19,13 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
 
     public virtual string Name => "Standard";
 
-    protected TopP5DeltaState state = null!;
+    protected Rolls<TopP5DeltaRolls> rolls = null!;
+    private SimWorld world = null!;
 
-    public void Run(TopP5DeltaState s, SimWorld world)
+    public void Run(Rolls<TopP5DeltaRolls> rollsParam, SimWorld worldParam)
     {
-        state = s;
+        rolls = rollsParam;
+        world = worldParam;
         var ai = new AiManager(world);
         ai.Move(0.5f, InitialPositions);
         ai.Move(13f, TetherPrePosition);
@@ -44,34 +44,35 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
 
     private void Swap01(IAiRoles s)
     {
-        if (state.FistColors[0] == state.FistColors[2])
+        if (rolls.FistColors[0] == rolls.FistColors[2])
             s.ByPosition(0, 1);
     }
 
     protected void Swap45(IAiRoles s)
     {
-        if (state.FistColors[4] == state.FistColors[6])
+        if (rolls.FistColors[4] == rolls.FistColors[6])
             s.ByPosition(4, 5);
     }
 
     private void BeyondDefence(IAiPositions move)
     {
-        if (state.BeyondDefenseTarget is { } beyondDefenseTarget) move.AddX(beyondDefenseTarget, 13f);
+        if (world.Party.ActiveMembers().FirstOrDefault(m => m.IsDesignated(TopConstants.Designations.BeyondDefense)) is ISimPartyMember { Role: var target })
+            move.AddX(target, 13f);
     }
 
     private void PlayerMonitorOffset(IAiPositions move)
     {
-        move.AddY(state.PlayerMonitorRole, 2);
+        move.AddY(rolls.PlayerMonitorRole, 2);
     }
 
     private void PlayerMonitorFacing(IAiPositions move)
     {
-        move.AddX(state.PlayerMonitorRole, 1.2f * state.PlayerMonitorSide.Mul * state.OmegaMonitorSide.Mul);
+        move.AddX(rolls.PlayerMonitorRole, 1.2f * rolls.PlayerMonitorSide.Mul * rolls.OmegaMonitorSide.Mul);
     }
 
     private void OmegaMonitorSafeSide(IAiPositions move)
     {
-        var mul = -state.OmegaMonitorSide.Mul * state.EyeSpawn.Mul;
+        var mul = -rolls.OmegaMonitorSide.Mul * rolls.EyeSpawn.Mul;
         move.MultiplyY(0, mul);
         move.MultiplyY(1, mul);
         move.MultiplyY(2, mul);
@@ -80,21 +81,21 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
 
     protected void SwivelSafeSide(IAiPositions move)
     {
-        move.MultiplyY(state.SwivelCannonSide.Mul * state.EyeSpawn.Mul);
+        move.MultiplyY(rolls.SwivelCannonSide.Mul * rolls.EyeSpawn.Mul);
     }
 
     protected void SwivelSwaps(IAiRoles s)
     {
-        s.ByRole(state.TetherOrder[0], state.FarWorldRole);
-        s.ByRole(state.FarWorldTetherIndex == 1 ? state.TetherOrder[0] : state.TetherOrder[1] , state.NearWorldRole);
+        s.ByRole(rolls.TetherOrder[0], rolls.FarWorldRole);
+        s.ByRole(rolls.FarWorldTetherIndex == 1 ? rolls.TetherOrder[0] : rolls.TetherOrder[1] , rolls.NearWorldRole);
         // make safe side plant consistent for Swivel Cannon
-        if (state.SwivelCannonSide.Mul * state.EyeSpawn.Mul > 0)
+        if (rolls.SwivelCannonSide.Mul * rolls.EyeSpawn.Mul > 0)
             s.ByPosition(6, 7);
     }
 
     private void SwivelCannonAdjust(IAiPositions move)
     {
-        var cannonMul = state.SwivelCannonSide.Mul * state.EyeSpawn.Mul;
+        var cannonMul = rolls.SwivelCannonSide.Mul * rolls.EyeSpawn.Mul;
         // 4/5 should not be adjusted by swivel side, so pre-unadjust it
         move.MultiplyY(4, cannonMul);
         move.MultiplyY(5, cannonMul);
@@ -102,7 +103,7 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
 
     protected void AdjustEyePosition(IAiPositions move)
     {
-        move.MultiplyX(state.EyeSpawn.Mul);
+        move.MultiplyX(rolls.EyeSpawn.Mul);
     }
 
     private IAiMove InitialPositions()
@@ -131,7 +132,7 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
             new(9.5f, -10f),
             new(9.5f, 10f)
         )
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplyPositions(AdjustEyePosition);
     }
 
@@ -147,7 +148,7 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
             null,
             null
         )
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplySwaps(Swap01, Swap45)
         .ApplyPositions(AdjustEyePosition);
     }
@@ -160,7 +161,7 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
             new(-10f, 3f),
             null, null, null, null
         )
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplyPositions(AdjustEyePosition);
     }
 
@@ -170,14 +171,14 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
             ArmUnitPlacements.Select((placement, i) =>
                                          placement.MoveForward(0.5f)
                                                   .RotateAroundOrigin(
-                                                      0.15f * state.ArmRotations[i].Mul * state.EyeSpawn.Mul)
+                                                      0.15f * rolls.ArmRotations[i].Mul * rolls.EyeSpawn.Mul)
                                                   .Position2)
                              .Prepend(new Vector2(0f, 6f))
                              .Prepend(new Vector2(0f, -6f))
                              .Cast<Vector2?>()
                              .ToArray()
         )
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplySwaps(Swap01, Swap45)
         .ApplyPositions(AdjustEyePosition);
     }
@@ -194,7 +195,7 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
             new(9, -10),
             new(9, 10)
         )
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplySwaps(Swap45)
         .ApplyPositions(BeyondDefence, PlayerMonitorOffset, OmegaMonitorSafeSide, AdjustEyePosition);
     }
@@ -208,14 +209,14 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
             new(10, -12),
             new(10, 12)
         )
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplySwaps(Swap45)
         .ApplyPositions(AdjustEyePosition);
     }
 
     private IAiMove MonitorAdjustment()
     {
-        return AiMove.Single(state.PlayerMonitorRole, new(0f, 1f))
+        return AiMove.Single(rolls.PlayerMonitorRole, new(0f, 1f))
         .ApplyPositions(
             BeyondDefence,
             PlayerMonitorOffset,
@@ -237,7 +238,7 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
             new(16f, 10f),
             new(-19f, 1f)
         )
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplySwaps(SwivelSwaps, Swap45)
         .ApplyPositions(SwivelCannonAdjust, SwivelSafeSide, AdjustEyePosition);
     }
@@ -250,10 +251,10 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
     protected virtual IAiMove RescueUnsafe()
     {
         return AiMove.Single(
-            state.SwivelCannonSide.Mul * state.EyeSpawn.Mul > 0 ? 4 : 5,
+            rolls.SwivelCannonSide.Mul * rolls.EyeSpawn.Mul > 0 ? 4 : 5,
             new(-9.5f, 3.5f)
         )
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplySwaps(Swap45)
         .ApplyPositions(SwivelSafeSide, AdjustEyePosition);
     }
@@ -270,7 +271,7 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
             new(8f, 4f),
             new(-9f, 1f)
         )
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplySwaps(SwivelSwaps)
         .ApplyPositions(SwivelSafeSide, AdjustEyePosition);
     }
@@ -288,7 +289,7 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
             new(4f, 2.7f),
             new(-4f, 2.5f)
         )
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplySwaps(SwivelSwaps)
         .ApplyPositions(SwivelSafeSide, AdjustEyePosition);
     }

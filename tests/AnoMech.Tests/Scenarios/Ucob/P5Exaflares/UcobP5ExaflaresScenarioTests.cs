@@ -1,6 +1,6 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
-using AnoMech.Scenarios;
+using AnoMech.Core.Scenarios;
 using AnoMech.Scenarios.Ucob.P5Exaflares;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Ucob.UcobConstants;

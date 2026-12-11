@@ -1,5 +1,5 @@
 using AnoMech.Core.Game.Party;
-using AnoMech.Scenarios;
+using AnoMech.Core.Scenarios;
 
 namespace AnoMech.Scenarios.Umad.P2Forsaken;
 

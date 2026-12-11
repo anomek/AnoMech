@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using AnoMech.Core.Game.Party;
+using AnoMech.Windows.ScenarioSettings;
 
 namespace AnoMech.Scenarios;
 

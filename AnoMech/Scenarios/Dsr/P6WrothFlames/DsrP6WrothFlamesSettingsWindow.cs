@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
+using AnoMech.Windows.ScenarioSettings;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P6WrothFlames;

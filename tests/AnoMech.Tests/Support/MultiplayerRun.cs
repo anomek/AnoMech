@@ -1,7 +1,6 @@
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Multiplayer;
-using AnoMech.Scenarios;
 
 namespace AnoMech.Tests;
 

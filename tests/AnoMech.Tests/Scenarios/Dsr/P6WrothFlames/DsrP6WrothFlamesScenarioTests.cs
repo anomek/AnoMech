@@ -1,4 +1,5 @@
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.P6WrothFlames;
 using static AnoMech.Core.Game.Party.PartyRole;

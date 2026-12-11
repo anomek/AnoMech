@@ -1,4 +1,5 @@
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using static AnoMech.Core.Game.Party.PartyRole;

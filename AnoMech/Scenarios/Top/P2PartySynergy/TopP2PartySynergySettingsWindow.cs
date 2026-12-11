@@ -1,5 +1,7 @@
 using System;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
+using AnoMech.Windows.ScenarioSettings;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Top.P2PartySynergy;

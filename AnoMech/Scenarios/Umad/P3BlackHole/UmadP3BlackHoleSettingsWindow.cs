@@ -1,5 +1,6 @@
 using System;
 using AnoMech.Core.Game.Party;
+using AnoMech.Windows.ScenarioSettings;
 using Dalamud.Bindings.ImGui;
 using static AnoMech.Scenarios.Umad.UmadConstants;
 

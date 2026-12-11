@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Top.P5Sigma

@@ -1,5 +1,5 @@
 using AnoMech.Core.Game.Party;
-using AnoMech.Scenarios;
+using AnoMech.Core.Scenarios;
 using AnoMech.Scenarios.Umad.P4KefkaSays;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Tests.NegativeRun;

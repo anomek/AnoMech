@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.Scenarios;
 
 namespace AnoMech.Scenarios.Fru.P5ParadiseRegained;
 

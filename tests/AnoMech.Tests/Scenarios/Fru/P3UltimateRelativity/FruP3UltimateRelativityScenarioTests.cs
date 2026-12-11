@@ -1,6 +1,6 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
-using AnoMech.Scenarios;
+using AnoMech.Core.Scenarios;
 using AnoMech.Scenarios.Fru.P3UltimateRelativity;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Fru.FruConstants;

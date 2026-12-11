@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios;
 
 namespace AnoMech.Multiplayer;
 

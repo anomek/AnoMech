@@ -4,12 +4,13 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
-using static AnoMech.Scenarios.Fru.P2DiamondDust.FruP2DiamondDustState;
+using static AnoMech.Scenarios.Fru.P2DiamondDust.FruP2DiamondDustScenario;
 
 namespace AnoMech.Scenarios.Fru.P2DiamondDust;
 
-public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
+public sealed class FruP2DiamondDustJpAi : IScenarioAi<Rolls<FruP2DiamondDustRolls>>
 {
     public string Name => "JP · Mana";
     public string Group => "JP";
@@ -29,13 +30,13 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
     private const float StartingSpreadAt = 0.5f;
     private const float PhaseOneSpreadRadius = 8f;
 
-    private FruP2DiamondDustState state = null!;
+    private Rolls<FruP2DiamondDustRolls> rolls = null!;
     private SimWorld world = null!;
     private readonly List<(int Wave, Vector3 Position)> puddles = [];
 
-    public void Run(FruP2DiamondDustState stateParam, SimWorld worldParam)
+    public void Run(Rolls<FruP2DiamondDustRolls> rollsParam, SimWorld worldParam)
     {
-        state = stateParam;
+        rolls = rollsParam;
         world = worldParam;
         puddles.Clear();
         var ai = new AiManager(world);
@@ -54,29 +55,29 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
         ai.Move(HolyAt(HolyWaves), () => ByRole(PreIceSpot), arrivalTime: 39.9f);
         world.Events.Add(39.9f, FaceAwayFromGaze);
         world.Events.Add(IceStart + 0.2f, SlideInFrontWhenBesideTheMirror);
-        world.Events.Add(FirstTwinSlideAt, () => SlideAcrossTheMirror(behind: state.Stillness));
-        world.Events.Add(SecondTwinSlideAt, () => SlideAcrossTheMirror(behind: !state.Stillness));
+        world.Events.Add(FirstTwinSlideAt, () => SlideAcrossTheMirror(behind: rolls.Twin == DiamondDustTwin.Stillness));
+        world.Events.Add(SecondTwinSlideAt, () => SlideAcrossTheMirror(behind: rolls.Twin != DiamondDustTwin.Stillness));
         world.Events.Add(IceEnd, puddles.Clear);
         ai.Move(IceEnd + 0.3f, () => ByRole(_ => new Vector3(0, 0, 4)));
     }
 
     private static Vector3? PhaseOneSpread(PartyRole role) => Point(SpreadClocks[(int)role], PhaseOneSpreadRadius);
 
-    private bool StonesWouldLandOnTheFirstCircles => (state.FirstIcicle + (state.SupportsMarked ? 1 : 0)) % 2 == 1;
+    private bool StonesWouldLandOnTheFirstCircles => (rolls.FirstIcicle.Index() + (rolls.FrigidStones == RoleGroup.Supports ? 1 : 0)) % 2 == 1;
 
     private int SpreadClock(PartyRole role)
         => (SpreadClocks[(int)role] + (StonesWouldLandOnTheFirstCircles ? 1 : 0)) % 8;
 
     private Vector3? KickSpot(PartyRole role)
-        => Point(SpreadClock(role), (state.Axe ? 16 : 0) + (state.Marked(role) ? 3 : 1));
+        => Point(SpreadClock(role), (rolls.Kick == DiamondDustKick.Axe ? 16 : 0) + (rolls.FrigidStones.Contains(role) ? 3 : 1));
 
     private Vector3? StoneSpot(PartyRole role)
-        => Point(SpreadClock(role), state.Marked(role) ? state.Axe ? 19 : 8 : state.Axe ? 4 : 1);
+        => Point(SpreadClock(role), rolls.FrigidStones.Contains(role) ? rolls.Kick == DiamondDustKick.Axe ? 19 : 8 : rolls.Kick == DiamondDustKick.Axe ? 4 : 1);
 
     private static bool KnocksBackIntoTheWestToNortheastHalf(PartyRole role)
         => role is PartyRole.MainTank or PartyRole.RegenHealer or PartyRole.MeleeDpsA or PartyRole.PhysRangedDps;
 
-    private int FirstCircleBetweenWestAndNortheast => state.FirstIcicle <= 1 ? state.FirstIcicle : state.FirstIcicle + 4;
+    private int FirstCircleBetweenWestAndNortheast => rolls.FirstIcicle.Index() <= 1 ? rolls.FirstIcicle.Index() : rolls.FirstIcicle.Index() + 4;
 
     private int KnockbackOctant(PartyRole role)
         => (FirstCircleBetweenWestAndNortheast + (KnocksBackIntoTheWestToNortheastHalf(role) ? 0 : 4)) % 8;
@@ -88,7 +89,7 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
     private float NeedleSafeEdgeOctant(PartyRole role)
     {
         var preferred = KnockbackOctant(role);
-        var stars = Enum.GetValues<PartyRole>().Where(state.Marked).Select(r => StoneSpot(r)!.Value).ToList();
+        var stars = Enum.GetValues<PartyRole>().Where(rolls.FrigidStones.Contains).Select(r => StoneSpot(r)!.Value).ToList();
         return Enumerable.Range(-50, 101)
             .Select(step => preferred + step / 50f * EdgeSearchOctants)
             .OrderByDescending(octant => NeedleClearance(Point(octant, EdgeRadius), stars))
@@ -114,7 +115,7 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
     }
 
     private int OctantsAroundTheRimForHoly(PartyRole role)
-        => (((state.MirrorOctant - KnockbackOctant(role)) % 8 + 8) % 8) switch
+        => (((rolls.Mirror.Index() - KnockbackOctant(role)) % 8 + 8) % 8) switch
         {
             1 => -2,
             2 or 5 or 6 => 2,
@@ -144,14 +145,14 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
         foreach (var bot in Bots())
         {
             bot.StopMoving();
-            bot.Face(2 * bot.Position - state.GazePosition);
+            bot.Face(2 * bot.Position - rolls.GazePosition);
         }
     }
 
     private void SlideInFrontWhenBesideTheMirror()
     {
         var now = world.Events.Elapsed;
-        var slideBackAt = state.Stillness ? FirstTwinSlideAt : SecondTwinSlideAt;
+        var slideBackAt = rolls.Twin == DiamondDustTwin.Stillness ? FirstTwinSlideAt : SecondTwinSlideAt;
         foreach (var bot in Bots())
         {
             if (!IsBesideTheMirrorButNotBehind(bot.Position)
@@ -161,7 +162,7 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
     }
 
     private bool IsBesideTheMirrorButNotBehind(Vector3 position)
-        => Vector3.Dot(position, state.MirrorPosition) > 0 && !BehindMirror(position);
+        => Vector3.Dot(position, rolls.MirrorPosition) > 0 && !BehindMirror(position);
 
     private void SlideAcrossTheMirror(bool behind)
     {
@@ -175,9 +176,9 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
 
     private bool BehindMirror(Vector3 position)
     {
-        var offset = position - state.MirrorPosition;
+        var offset = position - rolls.MirrorPosition;
         return offset.LengthSquared() > 0.001f
-            && Vector3.Dot(Vector3.Normalize(offset), Vector3.Normalize(state.MirrorPosition)) > MathF.Sqrt(0.5f);
+            && Vector3.Dot(Vector3.Normalize(offset), Vector3.Normalize(rolls.MirrorPosition)) > MathF.Sqrt(0.5f);
     }
 
     private Vector3? SlideDestination(Vector3 from, bool behind, float puddlesAt, float? slideBackAt = null)
@@ -191,8 +192,8 @@ public sealed class FruP2DiamondDustJpAi : IScenarioAi<FruP2DiamondDustState>
             if (end.Length() > 19 || BehindMirror(end) != behind) continue;
             var clearance = live.Select(p => DistanceToSegment(p, from, end) - PuddleRadius).DefaultIfEmpty(20).Min();
             if (clearance < 0.35f) continue;
-            var relative = end - state.MirrorPosition;
-            var backDot = Vector3.Dot(Vector3.Normalize(relative), Vector3.Normalize(state.MirrorPosition));
+            var relative = end - rolls.MirrorPosition;
+            var backDot = Vector3.Dot(Vector3.Normalize(relative), Vector3.Normalize(rolls.MirrorPosition));
             var coneMargin = (behind ? backDot - MathF.Sqrt(0.5f) : MathF.Sqrt(0.5f) - backDot) * relative.Length();
             var margin = MathF.Min(MathF.Min(20 - end.Length(), clearance), coneMargin);
             if (margin > bestMargin && (slideBackAt is not { } next || SlideDestination(end, true, next) != null))

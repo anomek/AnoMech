@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using AnoMech.Core;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Scenarios;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Umad.P4KefkaSays;

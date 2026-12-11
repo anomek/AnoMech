@@ -1,3 +1,4 @@
+using AnoMech.Core.Scenarios;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Uwu.P3TitanGaols;

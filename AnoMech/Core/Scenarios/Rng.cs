@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
 
-namespace AnoMech.Scenarios;
+namespace AnoMech.Core.Scenarios;
 
 // A run's randomness. Same seed, same draw order => same rolls, so a run replays from its seed.
 public class Rng

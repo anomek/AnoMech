@@ -4,7 +4,7 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
 
-namespace AnoMech.Scenarios;
+namespace AnoMech.Core.Scenarios;
 
 // A raid territory: the identity every scenario inside it shares. Authored bottom-up —
 // scenarios point at their IPhase, phases point here — and ScenarioCatalog derives the downward

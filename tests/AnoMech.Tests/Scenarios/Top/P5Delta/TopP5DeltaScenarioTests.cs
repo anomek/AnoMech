@@ -1,7 +1,10 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Top.P5Delta;
+using static AnoMech.Scenarios.Top.P5Delta.TopP5DeltaRolls;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Top.TopConstants;
 using static AnoMech.Tests.NegativeRun;
@@ -26,30 +29,48 @@ public class TopP5DeltaScenarioTests
     private static readonly PartyRole[] Order =
         [MainTank, OffTank, RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
 
-    private const uint Yellow = BNpcBaseId.RocketPunchYellow;
-    private const uint Blue = BNpcBaseId.RocketPunchBlue;
+    private static readonly RocketPunchColor Yellow = RocketPunchColor.Yellow;
+    private static readonly RocketPunchColor Blue = RocketPunchColor.Blue;
 
     private const float FacingNorth = MathF.PI;
     private const float FacingWest = -MathF.PI / 2;
 
     private static readonly Vector2 OutsideArena = new(0, 20.5f);
 
+    private static readonly DeltaTether[] TetherSlots =
+        [DeltaTether.CloseInner, DeltaTether.CloseInner, DeltaTether.CloseOuter, DeltaTether.CloseOuter,
+         DeltaTether.FarInner, DeltaTether.FarInner, DeltaTether.FarOuter, DeltaTether.FarOuter];
 
-    private static NegativeRun<TopP5DeltaScenario> Delta(PartyRole player, Action<TopP5DeltaStateOverrides>? tweak = null)
+    // Slot i of `order` is the i-th of TopP5DeltaRolls.TetherOrder.
+    private static void PinTetherOrder(RollPins o, PartyRole[] order)
+    {
+        for (var i = 0; i < order.Length; i++)
+            o.Pin(Tethers, order[i], TetherSlots[i], index: i % 2);
+    }
+
+    // In tether slot order, as Order seats them.
+    private static void PinFists(RollPins o, params RocketPunchColor[] colors)
+    {
+        for (var i = 0; i < colors.Length; i++)
+            o.Pin(Fists, Order[i], colors[i]);
+    }
+
+
+    private static NegativeRun<TopP5DeltaScenario> Delta(PartyRole player, Action<RollPins>? tweak = null)
         => Negative<TopP5DeltaScenario>(player)
-            .Overrides<TopP5DeltaStateOverrides>(o =>
+            .Overrides<RollPins>(o =>
             {
-                o.EyeSpawn = NorthSouth.North;
-                o.SwivelCannonSide = Side.Left;
-                o.OmegaMonitorSide = Side.Left;
-                o.PlayerMonitorSide = Side.Left;
-                o.TetherOrder = Order;
-                o.FistColors = [Yellow, Blue, Blue, Yellow, Yellow, Blue, Blue, Yellow];
-                o.ArmRotations = [ArmRotation.CounterClockwise, ArmRotation.CounterClockwise, ArmRotation.CounterClockwise, ArmRotation.Clockwise, ArmRotation.Clockwise, ArmRotation.Clockwise];
-                o.HelloWorld[MainTank] = HelloWorldOption.Far;
-                o.HelloWorld[OffTank] = HelloWorldOption.Near;
-                o.Monitor[ShieldHealer] = true;
-                o.BeyondDefence[MainTank] = true;
+                o.Pin(EyeSpawn, NorthSouth.North);
+                o.Pin(SwivelCannonSide, Side.Left);
+                o.Pin(OmegaMonitorSide, Side.Left);
+                o.Pin(PlayerMonitorSide, Side.Left);
+                PinTetherOrder(o, Order);
+                PinFists(o, Yellow, Blue, Blue, Yellow, Yellow, Blue, Blue, Yellow);
+                o.Pin(ArmRotations, [ArmRotation.CounterClockwise, ArmRotation.CounterClockwise, ArmRotation.CounterClockwise, ArmRotation.Clockwise, ArmRotation.Clockwise, ArmRotation.Clockwise]);
+                o.Pin(HelloWorlds, MainTank, HelloWorldDebuff.DistantWorld);
+                o.Pin(HelloWorlds, OffTank, HelloWorldDebuff.NearWorld);
+                o.Pin(TopP5DeltaRolls.Monitor, ShieldHealer, true);
+                o.Pin(BeyondDefence, MainTank, BeyondDefenceWish.Force);
                 tweak?.Invoke(o);
             });
 
@@ -97,7 +118,7 @@ public class TopP5DeltaScenarioTests
     // MT and RH share a colour, so MT should have swapped with OT; neither does.
     [Test]
     public void SameColourFistPairsWipe()
-        => Delta(MainTank, o => o.FistColors = [Yellow, Blue, Yellow, Blue, Yellow, Blue, Blue, Yellow])
+        => Delta(MainTank, o => PinFists(o, Yellow, Blue, Yellow, Blue, Yellow, Blue, Blue, Yellow))
             .TeleportAt(29.8f, to: new(-10, -3))
             .MoveBotAt(29.8f, OffTank, to: new(-10, 3))
             .TeleportAt(31f, to: new(0, -6))
@@ -117,22 +138,20 @@ public class TopP5DeltaScenarioTests
             .FreezeAt(31f)
             .ShouldKill(ActionId.DeltaExplosion, RegenHealer);
 
+    // Behind MT, so MT and OT stay the two nearest Omega and MT's Force decides it.
     [Test]
     public void DiesNextToBeyondDefenseTarget()
         => Delta(RegenHealer)
-            .TeleportAt(35.2f, to: new(0, -3))
+            .TeleportAt(35.2f, to: new(0, -9))
             .ShouldKill(ActionId.BeyondDefenseAOE, RegenHealer);
 
-    // Beyond Defense moved to RH so MT can stay with OT: beside it from the fists on, then in the stack.
+    // MT takes Beyond Defense beside Omega, outside its hit's reach of OT but inside the tether's, then
+    // holds 8y off the stack on the Beyond Defense line: clear of Pile Pitch, the tether still unbroken.
     [Test]
     public void UnbrokenBlueTetherWipesWhenItExpires()
-        => Delta(MainTank, o =>
-            {
-                o.BeyondDefence[MainTank] = null;
-                o.BeyondDefence[RegenHealer] = true;
-            })
-            .TeleportAt(31.6f, to: new(0, 1))
-            .TeleportAt(36.2f, to: new(0, -1))
+        => Delta(MainTank)
+            .TeleportAt(31.6f, to: new(0, -0.5f))
+            .TeleportAt(36.6f, to: new(8, -1))
             .ShouldKill(ActionId.HwTetherFail, PerRole.All);
 
     [Test]
@@ -220,8 +239,8 @@ public class TopP5DeltaScenarioTests
         var side = cannonLeft ? Side.Left : Side.Right;
         Delta(RegenHealer, o =>
             {
-                o.EyeSpawn = eye;
-                o.SwivelCannonSide = side;
+                o.Pin(EyeSpawn, eye);
+                o.Pin(SwivelCannonSide, side);
             })
             .TeleportAt(52f, to: new(9.5f * eye.Mul, -5f * eye.Mul * side.Mul))
             .ShouldKill(side.SwivelCannonActionId, RegenHealer);

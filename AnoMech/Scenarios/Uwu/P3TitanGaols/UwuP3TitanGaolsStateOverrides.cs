@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
 
 namespace AnoMech.Scenarios.Uwu.P3TitanGaols;
 
