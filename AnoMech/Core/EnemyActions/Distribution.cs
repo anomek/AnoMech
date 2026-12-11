@@ -21,6 +21,10 @@ public abstract record Distribution
 
     public static Distribution Falloff(float lethalWithin) => new FalloffDistribution(lethalWithin);
 
+    // `hit` picks each target's hit from its place in `hits` (0 = front) and the target itself, for
+    // damage that falls off down a line and changes with what the target carries.
+    public static Distribution ByPlace(Func<int, SimCharacter, Hit?> hit) => new ByPlaceDistribution(hit);
+
     // Anything but `count` in it, and everyone takes `wrongCount` instead (Lethal by default): TEA's
     // Crashing Thunder (two).
     public static Distribution Exactly(int count, Hit? wrongCount = null) => new ExactDistribution(count, wrongCount);
@@ -56,6 +60,12 @@ internal sealed record FalloffDistribution(float LethalWithin) : Distribution
             ? (Severity.Lethal, $"{distance:F0}y from it, lethal inside {LethalWithin:F0}y")
             : (null, null);
     }
+}
+
+internal sealed record ByPlaceDistribution(Func<int, SimCharacter, Hit?> Hit) : Distribution
+{
+    internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
+        => (Hit(index, target), null);
 }
 
 internal sealed record ExactDistribution(int Count, Hit? WrongCount) : Distribution

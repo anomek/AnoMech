@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using AnoMech.Core;
@@ -76,6 +77,8 @@ public static class ScenarioSettingsSync
     private static bool IsAcceptable(Type declared, object? value)
     {
         if (value == null) return true;
+        if (declared.IsArray && declared.GetElementType() is { IsEnum: true } element)
+            return ((Array)value).Cast<object>().All(v => Enum.IsDefined(element, v));
         var type = Nullable.GetUnderlyingType(declared) ?? declared;
         return !type.IsEnum || Enum.IsDefined(type, value);
     }

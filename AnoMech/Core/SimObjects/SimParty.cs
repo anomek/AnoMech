@@ -245,6 +245,16 @@ public sealed class SimParty : ISimObject
 
     public void ClearMark(Sign sign) => Player?.ActorControl.ClearMark(sign);
 
+    public Sign? MarkOf(SimCharacter member)
+    {
+        foreach (var sign in Enum.GetValues<Sign>())
+            if (Natives.HeadMarkers.MarkedWith(sign) is { } id && id == member.GameObjectId)
+                return sign;
+        return null;
+    }
+
+    public bool IsMarked(Sign sign) => Natives.HeadMarkers.MarkedWith(sign) != null;
+
     public void ClearMarks() => Player?.ActorControl.ClearMarks();
 
     // Between runs of one zone stay: the members stay spawned, what the run left on them goes.
