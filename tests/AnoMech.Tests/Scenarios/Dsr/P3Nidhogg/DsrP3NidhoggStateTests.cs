@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
 using AnoMech.Multiplayer;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;

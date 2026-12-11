@@ -1,3 +1,4 @@
+using AnoMech.Windows.ScenarioSettings;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P5ParadiseRegained;

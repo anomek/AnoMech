@@ -1,7 +1,10 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P2DiamondDust;
+using static AnoMech.Scenarios.Fru.P2DiamondDust.FruP2DiamondDustRolls;
 using static AnoMech.Core.Game.Party.PartyRole;
 
 namespace AnoMech.Tests;
@@ -27,7 +30,7 @@ public class FruP2DiamondDustJpAiTests
     [Test]
     public void BotsStartOnThePhaseOneSpreadBeforeAnyTellsAppear()
     {
-        var start = Capture(7f, o => o.SupportsMarked = true);
+        var start = Capture(7f, o => o.Pin(FrigidStones, RoleGroup.Supports));
         ExpectOctants(start, new()
         {
             [MainTank] = 0, [CasterDps] = 1, [ShieldHealer] = 2, [MeleeDpsB] = 3,
@@ -43,7 +46,7 @@ public class FruP2DiamondDustJpAiTests
     [Test]
     public void DpsStonesWithCardinalCirclesKeepTheSpread()
     {
-        var spread = Capture(KickArrival, o => o.SupportsMarked = false);
+        var spread = Capture(KickArrival, o => o.Pin(FrigidStones, RoleGroup.Dps));
         ExpectOctants(spread, new()
         {
             [MainTank] = 0, [CasterDps] = 1, [ShieldHealer] = 2, [MeleeDpsB] = 3,
@@ -54,7 +57,7 @@ public class FruP2DiamondDustJpAiTests
     [Test]
     public void SupportStonesWithCardinalCirclesTurnTheSpreadClockwise()
     {
-        var spread = Capture(KickArrival, o => o.SupportsMarked = true);
+        var spread = Capture(KickArrival, o => o.Pin(FrigidStones, RoleGroup.Supports));
         ExpectOctants(spread, new()
         {
             [PhysRangedDps] = 0, [MainTank] = 1, [CasterDps] = 2, [ShieldHealer] = 3,
@@ -68,12 +71,12 @@ public class FruP2DiamondDustJpAiTests
     [TestCase(0, 3, 7, TestName = "Mirror on a party: both walk 135° clockwise")]
     public void SinboundHolyEndsWhereTheGuideSays(int mirror, int northEnds, int southEnds)
     {
-        var preIce = Capture(PreIce, o => o.MirrorOctant = mirror);
+        var preIce = Capture(PreIce, o => o.Pin(Mirror, Direction.All[mirror]));
         ExpectOctants(preIce, NorthParty.ToDictionary(r => r, _ => northEnds));
         ExpectOctants(preIce, SouthParty.ToDictionary(r => r, _ => southEnds));
     }
 
-    private static Dictionary<PartyRole, Vector3> Capture(float at, Action<FruP2DiamondDustStateOverrides> tweak)
+    private static Dictionary<PartyRole, Vector3> Capture(float at, Action<RollPins> tweak)
     {
         var positions = new Dictionary<PartyRole, Vector3>();
         var options = new ScenarioRunOptions
@@ -81,14 +84,14 @@ public class FruP2DiamondDustJpAiTests
             PlayerRole = MainTank,
             Overrides = o =>
             {
-                var overrides = (FruP2DiamondDustStateOverrides)o;
-                overrides.Axe = true;
-                overrides.Stillness = true;
-                overrides.FirstIcicle = 0;
-                overrides.SupportsMarked = true;
-                overrides.MirrorOctant = 2;
-                overrides.GazeOctant = 0;
-                tweak(overrides);
+                var pins = (RollPins)o;
+                pins.Pin(Kick, DiamondDustKick.Axe);
+                pins.Pin(Twin, DiamondDustTwin.Stillness);
+                pins.Pin(FirstIcicle, Direction.N);
+                pins.Pin(FrigidStones, RoleGroup.Supports);
+                pins.Pin(Mirror, Direction.E);
+                pins.Pin(Gaze, Direction.N);
+                tweak(pins);
             },
             Probe = p =>
             {

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Scenarios;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 using Actions = AnoMech.Scenarios.Dsr.DsrActions;

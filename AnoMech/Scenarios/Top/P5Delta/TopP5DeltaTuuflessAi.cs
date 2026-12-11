@@ -7,7 +7,7 @@ public sealed class TopP5DeltaTuuflessAi : TopP5DeltaAi
 {
     public override string Name => "Tuufless (Elemental)";
 
-    private int SafeSideSlot => state.SwivelCannonSide.Mul * state.EyeSpawn.Mul > 0 ? 5 : 4;
+    private int SafeSideSlot => rolls.SwivelCannonSide.Mul * rolls.EyeSpawn.Mul > 0 ? 5 : 4;
 
     protected override void ScheduleTetherBreak(AiManager ai)
     {
@@ -21,7 +21,7 @@ public sealed class TopP5DeltaTuuflessAi : TopP5DeltaAi
         slots[SafeSideSlot] = new Vector2(-9.5f, 5.5f);
         slots[9 - SafeSideSlot] = new Vector2(-9.5f, 3.5f);
         return AiMove.Create(slots)
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplySwaps(Swap45)
         .ApplyPositions(SwivelSafeSide, AdjustEyePosition);
     }
@@ -32,7 +32,7 @@ public sealed class TopP5DeltaTuuflessAi : TopP5DeltaAi
         slots[SafeSideSlot] = new Vector2(-13.5f, 13.5f);
         slots[9 - SafeSideSlot] = new Vector2(-9.192f, 9.192f);
         return AiMove.Create(slots)
-        .Assignments(state.TetherOrder)
+        .Assignments(rolls.TetherOrder)
         .ApplySwaps(Swap45)
         .ApplyPositions(SwivelSafeSide, AdjustEyePosition);
     }

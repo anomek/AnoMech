@@ -4,7 +4,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 
-namespace AnoMech.Scenarios;
+namespace AnoMech.Core.Scenarios;
 
 public record Direction
 {
@@ -82,5 +82,3 @@ public record Direction
     // Whole 45° steps clockwise from this direction to `to`, 0..7; the same octant is 0.
     public int ClockwiseSteps(Direction to) => ((to.Index() - Index()) % 8 + 8) % 8;
 }
-
-public record Tower(Vector3 Position, int MinPlayers);

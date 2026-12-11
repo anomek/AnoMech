@@ -2,6 +2,9 @@ using System.Collections;
 using System.Globalization;
 using System.Reflection;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 
 namespace AnoMech.Tests;
 
@@ -10,10 +13,15 @@ namespace AnoMech.Tests;
 //   Scenario   full type name
 //   Out        CSV path
 //   Strat, Seed
-//   Overrides  "Name=value|Name=value" (`dotnet test` eats `;`) onto the scenario's SettingsOverrides: a static member of the
-//              property's type (Direction=E), an enum name, a number or bool, or a comma list or tuple of those. A list
-//              element that is itself a list goes in brackets (ConeTargets=[MainTank],[OffTank,CasterDps,MeleeDpsA],null);
-//              a dictionary is Key:value pairs (Debuffs=MainTank:LongSupport,OffTank:ShortSupport).
+//   Overrides  "Name=value|Name=value" (`dotnet test` eats `;`). Values: a static member of the type (Direction=E), an
+//              enum name, a number or bool, or a comma list or tuple of those. A list element that is itself a list goes
+//              in brackets (ConeTargets=[MainTank],[OffTank,CasterDps,MeleeDpsA],null); a dictionary is Key:value pairs
+//              (Debuffs=MainTank:LongSupport,OffTank:ShortSupport).
+//              A scenario on rolls pins them by the roll's field name: Roll=value for a fight-wide roll (Kick=Axe,
+//              ArmRotations=Clockwise,Clockwise,...), Roll.Role=card for a player's card or setting
+//              (Tethers.MainTank=CloseInner, Tethers.OffTank=CloseInner#1 for the second copy, Doom.RegenHealer=Yes,
+//              Doom.MainTank=none, BeyondDefence.MainTank=Force). Any other scenario: properties of its SettingsOverrides,
+//              a dotted path reaching into a nested object.
 public class ScenarioTimelineExportTests
 {
     [Explicit]
@@ -33,18 +41,27 @@ public class ScenarioTimelineExportTests
                 TimelinePath = output,
                 // The replay has the BGM; the sim sends it only with scenario BGM on.
                 Configure = config => config.SuppressBgm = false,
-                Overrides = overrides.Length == 0 ? null : target => Apply(target, overrides),
+                Overrides = overrides.Length == 0 ? null : target => Apply(scenarioType!, target, overrides),
             });
         TestContext.Out.WriteLine(run.ToString());
         Assert.That(run.Failure, Is.Null, run.ToString);
     }
 
-    private static void Apply(object target, string assignments)
+    private static void Apply(Type scenarioType, object target, string assignments)
     {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        foreach (var assignment in assignments.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        if (target is RollPins pins)
         {
-            var (path, text) = (assignment[..assignment.IndexOf('=')].Trim(), assignment[(assignment.IndexOf('=') + 1)..].Trim());
+            var definition = scenarioType.GetInterfaces()
+                                         .Single(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IScenario<>))
+                                         .GetGenericArguments()[0];
+            foreach (var (path, text) in Assignments(assignments))
+                PinRoll(pins, definition, path, text);
+            return;
+        }
+
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        foreach (var (path, text) in Assignments(assignments))
+        {
             // A dotted path reaches into a nested object, e.g. a PerRoleSetting's Seats.
             var owner = target;
             var members = path.Split('.');
@@ -63,6 +80,62 @@ public class ScenarioTimelineExportTests
         static PropertyInfo Property(object owner, string member)
             => owner.GetType().GetProperty(member, flags)
                ?? throw new ArgumentException($"{owner.GetType().Name} has no property {member}.");
+    }
+
+    private static IEnumerable<(string Path, string Text)> Assignments(string assignments)
+        => assignments.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                      .Select(a => (a[..a.IndexOf('=')].Trim(), a[(a.IndexOf('=') + 1)..].Trim()));
+
+    private static void PinRoll(RollPins pins, Type definition, string path, string text)
+    {
+        var names = path.Split('.');
+        var roll = definition.GetField(names[0], BindingFlags.Public | BindingFlags.Static)?.GetValue(null)
+                   ?? throw new ArgumentException($"{definition.Name} has no roll {names[0]}.");
+        var rollType = roll.GetType();
+        if (names.Length == 1)
+        {
+            var valueType = RollValueType(rollType);
+            CallPin(nameof(RollPins.Pin), typeof(Roll<>), valueType, pins, roll, Parse(valueType, text));
+            return;
+        }
+
+        var role = Enum.Parse<PartyRole>(names[1], ignoreCase: true);
+        var cardType = rollType.GetGenericArguments()[0];
+        if (rollType.GetGenericTypeDefinition() == typeof(PlayerSetting<>))
+        {
+            CallPin(nameof(RollPins.Pin), typeof(PlayerSetting<>), cardType, pins, roll, role, Parse(cardType, text));
+            return;
+        }
+        if (text.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            CallPin(nameof(RollPins.PinNoCard), typeof(Assignment<>), cardType, pins, roll, role);
+            return;
+        }
+        var hash = text.IndexOf('#');
+        if (hash < 0)
+            CallPin(nameof(RollPins.Pin), typeof(Assignment<>), cardType, pins, roll, role, Parse(cardType, text));
+        else
+            CallPin(nameof(RollPins.Pin), typeof(Assignment<>), cardType, pins, roll, role, Parse(cardType, text[..hash]),
+                    int.Parse(text[(hash + 1)..], CultureInfo.InvariantCulture));
+    }
+
+    // The T of the Roll<T> a roll derives from.
+    private static Type RollValueType(Type rollType)
+    {
+        for (var type = rollType; type is not null; type = type.BaseType)
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Roll<>))
+                return type.GetGenericArguments()[0];
+        throw new ArgumentException($"{rollType.Name} is not a roll.");
+    }
+
+    // RollPins' generic overload whose first parameter is `rollKind`, taking the given arguments.
+    private static void CallPin(string name, Type rollKind, Type typeArgument, RollPins pins, params object?[] arguments)
+    {
+        var method = typeof(RollPins).GetMethods()
+                                     .Single(m => m.Name == name && m.IsGenericMethodDefinition
+                                                  && m.GetParameters().Length == arguments.Length
+                                                  && m.GetParameters()[0].ParameterType.GetGenericTypeDefinition() == rollKind);
+        method.MakeGenericMethod(typeArgument).Invoke(pins, arguments);
     }
 
     private static object? Parse(Type type, string text)

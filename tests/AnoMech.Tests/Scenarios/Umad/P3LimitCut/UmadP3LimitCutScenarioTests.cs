@@ -1,5 +1,6 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Umad.P3LimitCut;
 using static AnoMech.Core.Game.Party.PartyRole;

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 
-using AnoMech.Scenarios;
+using AnoMech.Core.Scenarios;
 
 namespace AnoMech.Scenarios.Uwu.P3TitanGaols;
 

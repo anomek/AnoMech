@@ -1,8 +1,3 @@
-// Rehomed from tools/parser.py --code output into the canonical scenario layout.
-// Player id -> role (first-seen order inside the window):
-//   1001875C MT, 10056A3A OT, 10019262 H1, 10018A1B H2,
-//   10018BF0 M1, 10018DC8 M2, 100188C6 R1, 1004E71C C.
-
 using AnoMech.Core.EnemyActions;
 using System;
 using System.Collections.Generic;
@@ -14,6 +9,7 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Map;
+using AnoMech.Core.Scenarios;
 using AnoMech.Core.SimObjects;
 using AnoMech.Multiplayer;
 using static AnoMech.Scenarios.Umad.UmadConstants;

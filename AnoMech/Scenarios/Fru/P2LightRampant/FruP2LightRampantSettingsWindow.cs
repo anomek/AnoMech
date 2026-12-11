@@ -1,5 +1,6 @@
 using System.Linq;
 using AnoMech.Core.Game.Party;
+using AnoMech.Windows.ScenarioSettings;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P2LightRampant;

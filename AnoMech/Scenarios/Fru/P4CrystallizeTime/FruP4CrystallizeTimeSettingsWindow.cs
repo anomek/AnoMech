@@ -1,4 +1,5 @@
 using System;
+using AnoMech.Windows.ScenarioSettings;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P4CrystallizeTime;

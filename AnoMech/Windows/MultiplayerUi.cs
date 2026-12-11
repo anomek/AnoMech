@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Native.Implementations;
+using AnoMech.Core.Scenarios;
 using AnoMech.Multiplayer;
 using AnoMech.Network;
 using AnoMech.Scenarios;
+using AnoMech.Windows.ScenarioSettings;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Utility;
@@ -454,7 +456,7 @@ internal sealed class MultiplayerUi
         }
         ImGui.BeginGroup();
         ImGui.BeginDisabled(mp.Session.Started);
-        scenario.DrawSettings();
+        RollsPanel.Draw(scenario);
         ImGui.EndDisabled();
         ImGui.EndGroup();
         if (mp.Session.Started && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))

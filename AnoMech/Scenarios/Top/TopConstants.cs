@@ -404,6 +404,11 @@ public static class TopConstants
         public const ushort TopP6 = 951;
     }
 
+    public static class Designations
+    {
+        public static readonly Designation BeyondDefense = new(nameof(BeyondDefense));
+    }
+
     public static class Duration
     {
         public const float OmegaAttackOmenDelay = 0.5f;

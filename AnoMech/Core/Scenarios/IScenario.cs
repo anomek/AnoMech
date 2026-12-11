@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
 
-namespace AnoMech.Scenarios;
+namespace AnoMech.Core.Scenarios;
 
 // The mechanic timeline for one encounter fragment. Shared identity lives on the owning
 // IZone (via Phase.Zone) and IPhase; a scenario declares only what is its own.
@@ -33,6 +34,11 @@ public interface IScenario : IWorldEventListener
     // The fight-wide rolls only: one setting the whole sim shares.
     void DrawSettings() { }
 
+    // Declared rolls and the pins their settings panel edits; null on a scenario that still rolls
+    // in its own State (see IScenario<TDefinition>).
+    IReadOnlyList<Roll>? Rolls => null;
+    RollPins? Pins => null;
+
     // Mechanic roles a single player carries -- a Limit Cut number, an Accretion, a tether. Not
     // part of DrawSettings: these are per seat, and mixing them into the fight-wide panel is
     // what made them hard to read. Drawn in their own dialog instead.
@@ -54,6 +60,19 @@ public interface IScenario : IWorldEventListener
     // Deterministic instance-progress replay (native DirectorUpdate/AddEffect calls) with no
     // host-only dependency, so ScenarioSession.Start schedules it for a peer too.
     void RunInstanceEvents(SimWorld world) { }
+}
+
+// A scenario whose randomness is declared in TDefinition: Core keeps its pins and draws its rolls
+// before Run.
+public interface IScenario<TDefinition> : IScenario where TDefinition : RollsDefinition<TDefinition>
+{
+    void Run(SimWorld world, Rolls<TDefinition> rolls, int? selectedAi);
+
+    void IScenario.Run(SimWorld world, int? selectedAi)
+        => Run(world, RollsDefinition<TDefinition>.Draw(world.Rng, ScenarioPins.Of(this), world.Party.PlayerRole), selectedAi);
+
+    IReadOnlyList<Roll>? IScenario.Rolls => RollsDefinition<TDefinition>.All;
+    RollPins? IScenario.Pins => ScenarioPins.Of(this);
 }
 
 public static class ScenarioExtensions

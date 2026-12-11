@@ -5,7 +5,6 @@ using AnoMech.Core.Map;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.Native.Implementations.Interop;
-using AnoMech.Scenarios;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Hooking;
 using Dalamud.Plugin.Services;

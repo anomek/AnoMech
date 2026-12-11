@@ -2,7 +2,6 @@ using AnoMech.Core.SimObjects;
 using System;
 using System.Numerics;
 using AnoMech.Core.Native.Interfaces;
-using AnoMech.Scenarios;
 
 namespace AnoMech.Core.Game.Party;
 

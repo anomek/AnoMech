@@ -15,7 +15,6 @@ using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 using AnoMech.Network;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
-using AnoMech.Scenarios;
 
 namespace AnoMech.Multiplayer;
 

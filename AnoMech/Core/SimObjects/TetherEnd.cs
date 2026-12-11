@@ -1,6 +1,6 @@
 using System;
 using AnoMech.Core.Game;
-using AnoMech.Scenarios;
+using AnoMech.Core.Scenarios;
 
 namespace AnoMech.Core.SimObjects;
 

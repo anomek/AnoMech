@@ -1,6 +1,6 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
-using AnoMech.Scenarios;
+using AnoMech.Core.Scenarios;
 using AnoMech.Scenarios.Top;
 using AnoMech.Scenarios.Top.P2PartySynergy;
 using static AnoMech.Core.Game.Party.PartyRole;

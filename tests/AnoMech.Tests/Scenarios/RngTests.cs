@@ -1,5 +1,5 @@
 using System.Linq;
-using AnoMech.Scenarios;
+using AnoMech.Core.Scenarios;
 
 namespace AnoMech.Tests;
 

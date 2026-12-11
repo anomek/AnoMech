@@ -4,11 +4,13 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 
-public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeavensState>
+public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<Rolls<DsrP5DeathOfTheHeavensRolls>>
 {
     public string Name => "NAUR: HRMTTMRH lineup, Dooms north, Dooms plant";
 
@@ -25,13 +27,13 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
 
     private static readonly Vector2 SouthWestPuddle = new(-12.2f, 14.6f);
 
-    private DsrP5DeathOfTheHeavensState state = null!;
+    private Rolls<DsrP5DeathOfTheHeavensRolls> rolls = null!;
     private SimWorld world = null!;
     private IReadOnlyDictionary<PartyRole, PlaystationMarker> markers = new Dictionary<PartyRole, PlaystationMarker>();
 
-    public void Run(DsrP5DeathOfTheHeavensState stateParam, SimWorld worldParam)
+    public void Run(Rolls<DsrP5DeathOfTheHeavensRolls> rollsParam, SimWorld worldParam)
     {
-        state = stateParam;
+        rolls = rollsParam;
         world = worldParam;
         markers = new Dictionary<PartyRole, PlaystationMarker>();
         var ai = new AiManager(world);
@@ -44,7 +46,7 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
         ai.Move(25.1f, () => ByRole(WaitForMarkersSpot));
         world.Events.Add(31.23f, ReadMarkers);
         ai.Move(31.75f, () => ByRole(DoomAnchorSpot), jitter: 0f);
-        ai.Move(31.75f, () => ByRole(SparedSpotAcrossPartner), jitter: 0f);
+        ai.Move(31.75f, () => ByRole(NonDoomSpotAcrossPartner), jitter: 0f);
         world.Events.Add(35.9f, FaceAwayFromBothGazes);
         ai.Move(37.5f, () => ByRole(PuddleOrOwnSpokeAfterKnockback), jitter: 0f);
         ai.Move(39.4f, () => ByRole(MeteorStackSpot));
@@ -52,19 +54,19 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
 
     private Vector3 Rel(float east, float south)
     {
-        return state.Guerrique.Apply(new Vector3(east, 0f, south));
+        return rolls.Guerrique.Apply(new Vector3(east, 0f, south));
     }
 
     private Vector3 Rel(Vector2 spot) => Rel(spot.X, spot.Y);
 
-    private void ReadMarkers() => markers = state.Markers(DsrP5DeathOfTheHeavensScenario.Circles(world, state));
+    private void ReadMarkers() => markers = rolls.Markers(DsrP5DeathOfTheHeavensScenario.Circles(world, rolls));
 
     private SimEnemy? Enemy(uint bnpcBaseId) =>
         world.Children.OfType<SimEnemy>().FirstOrDefault(e => e.BNpcBaseId == bnpcBaseId);
 
     private static int LineupIndex(PartyRole role) => Array.IndexOf(Lineup, role);
 
-    private bool IsDoomed(PartyRole role) => state.IsDoomed(role);
+    private bool IsDoomed(PartyRole role) => rolls.Doom.Holds(role);
 
     private int LineNumber(PartyRole role) =>
         Lineup.Where(r => IsDoomed(r) == IsDoomed(role)).ToList().IndexOf(role);
@@ -126,7 +128,7 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
     private Vector3? DoomAnchorSpot(PartyRole role) =>
         IsDoomed(role) ? Rel(DoomAnchorDirection(role) * KnockbackStartRadius) : null;
 
-    private Vector3? SparedSpotAcrossPartner(PartyRole role)
+    private Vector3? NonDoomSpotAcrossPartner(PartyRole role)
     {
         if (IsDoomed(role) || !markers.TryGetValue(role, out var marker)) return null;
         if (marker == PlaystationMarker.Cross)
@@ -138,7 +140,7 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
     private void FaceAwayFromBothGazes()
     {
         var thordan = Enemy(DsrConstants.BNpcBaseId.KingThordanP5)?.Position ?? Vector3.Zero;
-        var gazes = new[] { thordan, state.Eye.Apply(new Vector3(0f, 0f, -DsrConstants.Geometry.P5EyeRadius)) };
+        var gazes = new[] { thordan, rolls.Eye.Apply(new Vector3(0f, 0f, -DsrConstants.Geometry.P5EyeRadius)) };
         foreach (var bot in world.Party.ActiveMembers().Where(world.Party.IsBotDriven).ToList())
         {
             bot.StopMoving();

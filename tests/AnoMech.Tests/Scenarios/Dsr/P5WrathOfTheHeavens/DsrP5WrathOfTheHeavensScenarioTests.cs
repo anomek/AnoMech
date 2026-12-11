@@ -1,6 +1,9 @@
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
+using static AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens.DsrP5WrathOfTheHeavensRolls;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Tests.NegativeRun;
 using ActionId = AnoMech.Scenarios.Dsr.DsrConstants.ActionId;
@@ -29,24 +32,23 @@ namespace AnoMech.Tests;
 // A run pauses 5s after its first death.
 public class DsrP5WrathOfTheHeavensScenarioTests
 {
-    internal static void Pin(DsrP5WrathOfTheHeavensStateOverrides o)
+    internal static void Pin(RollPins o)
     {
-        o.Vedrfolnir = Direction.N;
-        o.GrinnauxNearVedrfolnir = true;
-        o.AltarFlareOn = WrathPick.SkywardLeap;
-        o.Pick[MainTank] = WrathPick.IgnasseTether;
-        o.Pick[OffTank] = WrathPick.VellguineTether;
-        o.Pick[PhysRangedDps] = WrathPick.SkywardLeap;
-        o.Pick[ShieldHealer] = WrathPick.Thunderstruck;
-        o.Pick[MeleeDpsA] = WrathPick.Thunderstruck;
-        o.Pick[CasterDps] = WrathPick.Cauterize;
-        o.Pick[MeleeDpsB] = WrathPick.LiquidHeaven;
-        o.Pick[RegenHealer] = WrathPick.Nothing;
+        o.Pin(Vedrfolnir, Direction.N);
+        o.Pin(GrinnauxSide, GrinnauxLanding.VedrfolnirsSide);
+        o.Pin(Main, MainTank, WrathMarker.Tether, index: 0);
+        o.Pin(Main, OffTank, WrathMarker.Tether, index: 1);
+        o.Pin(Main, PhysRangedDps, WrathMarker.SkywardLeap);
+        o.Pin(Main, ShieldHealer, WrathMarker.Thunderstruck);
+        o.Pin(Main, MeleeDpsA, WrathMarker.Thunderstruck);
+        o.Pin(Drops, CasterDps, WrathDrop.Cauterize);
+        o.Pin(Drops, MeleeDpsB, WrathDrop.LiquidHeaven);
+        o.Pin(AltarFlare, PhysRangedDps, true);
     }
 
-    private static NegativeRun<DsrP5WrathOfTheHeavensScenario> Wrath(PartyRole player, Action<DsrP5WrathOfTheHeavensStateOverrides>? tweak = null)
+    private static NegativeRun<DsrP5WrathOfTheHeavensScenario> Wrath(PartyRole player, Action<RollPins>? tweak = null)
         => Negative<DsrP5WrathOfTheHeavensScenario>(player)
-            .Overrides<DsrP5WrathOfTheHeavensStateOverrides>(o =>
+            .Overrides<RollPins>(o =>
             {
                 Pin(o);
                 tweak?.Invoke(o);
@@ -98,7 +100,11 @@ public class DsrP5WrathOfTheHeavensScenarioTests
     // Just north of the stack, out of the OT's reach; M1 stands inside M2's first drop.
     [Test]
     public void BlueMarkerInStackKillsLiquidHeavenTarget()
-        => Wrath(PhysRangedDps, o => o.AltarFlareOn = WrathPick.IgnasseTether)
+        => Wrath(PhysRangedDps, o =>
+            {
+                o.Pin(AltarFlare, PhysRangedDps, false);
+                o.Pin(AltarFlare, MainTank, true);
+            })
             .TeleportAt(17.6f, to: new(18.5f, -6))
             .TeleportAt(18.6f, to: new(-15.6f, -9))
             .ShouldKill(ActionId.LiquidHeaven, MeleeDpsB, MeleeDpsA);

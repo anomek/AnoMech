@@ -1,6 +1,6 @@
 using AnoMech.Core;
+using AnoMech.Core.Scenarios;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios;
 
 namespace AnoMech.Multiplayer;
 

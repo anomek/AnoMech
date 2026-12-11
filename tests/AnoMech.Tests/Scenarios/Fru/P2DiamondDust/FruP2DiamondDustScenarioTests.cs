@@ -1,6 +1,9 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Scenarios.Fru.P2DiamondDust;
+using static AnoMech.Scenarios.Fru.P2DiamondDust.FruP2DiamondDustRolls;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Fru.FruConstants;
 using static AnoMech.Tests.NegativeRun;
@@ -23,16 +26,16 @@ namespace AnoMech.Tests;
 //   48.67 its back cleave; the party south at (2,13.5).
 public class FruP2DiamondDustScenarioTests
 {
-    private static NegativeRun<FruP2DiamondDustScenario> DiamondDust(PartyRole player, Action<FruP2DiamondDustStateOverrides>? tweak = null)
+    private static NegativeRun<FruP2DiamondDustScenario> DiamondDust(PartyRole player, Action<RollPins>? tweak = null)
         => Negative<FruP2DiamondDustScenario>(player)
-            .Overrides<FruP2DiamondDustStateOverrides>(o =>
+            .Overrides<RollPins>(o =>
             {
-                o.Axe = true;
-                o.Stillness = true;
-                o.FirstIcicle = 0;
-                o.SupportsMarked = true;
-                o.MirrorOctant = 0;
-                o.GazeOctant = 2;
+                o.Pin(Kick, DiamondDustKick.Axe);
+                o.Pin(Twin, DiamondDustTwin.Stillness);
+                o.Pin(FirstIcicle, Direction.N);
+                o.Pin(FrigidStones, RoleGroup.Supports);
+                o.Pin(Mirror, Direction.N);
+                o.Pin(Gaze, Direction.E);
                 tweak?.Invoke(o);
             });
 
@@ -44,7 +47,7 @@ public class FruP2DiamondDustScenarioTests
 
     [Test]
     public void StayingOutForScytheKickDies()
-        => DiamondDust(MainTank, o => o.Axe = false)
+        => DiamondDust(MainTank, o => o.Pin(Kick, DiamondDustKick.Scythe))
             .TeleportAt(20.4f, to: new(0, 15))
             .ShouldKill(ActionId.ScytheKick, MainTank);
 
@@ -111,7 +114,7 @@ public class FruP2DiamondDustScenarioTests
     [TestCase(false, 46f, 0f, -17f, ActionId.TwinSilenceFirst)]
     [TestCase(false, 48.4f, 0f, 0f, ActionId.TwinSilenceSecond)]
     public void TwinCleaveCatchesWrongSide(bool stillness, float at, float x, float z, uint cleave)
-        => DiamondDust(MainTank, o => o.Stillness = stillness)
+        => DiamondDust(MainTank, o => o.Pin(Twin, stillness ? DiamondDustTwin.Stillness : DiamondDustTwin.Silence))
             .TeleportAt(at, to: new(x, z))
             .ShouldKill(cleave, MainTank);
 }

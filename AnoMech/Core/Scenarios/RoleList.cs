@@ -4,7 +4,7 @@ using System.Linq;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 
-namespace AnoMech.Scenarios;
+namespace AnoMech.Core.Scenarios;
 
 // Builds one of a mechanic's target lists, honouring however many seats asked to be in it, out
 // of it, or at a particular index. Every request is per seat: several players can each ask for
