@@ -45,6 +45,9 @@ internal static class ActionTargets
         }
     }
 
+    internal static IReadOnlyList<SimCharacter> FriendlyWithin(SimCharacter caster, float range)
+        => Plugin.Game?.World.Party.ActiveMembers().Where(member => InRange(caster, member, range)).ToList() ?? [];
+
     private static bool TryGetAction(uint actionId, [NotNullWhen(true)] out ActionRow? action)
         => (action = Natives.Data.Action(actionId)) != null;
 

@@ -32,6 +32,10 @@ public readonly record struct Mitigation(
         [1193] = new(Damage: 0.10f),   // Reprisal (on the enemy)
 
         // PLD
+        [74] = new(Damage: 0.30f), // Sentinel
+        [1856] = new(Damage: 0.15f), // Sheltron
+        [1175] = new(Damage: 0.15f), // Passage of Arms
+        [1176] = new(Damage: 0.15f), // Arms Up
         [82]   = new(Damage: Invulnerable),                   // Hallowed Ground
         [3829] = new(Damage: 0.40f),   // Guardian
         [3830] = new(ShieldPotency: 1000f),   // Guardian's Will
@@ -84,9 +88,13 @@ public readonly record struct Mitigation(
         => EffectiveValues(statuses.Select(status => ForStatus(status.StatusId, status.StatusParam)), type);
 
     internal static Mitigation ForStatus(ushort id, ushort param)
-        => id == 1457 && param is 17 or 19 or 21
-            ? new(ShieldHp: param / 100f)
-            : ByStatusId.GetValueOrDefault(id);
+        => id switch
+        {
+            1457 when param is 17 or 19 or 21 => new(ShieldHp: param / 100f),
+            1174 when param == 20 => new(Damage: 0.20f),
+            2675 when param == 10 => new(Damage: 0.10f),
+            _ => ByStatusId.GetValueOrDefault(id),
+        };
 
     private static float EffectiveValues(IEnumerable<Mitigation> values, DamageType type)
     {

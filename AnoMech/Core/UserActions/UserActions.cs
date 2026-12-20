@@ -29,6 +29,7 @@ public sealed unsafe class UserActions : IUserActions
         new CastTimeHandler(),
         new ManaHandler(),
         new JobActionHandler(),
+        new PaladinStateHandler(),
         new LimitBreakHandler(),
         new SamuraiStateHandler(),
         new BlackMageStateHandler(),

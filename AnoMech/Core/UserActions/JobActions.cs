@@ -534,10 +534,12 @@ internal static unsafe class JobActions
         [36984] = [Status(1821, 60f), Status(3867, 30f)],               // Finishing Move → Standard Finish + Last Dance Ready
 
         // PLD
-        [20]    = [Status(76, 20f), Status(3847, 30f)],      // Fight or Flight → dmg buff + Goring Blade Ready
-        [3539]  = [Combo(Status(1902, 30f), Status(2673, 30f))],    // Royal Authority → Atonement Ready + Divine Might (combo bonus)
-        [16457] = [Combo(Status(2673, 30f))],                       // Prominence → Divine Might (combo bonus)
-        [7383]  = [Status(1368, 30f, 4), Status(3019, 30f)], // Requiescat (4 stk) + Confiteor Ready
+        [23]    = [EnemyStatus(248, 15f)],
+        [28]    = [Status(79, 0f)],                      // Iron Will
+        [20]    = [Status(76, 20f), AtLevel(54, Status(3847, 30f))],      // Fight or Flight → dmg buff + Goring Blade Ready
+        [3539]  = [Combo(AtLevel(76, Status(1902, 30f)), AtLevel(64, Status(2673, 30f)))],    // Royal Authority → Atonement Ready + Divine Might (combo bonus)
+        [16457] = [Combo(AtLevel(72, Status(2673, 30f)))],                       // Prominence → Divine Might (combo bonus)
+        [7383]  = [Status(1368, 30f, 4), AtLevel(80, Status(3019, 30f))], // Requiescat (4 stk) + Confiteor Ready
         [36921] = [Status(1368, 30f, 4), Status(3019, 30f)], // Imperator (Lv100 upgrade)
         [16460] = [Status(3827, 30f)],                       // Atonement → Supplication Ready
         [36918] = [Status(3828, 30f)],                       // Supplication → Sepulchre Ready
@@ -545,15 +547,15 @@ internal static unsafe class JobActions
         [16459] = [Gauge(PldConfiteorStep, 1)],              // Confiteor → step 1 (Blade of Faith)
         [25748] = [Gauge(PldConfiteorStep, 1)],              // Blade of Faith → step 2 (Blade of Truth)
         [25749] = [Gauge(PldConfiteorStep, 1)],              // Blade of Truth → step 3 (Blade of Valor)
-        [25750] = [Status(3831, 30f), Gauge(PldConfiteorStep, -3)], // Blade of Valor → Blade of Honor Ready (+ ends route)
+        [25750] = [AtLevel(100, Status(3831, 30f)), Gauge(PldConfiteorStep, -3)], // Blade of Valor → Blade of Honor Ready (+ ends route)
         // mitigation:
         [30]    = [Status(82, 10f)],                         // Hallowed Ground
-        [17]    = [Status(3829, 15f), Status(3830, 15f)], [36920] = [Status(3829, 15f), Status(3830, 15f)],   // Sentinel / Guardian → Guardian + Guardian's Will
+        [17]    = [Status(74, 15f)], [36920] = [Status(3829, 15f), Status(3830, 15f)],   // Sentinel / Guardian → Guardian + Guardian's Will
         [22]    = [Status(77, 10f)],                         // Bulwark
         [3540]  = [TargetStatus(1362, 30f)],                 // Divine Veil
-        [7382]  = [TargetStatus(1174, 8f)],                  // Intervention
-        [7385]  = [Status(1175, 18f)],                       // Passage of Arms
-        [3542]  = [Status(2674, 8f), Status(2675, 4f), Status(2676, 12f)],   // Sheltron → Holy Sheltron + Knight's Resolve + Knight's Benediction
+        [7382]  = [new Jobs.InterventionEffect()],                  // Intervention
+        [Jobs.PaladinStateHandler.PassageAction] = [Status(Jobs.PaladinStateHandler.PassageOfArms, 18f, Jobs.PaladinStateHandler.PassageLoopTimeline)],
+        [3542]  = [BelowLevel(74, Status(1856, 4f)), AtLevel(74, Status(1856, 6f))],   // Sheltron → Holy Sheltron + Knight's Resolve + Knight's Benediction
         [25746] = [Status(2674, 8f), Status(2675, 4f), Status(2676, 12f)],   // Holy Sheltron
 
         // MNK
@@ -646,14 +648,14 @@ internal static unsafe class JobActions
     // What one landed auto-attack swing does, per job.
     private static readonly Dictionary<JobId, IActionEffect[]> AutoAttacks = new()
     {
-        [JobId.Paladin] = [Gauge(PldOath, 5)],   // Oath Mastery
+        [JobId.Paladin] = [AtLevel(35, Gauge(PldOath, 5))],   // Oath Mastery
     };
 
     // The resources the player holds when a scenario starts. Phases start mid-fight, so the
     // server-built resources a player would walk in with are seeded here.
     private static readonly Dictionary<JobId, IActionEffect[]> StartingResources = new()
     {
-        [JobId.Paladin] = [SetGauge(PldOath, 100)],
+        [JobId.Paladin] = [AtLevel(35, SetGauge(PldOath, 100))],
     };
 
     // status → predicates that clear it. OR-semantics: any match removes the status. The
@@ -745,6 +747,7 @@ internal static unsafe class JobActions
         [3691] = [ActionId(34663)], [3690] = [ActionId(34683)], [3680] = [ActionId(34678), ActionId(34679), ActionId(34680)],
         [3681] = [ActionId(34681)], [3679] = [ActionId(34688)], [4103] = [ActionId(34676)], [4104] = [ActionId(34677)], [3686] = [ActionId(34686)],
         // stack-decrement / any-GCD consumers (rely on the AddStatus(-1) consume above):
+        [79] = [ActionId(32065)],
         [1368] = [ActionId(7384), ActionId(16458), ActionId(16459), ActionId(25748), ActionId(25749), ActionId(25750)], // Requiescat: empowered casts / Blades
         [1954] = [AnyWeaponskill()],   // Bunshin: one stack per weaponskill
         [3875] = [ActionId(7527), ActionId(7528), ActionId(7529), ActionId(45960), ActionId(45961), ActionId(45962), ActionId(7530), ActionId(37002), ActionId(37003)],  // Magicked Swordplay: enchanted melee
@@ -832,9 +835,13 @@ internal static unsafe class JobActions
     // Meikyo…) loses one, a plain proc ends.
     public static void ClearStatuses(SimPlayer player, uint actionId)
     {
+        var usesDivineMight = actionId is 7384 or 16458 && player.HasStatus(2673);
         foreach (var (statusId, predicates) in StatusClearedOnAction)
+        {
+            if (statusId == 1368 && usesDivineMight) continue;
             foreach (var predicate in predicates)
                 if (predicate.Matches(actionId)) { player.RemoveStatus(statusId, stacks: 1); break; }
+        }
     }
 
     // (job, Action-sheet PrimaryCostType) → the gauge(s) an action spends; PrimaryCostValue is
@@ -887,6 +894,12 @@ internal static unsafe class JobActions
 
     private static IActionEffect Gauge(ResourceGauge gauge, int amount) => new GaugeEffect(gauge, amount);
     private static IActionEffect SetGauge(ResourceGauge gauge, int value) => new SetGaugeEffect(gauge, value);
+    internal static void ClearPaladinConfiteorCombo()
+    {
+        using var edit = JobGaugeEdit.Begin();
+        if (edit.Gauge != null) PldConfiteorStep.Set(edit.Gauge, 0);
+    }
+
     private static IActionEffect Extend(ushort statusId, float seconds, float max, bool existingOnly = false)
         => new StatusExtensionEffect(statusId, seconds, max, existingOnly);
     private static IActionEffect Status(ushort statusId, float duration, ushort? statusParam = null) => new StatusEffect(statusId, duration, statusParam);

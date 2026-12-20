@@ -62,6 +62,7 @@ internal static unsafe class PlayerCombo
         var am = ActionManager.Instance();
         if (am == null) return ComboRole.None;
 
+        if (Jobs.PaladinStateHandler.IsConfiteorCombo(actionId)) return ComboRole.None;
         actionId = ComboId(actionId);
         var prereq = PrerequisiteOf(actionId);
         if (prereq != 0)

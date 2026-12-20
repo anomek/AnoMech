@@ -21,3 +21,20 @@ internal sealed class ShakeItOffEffect : IActionEffect
         return 1;
     }
 }
+
+internal sealed class InterventionEffect : IActionEffect
+{
+    private static readonly TargetStatusEffect Normal = new(1174, 8f);
+    private static readonly TargetStatusEffect Enhanced = new(1174, 8f, 20);
+    private static readonly TargetStatusEffect Resolve = new(2675, 4f, 10);
+    private static readonly TargetStatusEffect Benediction = new(2676, 12f);
+
+    public void Apply(ActionContext ctx)
+    {
+        var strengthened = ctx.Caster.HasStatus(1191) || ctx.Caster.HasStatus(74) || ctx.Caster.HasStatus(3829);
+        (strengthened ? Enhanced : Normal).Apply(ctx);
+        if (ctx.CasterIsPlayer && PlayerJob.Level < 82) return;
+        Resolve.Apply(ctx);
+        Benediction.Apply(ctx);
+    }
+}

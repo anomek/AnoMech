@@ -22,6 +22,14 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
         if (!player.Exists) return;
         var am = ActionManager.Instance();
         if (am == null) return;
+        if (actionId == Jobs.PaladinStateHandler.PassageAction)
+        {
+            player.ReceiveActionEffect(Jobs.PaladinStateHandler.PassageEffect(player.GameObjectId,
+                player.Position, player.Rotation, am->LastUsedActionSequence));
+            return;
+        }
+        var previousCombo = am->Combo.Action;
+        var comboRemaining = am->Combo.Timer;
         // SourceSequence makes the client treat it as that action resolving.
         var target = DeliveryTarget(player);
         player.ReceiveActionEffect(new ActionEffectData(
@@ -32,6 +40,8 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
                 ? new ActionEffectTarget(target)
                 : new ActionEffectTarget(target, [ActionEffectEntry.ActionMarker(actionId, role == ComboRole.Continuation)])],
             SourceSequence: am->LastUsedActionSequence));
+        if (Jobs.PaladinStateHandler.IsConfiteorCombo(actionId) && comboRemaining > 0f)
+            PlayerCombo.Seed(previousCombo, comboRemaining);
     }
 
     // The player's target, as the server delivers it; the player itself when the target isn't a
