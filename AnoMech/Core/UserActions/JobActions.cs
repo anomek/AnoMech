@@ -20,8 +20,11 @@ internal unsafe class ResourceGauge
     public required int Max;
     public System.Func<int, int>? CapacityAtLevel;
 
-    public int Capacity(int level) => System.Math.Max(0, CapacityAtLevel?.Invoke(level) ?? Max);
-    public int Clamp(int value, int level) => System.Math.Clamp(value, 0, Capacity(level));
+    public int Capacity(int level) => CapacityFor(Max, CapacityAtLevel, level);
+    internal static int CapacityFor(int maximum, System.Func<int, int>? capacityAtLevel, int level)
+        => System.Math.Max(0, capacityAtLevel?.Invoke(level) ?? maximum);
+    public int Clamp(int value, int level) => ClampToCapacity(value, Capacity(level));
+    internal static int ClampToCapacity(int value, int capacity) => System.Math.Clamp(value, 0, capacity);
 
     public virtual void Add(JobGaugeManager* jgm, int amount)
         => Set(jgm, Read(jgm) + amount);

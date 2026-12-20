@@ -2,7 +2,7 @@ using AnoMech.Core.UserActions;
 
 namespace AnoMech.Tests;
 
-public unsafe class ResourceGaugeTests
+public class ResourceGaugeTests
 {
     [TestCase(70, 1)]
     [TestCase(80, 2)]
@@ -10,23 +10,17 @@ public unsafe class ResourceGaugeTests
     [TestCase(100, 3)]
     public void CapacityFollowsSyncedLevel(int level, int capacity)
     {
-        var gauge = new ResourceGauge
-        {
-            Read = _ => 0,
-            Write = (_, _) => { },
-            Max = 3,
-            CapacityAtLevel = l => l >= 98 ? 3 : l >= 80 ? 2 : 1,
-        };
-        Assert.That(gauge.Capacity(level), Is.EqualTo(capacity));
-        Assert.That(gauge.Clamp(10, level), Is.EqualTo(capacity));
-        Assert.That(gauge.Clamp(-1, level), Is.Zero);
+        var effective = ResourceGauge.CapacityFor(3, l => l >= 98 ? 3 : l >= 80 ? 2 : 1, level);
+        Assert.That(effective, Is.EqualTo(capacity));
+        Assert.That(ResourceGauge.ClampToCapacity(10, effective), Is.EqualTo(capacity));
+        Assert.That(ResourceGauge.ClampToCapacity(-1, effective), Is.Zero);
     }
 
     [Test]
     public void FixedGaugeRetainsItsCapacity()
     {
-        var gauge = new ResourceGauge { Read = _ => 0, Write = (_, _) => { }, Max = 100 };
-        Assert.That(gauge.Clamp(101, 70), Is.EqualTo(100));
-        Assert.That(gauge.Clamp(50, 100), Is.EqualTo(50));
+        var effective = ResourceGauge.CapacityFor(100, null, 70);
+        Assert.That(ResourceGauge.ClampToCapacity(101, effective), Is.EqualTo(100));
+        Assert.That(ResourceGauge.ClampToCapacity(50, effective), Is.EqualTo(50));
     }
 }
