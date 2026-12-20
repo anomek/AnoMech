@@ -18,12 +18,16 @@ internal unsafe class ResourceGauge
     public required GaugeReader Read;
     public required GaugeWriter Write;
     public required int Max;
+    public System.Func<int, int>? CapacityAtLevel;
+
+    public int Capacity(int level) => System.Math.Max(0, CapacityAtLevel?.Invoke(level) ?? Max);
+    public int Clamp(int value, int level) => System.Math.Clamp(value, 0, Capacity(level));
 
     public virtual void Add(JobGaugeManager* jgm, int amount)
-    {
-        var value = Read(jgm) + amount;
-        Write(jgm, value < 0 ? 0 : value > Max ? Max : value);
-    }
+        => Set(jgm, Read(jgm) + amount);
+
+    public void Set(JobGaugeManager* jgm, int value)
+        => Write(jgm, Clamp(value, PlayerJob.Level));
 }
 
 // Per-action client-side effects that stand in for the firewalled server response.
@@ -844,6 +848,8 @@ internal static unsafe class JobActions
     private static IActionEffect Dispel() => new DispelEffect();
     private static IActionEffect Combo(params IActionEffect[] inner) => new ComboEffect(inner);
     private static IActionEffect Random(float chance, params IActionEffect[] inner) => new RandomEffect(chance, inner);
+    private static IActionEffect AtLevel(int level, params IActionEffect[] inner) => new LevelEffect(level, inner);
+    private static IActionEffect BelowLevel(int level, params IActionEffect[] inner) => new BelowLevelEffect(level, inner);
     private static IActionEffect Unlocks(uint actionId, params IActionEffect[] inner) => new UnlocksEffect(actionId, inner);
 
     private static IActionPredicate ActionId(uint id) => new ActionIdPredicate(id);

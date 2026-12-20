@@ -44,7 +44,7 @@ internal sealed unsafe class SetGaugeEffect(ResourceGauge gauge, int value) : IA
     {
         if (!ctx.CasterIsPlayer) return;
         using var edit = JobGaugeEdit.Begin();
-        if (edit.Gauge != null) gauge.Add(edit.Gauge, value - gauge.Read(edit.Gauge));
+        if (edit.Gauge != null) gauge.Set(edit.Gauge, value);
     }
 }
 
@@ -132,5 +132,23 @@ internal sealed class RandomEffect(float chance, IActionEffect[] inner) : IActio
     {
         if (ctx.Rng.NextSingle() >= chance) return;
         foreach (var e in inner) e.Apply(ctx);
+    }
+}
+
+internal sealed class LevelEffect(int level, IActionEffect[] inner) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (ctx.CasterIsPlayer && PlayerJob.Level < level) return;
+        foreach (var effect in inner) effect.Apply(ctx);
+    }
+}
+
+internal sealed class BelowLevelEffect(int level, IActionEffect[] inner) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (!ctx.CasterIsPlayer || PlayerJob.Level >= level) return;
+        foreach (var effect in inner) effect.Apply(ctx);
     }
 }
