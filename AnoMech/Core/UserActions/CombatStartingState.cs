@@ -82,7 +82,7 @@ internal static class JobStartingState
         foreach (var (id, value) in statuses)
         {
             player.RemoveStatus(id);
-            player.AddStatus(id, value.Remaining, value.Stacks > 0 ? (ushort)value.Stacks : null);
+            player.AddStatus(id, value.Remaining, value.Remaining > 0 && value.Stacks > 0 ? (ushort)value.Stacks : null);
         }
         RecastTimes.SeedAfterReset(rules.Recasts.Where(rule => rule.Level <= level)
             .Select(rule =>

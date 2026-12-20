@@ -89,15 +89,17 @@ public readonly record struct Mitigation(
 
     internal const ushort DismantleStatusId = 860;
 
-    internal static float OutgoingReduction(SimCharacter caster)
+    internal static float OutgoingReduction(SimCharacter caster, DamageType type)
     {
         var taken = 1f;
         if (caster.HasStatus(1193)) taken *= 0.90f;
         if (caster.HasStatus(DismantleStatusId)) taken *= 0.90f;
+        if (caster.HasStatus(1203)) taken *= type.IsMagic ? 0.90f : type.IsPhysical ? 0.95f : 1f;
+        if (caster.HasStatus(1195)) taken *= type.IsPhysical ? 0.90f : type.IsMagic ? 0.95f : 1f;
         return 1f - taken;
     }
 
-    internal static float Effective(IEnumerable<SimStatus> statuses, DamageType type, float outgoingReduction = 0f)
+    internal static float EffectiveFor(IEnumerable<SimStatus> statuses, DamageType type, float outgoingReduction = 0f)
         => EffectiveValues(statuses.Where(status => status.StatusId != 1193)
             .Select(status => ForStatus(status.StatusId, status.StatusParam)), type, outgoingReduction);
 

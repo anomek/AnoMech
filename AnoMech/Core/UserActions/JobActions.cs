@@ -302,6 +302,8 @@ internal static unsafe class JobActions
 
         // Tank role
         [7531] = [Status(1191, 20f)],   // Rampart
+        [7560] = [EnemyStatus(1203, 15f)], // Addle
+        [7549] = [EnemyStatus(1195, 15f)], // Feint
         [7535] = [EnemyStatus(1193, 15f)],   // Reprisal
         [Provoke] = [new ProvokeEffect()],
 

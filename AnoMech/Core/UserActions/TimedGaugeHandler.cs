@@ -54,6 +54,8 @@ internal sealed unsafe class TimedGaugeHandler : IUserActionHandler
 
     public void OnTick(float deltaSeconds)
     {
+        if (Plugin.Game is not { Paused: false } game) return;
+        deltaSeconds *= game.EventTimeScale;
         var job = PlayerJob.Current;
         using var edit = JobGaugeEdit.Begin();
         var jgm = edit.Gauge;

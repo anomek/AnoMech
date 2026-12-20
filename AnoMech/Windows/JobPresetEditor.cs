@@ -57,6 +57,22 @@ internal sealed class JobPresetEditor
         ImGui.EndDisabled();
         ImGui.SameLine();
         if (ImGui.Button("Reset edits")) Load();
+        ImGui.SameLine();
+        ImGui.BeginDisabled(presets.Active == null);
+        if (ImGui.Button("Delete selected preset")) ImGui.OpenPopup("Confirm deletion");
+        ImGui.EndDisabled();
+        if (ImGui.BeginPopup("Confirm deletion"))
+        {
+            ImGui.TextUnformatted($"Delete {presets.Selected}?");
+            if (ImGui.Button("Delete"))
+            {
+                presets.Presets.Remove(presets.Selected); presets.Selected = ""; Load(); config.Save();
+                ImGui.CloseCurrentPopup();
+            }
+            ImGui.SameLine();
+            if (ImGui.Button("Cancel")) ImGui.CloseCurrentPopup();
+            ImGui.EndPopup();
+        }
         ImGui.TextWrapped("Saved settings apply on the next pull at the selected job and level.");
         if (CombatStartingRules.ForJob(job) is not { } rules) return;
         if (ImGui.BeginChild("Job preset fields", new Vector2(0, 320)))
