@@ -152,3 +152,12 @@ internal sealed class BelowLevelEffect(int level, IActionEffect[] inner) : IActi
         foreach (var effect in inner) effect.Apply(ctx);
     }
 }
+
+internal sealed class RecastReductionEffect(float seconds, uint[] actionIds) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (!ctx.CasterIsPlayer) return;
+        foreach (var actionId in actionIds) RecastTimes.Advance(actionId, seconds);
+    }
+}

@@ -850,6 +850,7 @@ internal static unsafe class JobActions
     private static IActionEffect Random(float chance, params IActionEffect[] inner) => new RandomEffect(chance, inner);
     private static IActionEffect AtLevel(int level, params IActionEffect[] inner) => new LevelEffect(level, inner);
     private static IActionEffect BelowLevel(int level, params IActionEffect[] inner) => new BelowLevelEffect(level, inner);
+    private static IActionEffect Refund(float seconds, params uint[] actions) => new RecastReductionEffect(seconds, actions);
     private static IActionEffect Unlocks(uint actionId, params IActionEffect[] inner) => new UnlocksEffect(actionId, inner);
 
     private static IActionPredicate ActionId(uint id) => new ActionIdPredicate(id);

@@ -297,6 +297,8 @@ public abstract class SimCharacter : ISimObject, IPositioned
         unannouncedGains.Clear();
     }
 
+    internal void SetMana(uint mana) => SendStatusList(Proxy?.Health ?? 0, mana);
+
     private void SendStatusList(uint health, uint mana)
     {
         statusListChanged = false;
