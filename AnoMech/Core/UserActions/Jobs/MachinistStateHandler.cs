@@ -37,6 +37,11 @@ internal sealed unsafe class MachinistStateHandler : IUserActionHandler
     private void Reset()
     {
         DespawnSummon();
+        if (Plugin.Game?.Player is { } player)
+        {
+            if (channelOrigin.HasValue) EndChannel(player);
+            if (wildfireTarget != null) { ClearWildfire(player); player.RemoveStatus(Wildfire); }
+        }
         readStartingState = false;
         summonRemaining = 0;
         summonBattery = 0;
@@ -94,7 +99,11 @@ internal sealed unsafe class MachinistStateHandler : IUserActionHandler
 
     public void OnTick(float deltaSeconds)
     {
-        if (PlayerJob.Current != JobId.Machinist || Plugin.Game is not { Player: { } player } game) return;
+        if (PlayerJob.Current != JobId.Machinist || Plugin.Game is not { Player: { } player } game)
+        {
+            if (summon != null || channelOrigin.HasValue || wildfireTarget != null) Reset();
+            return;
+        }
         if (channelOrigin is { } origin && (!player.HasStatus(Flamethrower) || origin.IsInterrupted(player)))
             EndChannel(player);
 

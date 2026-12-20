@@ -16,7 +16,7 @@ internal unsafe delegate bool GaugeCondition(JobGaugeManager* jgm);
 
 internal sealed unsafe class TimedGauge(JobId job, ResourceGauge gauge, float seconds, bool decay, int amount = 1,
     GaugeWriter? writeTimer = null, GaugeCondition? isActive = null, bool continueAtCap = false,
-    bool countdown = false)
+    bool countdown = false, bool useScenarioTime = false)
 {
     public JobId Job => job;
     public ResourceGauge Gauge => gauge;
@@ -27,6 +27,7 @@ internal sealed unsafe class TimedGauge(JobId job, ResourceGauge gauge, float se
     public GaugeCondition? IsActive => isActive;
     public bool ContinueAtCap => continueAtCap;
     public bool Countdown => countdown;
+    public bool UseScenarioTime => useScenarioTime;
 }
 
 internal sealed unsafe class TimedGaugeHandler : IUserActionHandler
@@ -54,8 +55,6 @@ internal sealed unsafe class TimedGaugeHandler : IUserActionHandler
 
     public void OnTick(float deltaSeconds)
     {
-        if (Plugin.Game is not { Paused: false } game) return;
-        deltaSeconds *= game.EventTimeScale;
         var job = PlayerJob.Current;
         using var edit = JobGaugeEdit.Begin();
         var jgm = edit.Gauge;
@@ -65,8 +64,10 @@ internal sealed unsafe class TimedGaugeHandler : IUserActionHandler
         {
             if (tg.Job != job) continue;
             if (!trackers.TryGetValue(tg, out var tr)) trackers[tg] = tr = new Tracker();
-            if (tg.Decay) TickDecay(tg, tr, jgm, deltaSeconds);
-            else TickRegen(tg, tr, jgm, deltaSeconds);
+            var dt = tg.UseScenarioTime && Plugin.Game is { } game
+                ? (game.Paused ? 0f : deltaSeconds * game.EventTimeScale) : deltaSeconds;
+            if (tg.Decay) TickDecay(tg, tr, jgm, dt);
+            else TickRegen(tg, tr, jgm, dt);
         }
     }
 

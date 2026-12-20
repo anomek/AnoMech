@@ -398,7 +398,7 @@ public sealed class SimEnemy : SimNpc
     protected override bool MarkDead()
     {
         if (!base.MarkDead()) return false;
-        Natives.UserActions.OnEnemyDefeated(this);
+        Natives.UserActions?.OnEnemyDefeated(this);
         return true;
     }
 
