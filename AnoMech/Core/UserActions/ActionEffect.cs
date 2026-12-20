@@ -76,12 +76,16 @@ internal sealed class DispelEffect : IActionEffect
 }
 
 // Leaf: grant a status to the action's friendly recipients (see ActionTargets).
-internal sealed class TargetStatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
+internal sealed class TargetStatusEffect(ushort statusId, float duration, ushort? statusParam = null, ushort incompatible = 0, ushort secondIncompatible = 0) : IActionEffect
 {
     public void Apply(ActionContext ctx)
     {
         foreach (var member in ActionTargets.Friendly(ctx))
+        {
+            if ((incompatible != 0 && member.HasStatus(incompatible)) ||
+                (secondIncompatible != 0 && member.HasStatus(secondIncompatible))) continue;
             member.AddStatus(statusId, duration, statusParam);
+        }
     }
 }
 
@@ -178,5 +182,15 @@ internal sealed class OnHostileHitEffect(IActionEffect inner) : IActionEffect
     public void Apply(ActionContext ctx)
     {
         if (ActionTargets.Hostile(ctx).Count > 0) inner.Apply(ctx);
+    }
+}
+
+// DoT presentation only, keyed by its actual caster; no outgoing damage simulation.
+internal sealed class DamageOverTimeEffect(ushort statusId, float duration) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        foreach (var target in ActionTargets.Hostile(ctx))
+            target.AddStatus(statusId, duration, sourceObject: ctx.Caster.GameObjectId);
     }
 }

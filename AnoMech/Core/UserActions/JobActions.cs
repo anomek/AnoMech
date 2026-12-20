@@ -439,17 +439,26 @@ internal static unsafe class JobActions
         [7489]  = [Gauge(SamMeditation, 1)], [25781] = [Gauge(SamMeditation, 1)], // Higanbana / Ogi Namikiri → +1 Meditation
 
         // MCH — max-level (Heated) ids; combo prereqs upgrade, resolved via PlayerCombo
+        [2866]  = [Gauge(MchHeat, 5)],                         // Split Shot
+        [2868]  = [Combo(Gauge(MchHeat, 5))],                   // Slug Shot
+        [2873]  = [Combo(Gauge(MchHeat, 5), Gauge(MchBattery, 10))], // Clean Shot
+        [2872]  = [Gauge(MchBattery, 20)],                      // Hot Shot
         [7411]  = [Gauge(MchHeat, 5)],                                 // Heated Split Shot
         [7412]  = [Combo(Gauge(MchHeat, 5))],                          // Heated Slug Shot
         [7413]  = [Combo(Gauge(MchHeat, 5), Gauge(MchBattery, 10))],   // Heated Clean Shot
         [2870]  = [Gauge(MchHeat, 5)],                                 // Spread Shot
         [25786] = [Gauge(MchHeat, 10)],                               // Scattergun
         [16500] = [Gauge(MchBattery, 20)],                            // Air Anchor
-        [25788] = [Gauge(MchBattery, 20), Status(3865, 30f)],         // Chain Saw (+ Excavator Ready)
+        [25788] = [Gauge(MchBattery, 20), AtLevel(96, Status(3865, 30f))],         // Chain Saw (+ Excavator Ready)
         [36981] = [Gauge(MchBattery, 20)],                            // Excavator
         [2876]  = [Status(851, 5f)],                                  // Reassemble → Reassembled
         [17209] = [Status(2688, 10f, 5)],                             // Hypercharge → Overheated (5 stk)
-        [7414]  = [Status(3864, 30f), Status(3866, 30f)],             // Barrel Stabilizer → Hypercharged + Full Metal Machinist
+        [7414]  = [Status(3864, 30f), AtLevel(100, Status(3866, 30f))],             // Barrel Stabilizer → Hypercharged + Full Metal Machinist
+        [7410]  = [AtLevel(15, Refund(15f, 2874)), AtLevel(50, Refund(15f, 2890))], // Heat Blast
+        [36978] = [Refund(15f, 36979, 36980)],                  // Blazing Shot
+        [16499] = [new DamageOverTimeEffect(1866, 15f)],
+        [16889] = [new TargetStatusEffect(1951, 15f, incompatible: 1934, secondIncompatible: 1826)],
+        [2887]  = [EnemyStatus(Mitigation.DismantleStatusId, 10f)],
         [2878]  = [Status(1946, 10f)],                                // Wildfire → self-status (enables Detonator)
 
         // RDM — all flat: mana is "Additional Effect", never combo-gated
@@ -533,7 +542,7 @@ internal static unsafe class JobActions
         [36984] = [Status(1821, 60f), Status(3867, 30f)],               // Finishing Move → Standard Finish + Last Dance Ready
 
         // PLD
-        [23]    = [EnemyStatus(248, 15f)],
+        [23]    = [new DamageOverTimeEffect(248, 15f)],
         [28]    = [Status(79, 0f)],                      // Iron Will
         [20]    = [Status(76, 20f), AtLevel(54, Status(3847, 30f))],      // Fight or Flight → dmg buff + Goring Blade Ready
         [3539]  = [Combo(AtLevel(76, Status(1902, 30f)), AtLevel(64, Status(2673, 30f)))],    // Royal Authority → Atonement Ready + Divine Might (combo bonus)
@@ -701,7 +710,7 @@ internal static unsafe class JobActions
         [1234] = [ActionId(7510)], [1235] = [ActionId(7511)], [1238] = [ActionId(25855), ActionId(25856), ActionId(16526)],
         [3877] = [ActionId(37006)], [3876] = [ActionId(37005)], [3878] = [ActionId(37007)],
         // MCH
-        [851] = [AnyWeaponskill()], [2688] = [ActionId(36978), ActionId(16497)],
+        [851] = [new AnyWeaponskillPredicate(36982)], [2688] = [ActionId(7410), ActionId(36978), ActionId(16497)],
         [3864] = [ActionId(17209)], [3866] = [ActionId(36982)], [3865] = [ActionId(36981)], [1946] = [ActionId(16766)], // Wildfire consumed by Detonator
         // BRD
         [3861] = [ActionId(7409), ActionId(16494), ActionId(36974)], [1407] = [ActionId(7409), ActionId(16494), ActionId(36974)],
@@ -869,6 +878,7 @@ internal static unsafe class JobActions
     // Actions a status makes free, read before ClearStatuses ends it.
     private static readonly Dictionary<uint, ushort> FreeUnder = new()
     {
+        [17209] = 3864, // Hypercharged
         [24394] = 3905, // Ideal Host
         [3549] = 1177, [3550] = 1177,
         [34626] = 3671,   // Reawaken under Ready to Reawaken
@@ -882,6 +892,12 @@ internal static unsafe class JobActions
 
     public static void ApplyCost(uint actionId)
     {
+        if (PlayerJob.Current == JobId.Machinist && actionId is 2864 or 16501)
+        {
+            using var summonEdit = JobGaugeEdit.Begin();
+            if (summonEdit.Gauge != null) MchBattery.Set(summonEdit.Gauge, 0);
+            return;
+        }
         var sheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>();
         if (!sheet.TryGetRow(actionId, out var row)) return;
         if (!CostGauges.TryGetValue((PlayerJob.Current, (uint)row.PrimaryCostType), out var gauges)) return;

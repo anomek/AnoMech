@@ -28,6 +28,7 @@ public sealed unsafe class UserActions : IUserActions
         new ResetHandler(),
         new CastTimeHandler(),
         new ManaHandler(),
+        new MachinistStateHandler(), // Capture summon Battery before the generic cost pass.
         new JobActionHandler(),
         new PaladinStateHandler(),
         new ReaperStateHandler(),

@@ -166,7 +166,7 @@ internal sealed unsafe class ReaperStateHandler : IUserActionHandler
 
     private static bool HasEnemyTarget(SimPlayer player, ulong targetId, uint actionId)
         => actionId is 24386 or 24388 or 24398
-            ? ActionTargets.Hostile(new ActionContext(actionId, targetId, player, Random.Shared)).Count != 0
+            ? ActionTargets.Hostile(actionId, targetId, player, targetCentered: true).Count != 0
             : ActionTargets.Hostile(new ActionContext(actionId, targetId, player, Random.Shared)).Count != 0 ||
               Plugin.Game?.World.Children.OfType<SimEnemy>()
                   .Any(target => target.Targetable && !target.Dead && (ulong)target.GameObjectId == targetId) == true;

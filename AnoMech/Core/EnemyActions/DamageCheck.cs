@@ -10,14 +10,14 @@ namespace AnoMech.Core.EnemyActions;
 internal static class DamageCheck
 {
     // Null when the hit is survivable, otherwise why it kills ("" when it simply does).
-    public static string? LethalCause(SimCharacter target, VulnSpec spec, Severity severity, DamageType type, SimParty party)
+    public static string? LethalCause(SimCharacter target, VulnSpec spec, Severity severity, DamageType type, SimParty party, SimCharacter? caster = null)
     {
         if (spec.Protections.Any(id => target.FindStatus(id) != null)) return null;
         if (severity.Kind is SeverityKind.Lethal or SeverityKind.InstantDeath) return MissingProtection(spec) ?? "";
         var vuln = CarriedVulnerability(target, spec);
         if (vuln is { RequiredMitigation: null }) return "had vuln up debuff";
         if (severity.Kind == SeverityKind.TankBuster && !IsTank(target)) return "tank buster";
-        if (Survives(target, party, MathF.Max(severity.MinMitigation, vuln?.RequiredMitigation ?? 0f), type)) return null;
+        if (Survives(target, party, MathF.Max(severity.MinMitigation, vuln?.RequiredMitigation ?? 0f), type, caster)) return null;
         return vuln != null ? "not enough mitigation for a hit with vuln up" : "not enough mitigation";
     }
 
@@ -38,10 +38,10 @@ internal static class DamageCheck
     }
 
     // Only a human's own statuses are ever checked: a bot always passes. Spends the target's shields.
-    private static bool Survives(SimCharacter target, SimParty party, float requiredMitigation, DamageType type)
+    private static bool Survives(SimCharacter target, SimParty party, float requiredMitigation, DamageType type, SimCharacter? caster)
     {
         if (requiredMitigation <= 0f || !ChecksMitigation(target, party)) return true;
-        var effective = Mitigation.Effective(target.ActiveStatuses, type);
+        var effective = Mitigation.Effective(target.ActiveStatuses, type, caster == null ? 0f : Mitigation.OutgoingReduction(caster));
         Mitigation.SpendShields(target);
         var survives = effective >= requiredMitigation - 0.0005f;
         DiagnosticLog.Info($"[EnemyAction] Mitigation check: {(target as ISimPartyMember)?.Role} has {effective:P1} against {type}, needs {requiredMitigation:P1} -- {(survives ? "survives" : "dies")}.");

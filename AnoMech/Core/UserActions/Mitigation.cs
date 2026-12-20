@@ -30,6 +30,7 @@ public readonly record struct Mitigation(
         // Tank role
         [1191] = new(Damage: 0.20f),   // Rampart
         [1193] = new(Damage: 0.10f),   // Reprisal (on the enemy)
+        [1951] = new(Damage: 0.15f), // Tactician
 
         // PLD
         [74] = new(Damage: 0.30f), // Sentinel
@@ -86,8 +87,19 @@ public readonly record struct Mitigation(
     public static float Effective(IEnumerable<ushort> statusIds, DamageType type)
         => EffectiveValues(statusIds.Select(id => ByStatusId.GetValueOrDefault(id)), type);
 
-    internal static float Effective(IEnumerable<SimStatus> statuses, DamageType type)
-        => EffectiveValues(statuses.Select(status => ForStatus(status.StatusId, status.StatusParam)), type);
+    internal const ushort DismantleStatusId = 860;
+
+    internal static float OutgoingReduction(SimCharacter caster)
+    {
+        var taken = 1f;
+        if (caster.HasStatus(1193)) taken *= 0.90f;
+        if (caster.HasStatus(DismantleStatusId)) taken *= 0.90f;
+        return 1f - taken;
+    }
+
+    internal static float Effective(IEnumerable<SimStatus> statuses, DamageType type, float outgoingReduction = 0f)
+        => EffectiveValues(statuses.Where(status => status.StatusId != 1193)
+            .Select(status => ForStatus(status.StatusId, status.StatusParam)), type, outgoingReduction);
 
     internal static Mitigation ForStatus(ushort id, ushort param)
         => id switch
@@ -98,9 +110,9 @@ public readonly record struct Mitigation(
             _ => ByStatusId.GetValueOrDefault(id),
         };
 
-    private static float EffectiveValues(IEnumerable<Mitigation> values, DamageType type)
+    private static float EffectiveValues(IEnumerable<Mitigation> values, DamageType type, float outgoingReduction = 0f)
     {
-        var taken = 1f;
+        var taken = 1f - outgoingReduction;
         var pool = 1f;
         foreach (var m in values)
         {
