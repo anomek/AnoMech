@@ -318,19 +318,26 @@ internal static unsafe class JobActions
         // WAR
         [37] = [Combo(Gauge(WarBeast, 10))],   // Maim
         [42] = [Combo(Gauge(WarBeast, 20))],   // Storm's Path
-        [45] = [Combo(Gauge(WarBeast, 10), Status(2677, 30f))],   // Storm's Eye (+ Surging Tempest)
-        [52] = [Gauge(WarBeast, 50), Status(1897, 30f)],          // Infuriate (+ Nascent Chaos)
-        [16462] = [Combo(Status(2677, 30f), Gauge(WarBeast, 20))],  // Mythril Tempest → Surging Tempest + 20 Beast
-        [7389]  = [Status(1177, 15f, 3), Status(2624, 30f), Status(2663, 15f)],  // Inner Release (3 stk) + Primal Rend Ready + Inner Strength
-        [25753] = [Status(3834, 20f)],         // Primal Rend → Primal Ruination Ready
+        [45] = [Combo(Gauge(WarBeast, 10), Extend(2677, 30f, 60f))],   // Storm's Eye (+ Surging Tempest)
+        [52] = [Gauge(WarBeast, 50), AtLevel(72, Status(1897, 30f))],          // Infuriate (+ Nascent Chaos)
+        [16462] = [Combo(Extend(2677, 30f, 60f), AtLevel(74, Gauge(WarBeast, 20)))],  // Mythril Tempest → Surging Tempest + 20 Beast
+        [38]   = [Status(86, 15f, 3), Extend(2677, 10f, 60f, existingOnly: true)], // Berserk
+        [48]   = [Status(91, 0f)],                             // Defiance
+        [7389] = [Status(1177, 15f, 3), Status(2663, 15f), AtLevel(90, Status(2624, 30f)), Extend(2677, 10f, 60f, existingOnly: true)],  // Inner Release (3 stk) + Primal Rend Ready
+        [25753] = [AtLevel(100, Status(3834, 20f))],         // Primal Rend → Primal Ruination Ready
+        [3549] = [AtLevel(66, new OnHostileHitEffect(Refund(5f, 52)))],
+        [3550] = [AtLevel(66, new OnHostileHitEffect(Refund(5f, 52)))],
+        [16463] = [new OnHostileHitEffect(Refund(5f, 52))],
+        [16465] = [new OnHostileHitEffect(Refund(5f, 52))],
         // mitigation:
         [43]    = [Status(409, 10f)],          // Holmgang
-        [44]    = [Status(3832, 15f)], [36923] = [Status(3832, 15f)],   // Vengeance / Damnation → Damnation
+        [44]    = [Status(89, 15f)], [36923] = [Status(3832, 15f)],   // Vengeance / Damnation → Damnation
         [40]    = [Status(87, 10f)],           // Thrill of Battle
-        [7388]  = [TargetStatus(1457, 30f), TargetStatus(2108, 15f)],   // Shake It Off (+ Over Time)
-        [3551]  = [Status(2678, 8f), Status(2679, 4f), Status(2680, 20f)],   // Raw Intuition → Bloodwhetting + Stem the Flow + Stem the Tide
+        [7388]  = [new Jobs.ShakeItOffEffect(), TargetStatus(2108, 15f)],   // Shake It Off (+ Over Time)
+        [3551]  = [Status(735, 6f)],   // Raw Intuition → Bloodwhetting + Stem the Flow + Stem the Tide
         [25751] = [Status(2678, 8f), Status(2679, 4f), Status(2680, 20f)],   // Bloodwhetting
-        [16464] = [TargetStatus(1858, 8f), Status(2679, 4f), Status(2680, 20f)],   // Nascent Flash → Nascent Glint on the target
+        [16464] = [BelowLevel(82, Status(1857, 6f), TargetStatus(1858, 6f)),
+            AtLevel(82, Status(1857, 8f), TargetStatus(1858, 8f), TargetStatus(2679, 4f), TargetStatus(2680, 20f))],   // Nascent Flash → Nascent Glint on the target
 
         // DRK
         [3632]  = [Combo(Gauge(DrkBlood, 20))],   // Souleater
@@ -665,9 +672,9 @@ internal static unsafe class JobActions
         [3847] = [ActionId(3538)], [1902] = [ActionId(16460)], [2673] = [ActionId(7384), ActionId(16458)],
         [3827] = [ActionId(36918)], [3828] = [ActionId(36919)], [3019] = [ActionId(16459)], [3831] = [ActionId(36922)],
         // WAR
+        [91] = [ActionId(32066)], [86] = [AnyWeaponskill()], [3901] = [ActionId(36924)],
         [1177] = [ActionId(3549), ActionId(3550)], [1897] = [ActionId(16465), ActionId(16463)],
         [2624] = [ActionId(25753)], [3834] = [ActionId(36925)],
-        [87] = [ActionId(7388)], [3832] = [ActionId(7388)], [2678] = [ActionId(7388)],   // Shake It Off dispels Thrill of Battle / Damnation / Bloodwhetting
         // DRK
         [3836] = [ActionId(36928), ActionId(36929), ActionId(36930), ActionId(36931)], [742] = [AnyGcd()],
         [3837] = [ActionId(36932)], [752] = [ActionId(16470), ActionId(16469), ActionId(16467), ActionId(16466)],
@@ -856,6 +863,7 @@ internal static unsafe class JobActions
     // Actions a status makes free, read before ClearStatuses ends it.
     private static readonly Dictionary<uint, ushort> FreeUnder = new()
     {
+        [3549] = 1177, [3550] = 1177,
         [34626] = 3671,   // Reawaken under Ready to Reawaken
         // Enchanted melee under Magicked Swordplay, which spends a stack instead of the mana:
         [7527] = 3875, [7528] = 3875, [7529] = 3875, [45960] = 3875, [45961] = 3875, [45962] = 3875,
@@ -879,6 +887,8 @@ internal static unsafe class JobActions
 
     private static IActionEffect Gauge(ResourceGauge gauge, int amount) => new GaugeEffect(gauge, amount);
     private static IActionEffect SetGauge(ResourceGauge gauge, int value) => new SetGaugeEffect(gauge, value);
+    private static IActionEffect Extend(ushort statusId, float seconds, float max, bool existingOnly = false)
+        => new StatusExtensionEffect(statusId, seconds, max, existingOnly);
     private static IActionEffect Status(ushort statusId, float duration, ushort? statusParam = null) => new StatusEffect(statusId, duration, statusParam);
     private static IActionEffect TargetStatus(ushort statusId, float duration, ushort? statusParam = null) => new TargetStatusEffect(statusId, duration, statusParam);
     private static IActionEffect EnemyStatus(ushort statusId, float duration, ushort? statusParam = null) => new EnemyStatusEffect(statusId, duration, statusParam);

@@ -41,7 +41,7 @@ internal static class DamageCheck
     private static bool Survives(SimCharacter target, SimParty party, float requiredMitigation, DamageType type)
     {
         if (requiredMitigation <= 0f || !ChecksMitigation(target, party)) return true;
-        var effective = Mitigation.Effective(target.ActiveStatusSnapshot.Select(s => s.StatusId), type);
+        var effective = Mitigation.Effective(target.ActiveStatuses, type);
         Mitigation.SpendShields(target);
         var survives = effective >= requiredMitigation - 0.0005f;
         DiagnosticLog.Info($"[EnemyAction] Mitigation check: {(target as ISimPartyMember)?.Role} has {effective:P1} against {type}, needs {requiredMitigation:P1} -- {(survives ? "survives" : "dies")}.");

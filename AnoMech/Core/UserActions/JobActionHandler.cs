@@ -22,6 +22,7 @@ internal sealed class JobActionHandler : IUserActionHandler
         var player = Plugin.Game?.Player;
         if (player == null) return;
 
+        var earnsFury = Natives.UserActions.Enabled && PlayerJob.Level >= 96 && actionId is 3549 or 3550 && player.HasStatus(1177);
         if (Natives.UserActions.Enabled)
         {
             var free = JobActions.IsFree(player, actionId);
@@ -31,5 +32,13 @@ internal sealed class JobActionHandler : IUserActionHandler
         }
 
         JobActions.ApplyEffects(player, actionId, targetId, rng);
+        if (earnsFury && ActionTargets.Hostile(new ActionContext(actionId, targetId, player, rng)).Count > 0)
+        {
+            const ushort fury = 3833, wrathful = 3901;
+            var stacks = (player.FindStatus(fury)?.Stacks ?? 0) + 1;
+            player.RemoveStatus(fury);
+            if (stacks < 3) player.AddStatus(fury, 30f, (ushort)stacks);
+            else player.AddStatus(wrathful, 30f);
+        }
     }
 }

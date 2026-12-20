@@ -161,3 +161,22 @@ internal sealed class RecastReductionEffect(float seconds, uint[] actionIds) : I
         foreach (var actionId in actionIds) RecastTimes.Advance(actionId, seconds);
     }
 }
+
+// Extend an existing timed status without resetting accumulated duration.
+internal sealed class StatusExtensionEffect(ushort statusId, float seconds, float maximum, bool existingOnly) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        var existing = ctx.Caster.FindStatus(statusId);
+        if (existing == null && existingOnly) return;
+        ctx.Caster.AddStatus(statusId, Math.Min(maximum, (existing?.RemainingTime ?? 0f) + seconds));
+    }
+}
+
+internal sealed class OnHostileHitEffect(IActionEffect inner) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (ActionTargets.Hostile(ctx).Count > 0) inner.Apply(ctx);
+    }
+}

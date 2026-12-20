@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -42,6 +43,8 @@ public readonly record struct Mitigation(
         [196]  = new(Damage: 0.80f),   // Last Bastion
 
         // WAR
+        [89]   = new(Damage: 0.30f), // Vengeance
+        [735]  = new(Damage: 0.10f), // Raw Intuition
         [409]  = new(Damage: Invulnerable),   // Holmgang
         [3832] = new(Damage: 0.40f),   // Damnation
         [87]   = new(MaxHp: 0.20f),    // Thrill of Battle
@@ -75,12 +78,22 @@ public readonly record struct Mitigation(
     // 0.5 means a hit of twice its max HP is survivable. Percentage reductions stack
     // multiplicatively and shrink the hit; shields and bonus max HP add to the pool it lands on.
     public static float Effective(IEnumerable<ushort> statusIds, DamageType type)
+        => EffectiveValues(statusIds.Select(id => ByStatusId.GetValueOrDefault(id)), type);
+
+    internal static float Effective(IEnumerable<SimStatus> statuses, DamageType type)
+        => EffectiveValues(statuses.Select(status => ForStatus(status.StatusId, status.StatusParam)), type);
+
+    internal static Mitigation ForStatus(ushort id, ushort param)
+        => id == 1457 && param is 17 or 19 or 21
+            ? new(ShieldHp: param / 100f)
+            : ByStatusId.GetValueOrDefault(id);
+
+    private static float EffectiveValues(IEnumerable<Mitigation> values, DamageType type)
     {
         var taken = 1f;
         var pool = 1f;
-        foreach (var id in statusIds)
+        foreach (var m in values)
         {
-            if (!ByStatusId.TryGetValue(id, out var m)) continue;
             taken *= (1f - m.Damage) * (1f - (type.IsMagic ? m.Magic : type.IsPhysical ? m.Physical : 0f));
             pool += m.ShieldFractionOfMaxHp + m.MaxHp;
         }
@@ -96,6 +109,9 @@ public readonly record struct Mitigation(
                 shield += m.ShieldFractionOfMaxHp;
         return shield;
     }
+
+    internal static float ShieldFraction(IEnumerable<SimStatus> statuses)
+        => statuses.Sum(status => ForStatus(status.StatusId, status.StatusParam).ShieldFractionOfMaxHp);
 
     // A shield is used up by the hit it was counted against. A status carries either a
     // shield or a reduction, never both, so dropping the whole status loses nothing else.
