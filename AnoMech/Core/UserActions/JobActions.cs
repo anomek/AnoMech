@@ -777,6 +777,40 @@ internal static unsafe class JobActions
     public static void ApplyAutoAttack(SimCharacter caster, uint actionId, ulong targetId, System.Random rng)
         => ApplyJobEffects(AutoAttacks, caster, actionId, targetId, rng);
 
+    internal static void ApplyStartingGauges(Dictionary<StartingResource, int> resources, TimedGaugeHandler timers)
+    {
+        using var edit = JobGaugeEdit.Begin();
+        if (edit.Gauge == null) return;
+        foreach (var (key, value) in resources)
+        {
+            var gauge = key switch
+            {
+                StartingResource.Beast => WarBeast,
+                StartingResource.Oath => PldOath,
+                StartingResource.Soul => RprSoul,
+                StartingResource.Shroud => RprShroud,
+                StartingResource.LemureShroud => RprLemureShroud,
+                StartingResource.VoidShroud => RprVoidShroud,
+                StartingResource.Heat => MchHeat,
+                StartingResource.Battery => MchBattery,
+                StartingResource.ConfiteorStep => PldConfiteorStep,
+                _ => null,
+            };
+            gauge?.Set(edit.Gauge, value);
+        }
+        if (resources.TryGetValue(StartingResource.ConfiteorTime, out var remaining))
+            foreach (var timer in TimedGauges)
+                if (timer.Job == JobId.Paladin) timers.SeedDecay(timer, edit.Gauge,
+                    resources.GetValueOrDefault(StartingResource.ConfiteorStep) == 0 ? 0 : remaining);
+        if (resources.TryGetValue(StartingResource.MachinistSummonSeconds, out var seconds))
+        {
+            ref var gauge = ref edit.Gauge->Machinist;
+            gauge.SummonTimeRemaining = (short)(seconds * 1000);
+            gauge.LastSummonBatteryPower = (byte)System.Math.Clamp(resources.GetValueOrDefault(StartingResource.MachinistSummonBattery), 50, 100);
+            gauge.TimerActive = (byte)(seconds > 0 ? gauge.TimerActive | 2 : gauge.TimerActive & ~2);
+        }
+    }
+
     public static void ApplyStartingResources(SimCharacter caster, System.Random rng)
         => ApplyJobEffects(StartingResources, caster, 0, 0, rng);
 

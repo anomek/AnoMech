@@ -95,6 +95,7 @@ public sealed unsafe class UserActions : IUserActions
         pendingResolve = false;
         if (!SimActive) return;
         foreach (var handler in handlers) if (Runs(handler)) handler.OnScenarioStart();
+        if (Enabled) JobStartingState.Apply(handlers.OfType<TimedGaugeHandler>().Single());
     }
 
     // Called by Game when the sim zone first loads (a true session start, not a restart within

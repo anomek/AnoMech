@@ -12,6 +12,7 @@ namespace AnoMech.Windows;
 public class ConfigWindow : Window, IDisposable
 {
     private readonly Configuration configuration;
+    private readonly JobPresetEditor jobPresets = new();
     private string customRelayUrl;
     private string relayPassword;
     private bool askedForLocations;
@@ -95,6 +96,7 @@ public class ConfigWindow : Window, IDisposable
                 ImGui.SetTooltip("Some tankbusters (depending on scenario support) will check your mitigation.");
         }
 
+        if (configuration.EnableUserActions) jobPresets.Draw();
         ImGui.Separator();
 
         var logging = configuration.EnableEventLogging;
