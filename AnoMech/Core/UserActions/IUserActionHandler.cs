@@ -26,6 +26,7 @@ internal interface IUserActionHandler
 
     // A scenario started — reset cooldowns/gauges the server would otherwise track.
     void OnScenarioStart() { }
+    void OnSessionEnd() { }
 
     // Per-frame, for continuous behaviour (e.g. cast interruption).
     void OnTick(float deltaSeconds) { }

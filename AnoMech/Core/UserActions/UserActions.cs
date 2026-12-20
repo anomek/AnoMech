@@ -110,6 +110,8 @@ public sealed unsafe class UserActions : IUserActions
     // Called by Game when the player leaves the sim zone.
     public void OnSessionEnd()
     {
+        foreach (var handler in handlers) handler.OnSessionEnd();
+        pendingResolve = false;
         if (gaugeSnapshot is { } snapshot) JobGaugeEdit.Restore(snapshot);
         gaugeSnapshot = null;
     }

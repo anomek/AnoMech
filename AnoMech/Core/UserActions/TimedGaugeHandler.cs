@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AnoMech.Core.Native.Implementations;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -11,7 +12,11 @@ namespace AnoMech.Core.UserActions;
 // Both are server-driven in the real game (the ActorGauge packet the sim firewalls), so we
 // run them here and send the ActorGauge ourselves. `writeTimer` (optional) is the gauge's own countdown field
 // (WhiteMage.LilyTimer, Sage.AddersgallTimer) — the visible fill ring; kept in sync as ms.
-internal sealed unsafe class TimedGauge(JobId job, ResourceGauge gauge, float seconds, bool decay, int amount = 1, GaugeWriter? writeTimer = null)
+internal unsafe delegate bool GaugeCondition(JobGaugeManager* jgm);
+
+internal sealed unsafe class TimedGauge(JobId job, ResourceGauge gauge, float seconds, bool decay, int amount = 1,
+    GaugeWriter? writeTimer = null, GaugeCondition? isActive = null, bool continueAtCap = false,
+    bool countdown = false)
 {
     public JobId Job => job;
     public ResourceGauge Gauge => gauge;
@@ -19,12 +24,33 @@ internal sealed unsafe class TimedGauge(JobId job, ResourceGauge gauge, float se
     public bool Decay => decay;
     public int Amount => amount;
     public GaugeWriter? WriteTimer => writeTimer;
+    public GaugeCondition? IsActive => isActive;
+    public bool ContinueAtCap => continueAtCap;
+    public bool Countdown => countdown;
 }
 
 internal sealed unsafe class TimedGaugeHandler : IUserActionHandler
 {
     private sealed class Tracker { public float Timer; public int LastValue = -1; }
     private readonly Dictionary<TimedGauge, Tracker> trackers = new();
+
+    public void OnScenarioStart() => trackers.Clear();
+    public void OnSessionEnd() => trackers.Clear();
+
+    internal void SeedDecay(TimedGauge gauge, JobGaugeManager* jgm, float remaining)
+    {
+        var timer = Math.Clamp(remaining, 0f, gauge.Seconds);
+        if (timer == 0f) gauge.Gauge.Set(jgm, 0);
+        trackers[gauge] = new Tracker { LastValue = gauge.Gauge.Read(jgm), Timer = timer };
+        gauge.WriteTimer?.Invoke(jgm, (int)(timer * 1000f));
+    }
+
+    internal void SeedRegen(TimedGauge gauge, JobGaugeManager* jgm, float elapsed)
+    {
+        var tracker = new Tracker { Timer = Math.Clamp(elapsed, 0f, gauge.Seconds) };
+        TickRegen(gauge, tracker, jgm, 0f);
+        trackers[gauge] = tracker;
+    }
 
     public void OnTick(float deltaSeconds)
     {
@@ -44,28 +70,45 @@ internal sealed unsafe class TimedGaugeHandler : IUserActionHandler
 
     private static void TickRegen(TimedGauge tg, Tracker tr, JobGaugeManager* jgm, float dt)
     {
-        if (tg.Gauge.Read(jgm) >= tg.Gauge.Max)   // full — the fill pauses (empty ring)
+        var cap = tg.Gauge.Capacity(PlayerJob.Level);
+        if (tg.IsActive?.Invoke(jgm) == false || (!tg.ContinueAtCap && tg.Gauge.Read(jgm) >= cap))
         {
             tr.Timer = 0f;
             tg.WriteTimer?.Invoke(jgm, 0);
             return;
         }
-        tr.Timer += dt;
-        if (tr.Timer >= tg.Seconds) { tr.Timer -= tg.Seconds; tg.Gauge.Add(jgm, tg.Amount); }
-        tg.WriteTimer?.Invoke(jgm, (int)(tr.Timer * 1000f));   // elapsed ms toward the next tick
+        tr.Timer += Math.Max(0f, dt);
+        while (tg.Seconds > 0f && tr.Timer >= tg.Seconds)
+        {
+            tr.Timer -= tg.Seconds;
+            tg.Gauge.Add(jgm, tg.Amount);
+            if (!tg.ContinueAtCap && tg.Gauge.Read(jgm) >= cap)
+            {
+                tr.Timer = 0f;
+                tg.WriteTimer?.Invoke(jgm, 0);
+                return;
+            }
+        }
+        var displayed = tg.Countdown ? tg.Seconds - tr.Timer : tr.Timer;
+        tg.WriteTimer?.Invoke(jgm, (int)(Math.Max(0f, displayed) * 1000f));
     }
 
     private static void TickDecay(TimedGauge tg, Tracker tr, JobGaugeManager* jgm, float dt)
     {
         var value = tg.Gauge.Read(jgm);
-        if (value != tr.LastValue)          // an action wrote the gauge → refresh the window
+        if (value != tr.LastValue)
         {
             if (value > 0) tr.Timer = tg.Seconds;
             tr.LastValue = value;
         }
-        if (value <= 0) return;
-        tr.Timer -= dt;
+        if (value <= 0)
+        {
+            tr.Timer = 0f;
+            tg.WriteTimer?.Invoke(jgm, 0);
+            return;
+        }
+        tr.Timer = Math.Max(0f, tr.Timer - Math.Max(0f, dt));
         tg.WriteTimer?.Invoke(jgm, (int)(tr.Timer * 1000f));
-        if (tr.Timer <= 0f) { tg.Gauge.Write(jgm, 0); tr.LastValue = 0; }
+        if (tr.Timer == 0f) { tg.Gauge.Set(jgm, 0); tr.LastValue = 0; }
     }
 }

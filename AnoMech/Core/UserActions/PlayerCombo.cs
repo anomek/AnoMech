@@ -78,6 +78,14 @@ internal static unsafe class PlayerCombo
     // True while using `actionId` correctly continues the active combo (gets its bonus).
     public static bool IsActiveContinuation(uint actionId) => RoleOf(actionId) == ComboRole.Continuation;
 
+    internal static void Seed(uint actionId, float remaining)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return;
+        am->Combo.Action = remaining > 0f ? actionId : 0;
+        am->Combo.Timer = System.Math.Max(0f, remaining);
+    }
+
     // Whether two action ids denote the same action once level upgrades are applied.
     private static bool Same(ActionManager* am, uint a, uint b)
         => ComboId(a) == ComboId(b) || am->GetAdjustedActionId(a) == am->GetAdjustedActionId(b);
