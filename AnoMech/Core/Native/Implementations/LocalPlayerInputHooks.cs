@@ -23,6 +23,15 @@ namespace AnoMech.Core.Native.Implementations;
 public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
 {
     public event Action<ActionType, uint, ulong>? ActionExecuted;
+    public Vector3? ActionOrigin { get; private set; }
+
+    private void NotifyExecuted(ActionType type, uint actionId, ulong targetId, Vector3? origin)
+    {
+        var previous = ActionOrigin;
+        ActionOrigin = origin;
+        try { ActionExecuted?.Invoke(type, actionId, targetId); }
+        finally { ActionOrigin = previous; }
+    }
 
     // --- Player activity signals (read by SimPlayer to drive Party.Player.IsMoving/IsActing) ---
     // The engine's own per-frame movement sample (the signal bossmod reads): input intent, not a
@@ -257,13 +266,14 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         // the action itself can change (enchanted melee spending the mana its swap depends on).
         var ran = actionType == ActionType.Action ? self->GetAdjustedActionId(actionId) : actionId;
         var sequence = self->LastUsedActionSequence;
+        var origin = Plugin.ObjectTable.LocalPlayer?.Position;
         var result = useActionHook.Original(self, actionType, actionId, targetId, extraParam, mode, comboRouteId, outOptAreaTargeted);
         if (result)
         {
             actionUsedSincePoll = true;
             // A press during the GCD succeeds by queueing; it runs later, through here again. Reporting
             // it now would apply its effects before it runs and can leave it unusable when it does.
-            if (!Queued(self, actionId, ran, sequence)) ActionExecuted?.Invoke(actionType, ran, targetId);
+            if (!Queued(self, actionId, ran, sequence)) NotifyExecuted(actionType, ran, targetId, origin);
         }
         return result;
     }
@@ -275,11 +285,12 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     private bool UseActionLocationDetour(ActionManager* self, ActionType actionType, uint actionId, ulong targetId, Vector3* location, uint extraParam, byte a7)
     {
         var ran = actionType == ActionType.Action ? self->GetAdjustedActionId(actionId) : actionId;
+        var origin = Plugin.ObjectTable.LocalPlayer?.Position;
         var result = useActionLocationHook.Original(self, actionType, actionId, targetId, location, extraParam, a7);
         if (result)
         {
             actionUsedSincePoll = true;
-            ActionExecuted?.Invoke(actionType, ran, targetId);
+            NotifyExecuted(actionType, ran, targetId, origin);
         }
         return result;
     }

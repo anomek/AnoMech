@@ -1,4 +1,5 @@
 using System;
+using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.Native.Interfaces;
 using FFXIVClientStructs.FFXIV.Client.Game;
 
@@ -26,8 +27,11 @@ internal sealed class JobActionHandler : IUserActionHandler
         if (Natives.UserActions.Enabled)
         {
             var free = JobActions.IsFree(player, actionId);
+            var perfectio = actionId == 24398 && player.HasStatus(3859) && PlayerJob.Level >= 100;
+            if (actionId == 24386 && player.HasStatus(2845)) RecastTimes.Advance(24401, 5f);
             // Clear first so a line action can re-grant after its own weaponskill clear.
             JobActions.ClearStatuses(player, actionId);
+            if (perfectio) player.AddStatus(3860, 30f);
             if (!free) JobActions.ApplyCost(actionId);   // generic spender pass (sheet PrimaryCost)
         }
 

@@ -395,6 +395,13 @@ public sealed class SimEnemy : SimNpc
         ScheduleCorpse(0f, corpseFadeDelay);
     }
 
+    protected override bool MarkDead()
+    {
+        if (!base.MarkDead()) return false;
+        Natives.UserActions.OnEnemyDefeated(this);
+        return true;
+    }
+
     // Only for DefeatCasterEffect. The enemy dies by its own action (a self-destruct): it goes
     // down as the action lands, but other actions still hit it and it stays in the enemy list until
     // its death animation, once the action's lock ends.

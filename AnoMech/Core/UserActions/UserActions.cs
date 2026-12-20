@@ -30,6 +30,7 @@ public sealed unsafe class UserActions : IUserActions
         new ManaHandler(),
         new JobActionHandler(),
         new PaladinStateHandler(),
+        new ReaperStateHandler(),
         new LimitBreakHandler(),
         new SamuraiStateHandler(),
         new BlackMageStateHandler(),
@@ -83,6 +84,16 @@ public sealed unsafe class UserActions : IUserActions
         // The server shows a swing to the party as it would any action.
         foreach (var autoAttacks in handlers.OfType<AutoAttackHandler>())
             autoAttacks.Swung += (actionId, targetId) => Acted?.Invoke(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, actionId, targetId));
+    }
+
+    public void OnPartyAction(AnoMech.Core.SimObjects.SimCharacter member, uint actionId)
+    {
+        if (Enabled && SimActive) handlers.OfType<ReaperStateHandler>().Single().OnPartyAction(member, actionId);
+    }
+
+    public void OnEnemyDefeated(AnoMech.Core.SimObjects.SimEnemy enemy)
+    {
+        if (Enabled && SimActive) ReaperStateHandler.OnEnemyDefeated(enemy);
     }
 
     private bool Runs(IUserActionHandler handler) => Enabled || handler.RunsWhenDisabled;

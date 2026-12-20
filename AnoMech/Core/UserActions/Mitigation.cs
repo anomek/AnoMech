@@ -59,6 +59,8 @@ public readonly record struct Mitigation(
         [1457] = new(ShieldHp: 0.15f), // Shake It Off
         [863]  = new(Damage: 0.80f),   // Land Waker
 
+        [2596] = new(ShieldHp: 0.10f), // Crest of Time Borrowed
+
         // DRK
         [810]  = new(Damage: Invulnerable),   // Living Dead
         [3835] = new(Damage: 0.40f),   // Shadowed Vigil
@@ -127,6 +129,11 @@ public readonly record struct Mitigation(
     {
         foreach (var status in target.ActiveStatusSnapshot)
             if (ByStatusId.TryGetValue(status.StatusId, out var m) && m.IsShield)
+            {
                 target.RemoveStatus(status.StatusId);
+                if (status.StatusId == 2596 && target is SimPlayer && PlayerJob.Level >= 84)
+                    foreach (var member in ActionTargets.FriendlyWithin(target, 15f))
+                        member.AddStatus(2598, 15f);
+            }
     }
 }

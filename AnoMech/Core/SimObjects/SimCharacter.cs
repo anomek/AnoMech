@@ -388,7 +388,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     }
 
     // Split from PlayDeath for a death the client animates later than the server records it.
-    protected bool MarkDead()
+    protected virtual bool MarkDead()
     {
         if (Dead) return false;
         Dead = true;
