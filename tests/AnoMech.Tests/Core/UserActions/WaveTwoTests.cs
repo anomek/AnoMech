@@ -26,6 +26,25 @@ public class WaveTwoTests
         Assert.That(blm.Resources.Single(r => r.Key == StartingResource.ElementStance).Min, Is.EqualTo(-3));
     }
 
+    [TestCase(52)]
+    [TestCase(70)]
+    [TestCase(80)]
+    [TestCase(90)]
+    [TestCase(96)]
+    [TestCase(100)]
+    public void LeyLinesPresetRetainsOneAvailableCharge(int level)
+    {
+        var rule = CombatStartingRules.ForJob(JobId.BlackMage)!.Recasts.Single(r => r.Action == 3573);
+        Assert.That(rule.Level, Is.EqualTo(52));
+        Assert.That(rule.ChargesAt(level), Is.EqualTo(2));
+        var state = rule.Normalize(new(1, 60), level);
+        Assert.That(state, Is.EqualTo(new StartingCharges(1, 60)));
+        var seed = new RecastSeed(rule.Action, rule.ChargesAt(level), state.Available, rule.RechargeAt(level), state.SecondsToNext);
+        Assert.That(seed.IsActive, Is.True);
+        Assert.That(seed.Total, Is.EqualTo(240f));
+        Assert.That(seed.Elapsed, Is.EqualTo(180f));
+    }
+
     [Test]
     public void HasteBaselineSurvivesGearAndSyncReplacements()
     {
