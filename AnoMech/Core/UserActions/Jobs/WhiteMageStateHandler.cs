@@ -86,6 +86,25 @@ internal sealed class WhiteMageStateHandler : IUserActionHandler
         }
     }
 
+    private bool CanDetonateBell => bellCenter != null && bell is { IsActive: true } &&
+        PlayerJob.Current == JobId.WhiteMage && Plugin.Game?.Player is { Dead: false } player && player.HasStatus(Bell);
+
+    internal static uint? BellDetonationAction(uint actionId, bool active)
+        => active && actionId is (PlaceBell or DetonateBell) ? DetonateBell : null;
+
+    public uint? AdjustActionId(uint actionId)
+        => actionId == PlaceBell ? BellDetonationAction(actionId, CanDetonateBell) : null;
+
+    public unsafe uint? AdjustActionStatus(ActionType actionType, uint actionId, bool checkRecast)
+    {
+        if (actionType != ActionType.Action || actionId is not (PlaceBell or DetonateBell) ||
+            BellDetonationAction(actionId, CanDetonateBell) is not { } detonation) return null;
+        // The simulated Bell is not a native deployable. Keep detonation's recast distinct from placement.
+        var manager = ActionManager.Instance();
+        return manager != null && (!checkRecast || !manager->IsRecastTimerActive(actionType, detonation))
+            ? 0u : null;
+    }
+
     public void OnTick(float deltaSeconds)
     {
         if (PlayerJob.Current != JobId.WhiteMage || Plugin.Game is not { Player: { } player } game)
