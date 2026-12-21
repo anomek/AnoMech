@@ -60,6 +60,11 @@ public readonly record struct Mitigation(
         [1457] = new(ShieldHp: 0.15f), // Shake It Off
         [863]  = new(Damage: 0.80f),   // Land Waker
 
+        [1218] = new(ShieldPotency: 500f),
+        [1219] = new(Damage: 0.10f),
+        [1873] = new(Damage: 0.10f),
+        [2708] = new(Damage: 0.15f),
+        [3903] = new(ShieldPotency: 400f),
         [168] = new(ShieldHp: 0.30f), // Manaward
         [2596] = new(ShieldHp: 0.10f), // Crest of Time Borrowed
 
@@ -142,10 +147,10 @@ public readonly record struct Mitigation(
     // shield or a reduction, never both, so dropping the whole status loses nothing else.
     public static void SpendShields(SimCharacter target)
     {
-        foreach (var status in target.ActiveStatusSnapshot)
+        foreach (var status in target.ActiveStatuses)
             if (ByStatusId.TryGetValue(status.StatusId, out var m) && m.IsShield)
             {
-                target.RemoveStatus(status.StatusId);
+                status.End(AnoMech.Core.Game.StatusLossReason.Absorbed);
                 if (status.StatusId == 2596 && target is SimPlayer && PlayerJob.Level >= 84)
                     foreach (var member in ActionTargets.FriendlyWithin(target, 15f))
                         member.AddStatus(2598, 15f);

@@ -7,7 +7,7 @@ using AnoMech.Core.Native.Implementations;
 namespace AnoMech.Core.UserActions;
 
 public enum StartingResource { Mp, Beast, Oath, Soul, Shroud, Heat, Battery, ConfiteorStep, ConfiteorTime,
-    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress }
+    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress }
 public readonly record struct StartingCharges(int Available, int SecondsToNext);
 public readonly record struct StartingStatus(int Remaining, int Stacks = 0);
 

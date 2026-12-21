@@ -18,6 +18,9 @@ public interface IUserActions : IDisposable
     void OnPartyAction(AnoMech.Core.SimObjects.SimCharacter member, uint actionId) { }
     void OnEnemyDefeated(AnoMech.Core.SimObjects.SimEnemy enemy) { }
 
+    void OnDamageTaken(AnoMech.Core.SimObjects.SimCharacter target) { }
+    void OnStatusLost(AnoMech.Core.SimObjects.SimCharacter target, AnoMech.Core.SimObjects.SimStatus status, AnoMech.Core.Game.StatusLossReason reason) { }
+
     // Each step the server would show the rest of the party, whether the module is on or not:
     // the player's own client has already played it for them.
     event Action<PlayerAction>? Acted;

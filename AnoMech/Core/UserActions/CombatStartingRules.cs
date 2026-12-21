@@ -74,8 +74,24 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
         new(7549, "Feint", 22, 90), new(7546, "True North", 50, 45, 2), new(7548, "Arm's Length", 32, 120),
     ];
 
+    private static readonly StartingCooldownRule[] HealerRole =
+    [
+        new(7561, "Swiftcast", 18, 60, Trait: 94, TraitRecharge: 40), new(7562, "Lucid Dreaming", 14, 60), new(7559, "Surecast", 44, 120),
+    ];
+
     private static readonly Dictionary<JobId, CombatStartingRules> Rules = new()
     {
+        [JobId.WhiteMage] = new(
+            [new(Mp, "MP", 1, 10000), new(Lilies, "Lilies", 52, 3, 3), new(BloodLily, "Blood Lily", 74, 3, 3),
+             new(LilyProgress, "Lily progress", 52, 19)],
+            [new(136, "Presence of Mind", 30, 120), new(3571, "Assize", 56, 40), new(37008, "Aetherial Shift", 40, 60),
+             new(3569, "Asylum", 52, 90), new(140, "Benediction", 50, 180), new(7430, "Thin Air", 58, 60, 2),
+             new(7432, "Divine Benison", 66, 30, Trait: 88, TraitCharges: 2), new(3570, "Tetragrammaton", 60, 60, Trait: 98, TraitCharges: 2),
+             new(7433, "Plenary Indulgence", 70, 60), new(16536, "Temperance", 80, 120), new(25861, "Aquaveil", 86, 60),
+             new(25862, "Liturgy of the Bell", 90, 180), ..HealerRole],
+            [new(157, "Presence of Mind", 30, 15), new(3879, "Sacred Sight", 92, 30, 3),
+             new(155, "Freecure", 32, 15), new(1217, "Thin Air", 58, 12), new(3881, "Divine Grace", 100, 30)]),
+
         [JobId.Warrior] = new(
             [new(Beast, "Beast Gauge", 35, 100)],
             [new(38, "Berserk / Inner Release", 6, 60), new(52, "Infuriate", 50, 60, 2),

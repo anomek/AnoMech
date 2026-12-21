@@ -41,6 +41,7 @@ public sealed unsafe class UserActions : IUserActions
         new PictomancerStateHandler(),
         new DancerStateHandler(),
         new ViperStateHandler(),
+        new WhiteMageStateHandler(),
         new NinjaStateHandler(),
         new BardStateHandler(),
         new ActionEffectHandler(),
@@ -99,6 +100,20 @@ public sealed unsafe class UserActions : IUserActions
         if (Enabled && SimActive) ReaperStateHandler.OnEnemyDefeated(enemy);
     }
 
+    public void OnDamageTaken(AnoMech.Core.SimObjects.SimCharacter target)
+    {
+        if (Enabled && SimActive) handlers.OfType<WhiteMageStateHandler>().Single().OnDamageTaken(target);
+    }
+
+    public void OnStatusLost(AnoMech.Core.SimObjects.SimCharacter target, AnoMech.Core.SimObjects.SimStatus status, AnoMech.Core.Game.StatusLossReason reason)
+    {
+        if (!Enabled || !SimActive) return;
+        if (reason == AnoMech.Core.Game.StatusLossReason.Expired)
+            handlers.OfType<WhiteMageStateHandler>().Single().OnStatusExpired(target, status.StatusId);
+        if (status.StatusId == 3903 && reason is AnoMech.Core.Game.StatusLossReason.Expired or AnoMech.Core.Game.StatusLossReason.Absorbed)
+            WhiteMageStateHandler.ApplyDivineAura(target);
+    }
+
     private bool Runs(IUserActionHandler handler) => Enabled || handler.RunsWhenDisabled;
 
     public void Enable() => Enabled = true;
@@ -107,6 +122,7 @@ public sealed unsafe class UserActions : IUserActions
         Enabled = false;
         handlers.OfType<HasteHandler>().Single().OnSessionEnd();
         handlers.OfType<BlackMageStateHandler>().Single().OnSessionEnd();
+        handlers.OfType<WhiteMageStateHandler>().Single().OnSessionEnd();
     }
 
     // Called by Game at scenario start.

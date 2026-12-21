@@ -29,6 +29,7 @@ public enum StatusLossReason
     Died,
     // A status of the same exclusion group took its slot.
     Replaced,
+    Absorbed,
 }
 
 public sealed record StatusLost(SimCharacter Holder, ushort StatusId, ushort Stacks, StatusLossReason Reason);

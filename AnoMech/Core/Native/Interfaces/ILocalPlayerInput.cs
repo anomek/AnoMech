@@ -13,6 +13,8 @@ public interface ILocalPlayerInput : IDisposable
     // World position captured before the current resolved action; valid during its callback only.
     System.Numerics.Vector3? ActionOrigin => null;
 
+    System.Numerics.Vector3? ActionLocation => null;
+
     bool MovementInputActive { get; }
     bool IsJumping { get; }
     bool IsAutoAttacking { get; }

@@ -168,6 +168,7 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, type, ctx.Party, ctx.Caster);
             ctx.ShowDamage(target, hitSeverity.FlyTextAmount(kills: cause != null), type);
             if (cause != null) ctx.Kill(target, Explain(reason, cause));
+            else Natives.UserActions?.OnDamageTaken(target);
         }
     }
 

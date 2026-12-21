@@ -255,9 +255,11 @@ internal static unsafe class JobActions
     // Gauges with time-based behavior, ticked by TimedGaugeHandler.
     internal static readonly TimedGauge BlackMagePolyglotTimer = new(JobId.BlackMage, BlmPolyglot, 30f, decay: false, writeTimer: (jgm,v) => jgm->BlackMage.EnochianTimer = (short)v, isActive: jgm => jgm->BlackMage.EnochianActive && jgm->BlackMage.ElementStance != 0, continueAtCap: true, countdown: true, useScenarioTime: true);
 
+    internal static readonly TimedGauge WhiteMageLilyTimer = new(JobId.WhiteMage, WhmLily, 20f, decay: false, writeTimer: (jgm,v) => jgm->WhiteMage.LilyTimer = (short)v, isActive: _ => PlayerJob.Level >= 52 && Plugin.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat], useScenarioTime: true);
+
     public static readonly TimedGauge[] TimedGauges =
     [
-        new(JobId.WhiteMage, WhmLily, 20f, decay: false, writeTimer: (jgm, v) => jgm->WhiteMage.LilyTimer = (short)v),        // Healing Lily: +1 every 20s
+        WhiteMageLilyTimer,        // Healing Lily: +1 every 20s
         new(JobId.Sage, SgeAddersgall, 20f, decay: false, writeTimer: (jgm, v) => jgm->Sage.AddersgallTimer = (short)v), // Addersgall: +1 every 20s
         new(JobId.Gunbreaker, GnbComboStep, 30f, decay: true),    // Gnashing Fang combo: resets to 0 after 30s (no visual timer field)
         new(JobId.Paladin, PldConfiteorStep, 30f, decay: true, useScenarioTime: true), // Confiteor route: safety reset if abandoned mid-combo
@@ -527,12 +529,20 @@ internal static unsafe class JobActions
         [34609] = [Combo(Status(3669, 40f))], [34617] = [Combo(Status(3669, 40f))],  // Swiftskin's Sting/Bite → Swiftscaled
         [34633] = [Unlocks(34644, Status(3665, 60f))],  // Uncoiled Fury → Poised
 
-        // WHM — Blood Lily only; casting these needs a Lily (passive gauge, not fed here)
-        [16531] = [Gauge(WhmBloodLily, 1)],   // Afflatus Solace
+        // WHM
+        [121]   = [new DamageOverTimeEffect(143, 30f)],
+        [132]   = [new DamageOverTimeEffect(144, 30f)],
+        [16532] = [new DamageOverTimeEffect(1871, 30f)],
+        [7430]  = [Status(1217, 12f)],
+        [7432]  = [TargetStatus(1218, 15f)],
+        [7433]  = [TargetStatus(1219, 10f)],
+        [25861] = [TargetStatus(2708, 8f)],
+        [37011] = [TargetStatus(3903, 10f)],
+        [16531] = [AtLevel(74, Gauge(WhmBloodLily, 1))],   // Afflatus Solace
         [16534] = [Gauge(WhmBloodLily, 1)],   // Afflatus Rapture
-        [136]   = [Status(157, 15f), Status(3879, 30f, 3)],   // Presence of Mind → self-haste + Sacred Sight (3 stk)
-        [16536] = [Status(3881, 30f)],   // Temperance → Divine Grace (enables Divine Caress)
-        [120]   = [Random(0.15f, Status(155, 15f))],   // Cure → Freecure (15%)
+        [136]   = [Status(157, 15f), AtLevel(92, Status(3879, 30f, 3))],   // Presence of Mind → self-haste + Sacred Sight (3 stk)
+        [Jobs.WhiteMageStateHandler.Temperance] = [Status(Jobs.WhiteMageStateHandler.TemperanceHealing, 20f), AtLevel(100, Status(3881, 30f))],
+        [120]   = [AtLevel(32, Random(0.15f, Status(155, 15f)))],   // Cure → Freecure (15%)
 
         // DNC — Feathers only (50% procs); Esprit is buff-gated, not modelled
         // Esprit +5 per own damage GCD (base Esprit-trait rate; dance-partner contribution not modelled), +50 from Tillana.
@@ -671,6 +681,7 @@ internal static unsafe class JobActions
     private static readonly Dictionary<JobId, IActionEffect[]> StartingResources = new()
     {
         [JobId.Paladin] = [AtLevel(35, SetGauge(PldOath, 100))],
+        [JobId.WhiteMage] = [AtLevel(52, SetGauge(WhmLily, 3)), AtLevel(74, SetGauge(WhmBloodLily, 3))],
     };
 
     // status → predicates that clear it. OR-semantics: any match removes the status. The
@@ -814,6 +825,8 @@ internal static unsafe class JobActions
                 StartingResource.RattlingCoils => VprRattlingCoil,
                 StartingResource.SerpentOffering => VprSerpentOffering,
                 StartingResource.AnguineTribute => VprAnguineTribute,
+                StartingResource.Lilies => WhmLily,
+                StartingResource.BloodLily => WhmBloodLily,
                 StartingResource.Beast => WarBeast,
                 StartingResource.Oath => PldOath,
                 StartingResource.Soul => RprSoul,
@@ -827,6 +840,8 @@ internal static unsafe class JobActions
             };
             gauge?.Set(edit.Gauge, value);
         }
+        if (resources.TryGetValue(StartingResource.LilyProgress, out var lilyProgress))
+            timers.SeedRegen(WhiteMageLilyTimer, edit.Gauge, lilyProgress);
         if (resources.TryGetValue(StartingResource.ConfiteorTime, out var remaining))
             foreach (var timer in TimedGauges)
                 if (timer.Job == JobId.Paladin) timers.SeedDecay(timer, edit.Gauge,

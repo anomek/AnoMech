@@ -121,6 +121,10 @@ public sealed class SimStatus : ISimObject
             if (listed) target.StatusListChanged();
             if (announceLoss) target.ActorControl.LoseEffect(StatusId, StatusParam, SourceObject);
         }
-        if (reason is { } why) target.SimEvents?.Raise(new StatusLost(target, StatusId, (ushort)Stacks, why));
+        if (reason is { } why)
+        {
+            target.SimEvents?.Raise(new StatusLost(target, StatusId, (ushort)Stacks, why));
+            Natives.UserActions?.OnStatusLost(target, this, why);
+        }
     }
 }

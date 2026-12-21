@@ -24,13 +24,16 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
 {
     public event Action<ActionType, uint, ulong>? ActionExecuted;
     public Vector3? ActionOrigin { get; private set; }
+    public Vector3? ActionLocation { get; private set; }
 
-    private void NotifyExecuted(ActionType type, uint actionId, ulong targetId, Vector3? origin)
+    private void NotifyExecuted(ActionType type, uint actionId, ulong targetId, Vector3? origin, Vector3? location = null)
     {
         var previous = ActionOrigin;
+        var previousLocation = ActionLocation;
         ActionOrigin = origin;
+        ActionLocation = location;
         try { ActionExecuted?.Invoke(type, actionId, targetId); }
-        finally { ActionOrigin = previous; }
+        finally { ActionOrigin = previous; ActionLocation = previousLocation; }
     }
 
     // --- Player activity signals (read by SimPlayer to drive Party.Player.IsMoving/IsActing) ---
@@ -286,11 +289,12 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     {
         var ran = actionType == ActionType.Action ? self->GetAdjustedActionId(actionId) : actionId;
         var origin = Plugin.ObjectTable.LocalPlayer?.Position;
+        Vector3? executedLocation = location == null ? null : *location;
         var result = useActionLocationHook.Original(self, actionType, actionId, targetId, location, extraParam, a7);
         if (result)
         {
             actionUsedSincePoll = true;
-            NotifyExecuted(actionType, ran, targetId, origin);
+            NotifyExecuted(actionType, ran, targetId, origin, executedLocation);
         }
         return result;
     }
