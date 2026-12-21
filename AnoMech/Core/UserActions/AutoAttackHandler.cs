@@ -25,6 +25,7 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
 
     // Counts down even while out of range or idle, as the server's does, so re-engaging
     // after the delay has run out swings at once.
+    internal HasteHandler? Haste { get; set; }
     private float swingCooldown;
     private byte swingCount;
     private readonly System.Random rng = new();
@@ -56,7 +57,7 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
         if (!InReach(player, enemy, ReachOf(job))) return;
 
         var actionId = ActionIdOf(job);
-        swingCooldown = WeaponDelay();
+        swingCooldown = Haste?.AutoAttackDelay ?? WeaponDelay();
         Swing(actionId, enemy);
         Swung?.Invoke(actionId, (ulong)enemy.GameObjectId);
         JobActions.ApplyAutoAttack(game.Player, actionId, enemy.GameObjectId, rng);

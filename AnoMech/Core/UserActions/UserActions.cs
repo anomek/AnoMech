@@ -46,6 +46,7 @@ public sealed unsafe class UserActions : IUserActions
         new ActionEffectHandler(),
         new TimedGaugeHandler(),
         new CastInterruptHandler(),
+        new HasteHandler(),
         new AutoAttackHandler(),
     ];
 
@@ -77,6 +78,7 @@ public sealed unsafe class UserActions : IUserActions
 
     public UserActions(ILocalPlayerInput hooks)
     {
+        handlers.OfType<AutoAttackHandler>().Single().Haste = handlers.OfType<HasteHandler>().Single();
         this.hooks = hooks;
         hooks.ActionExecuted += OnActionExecuted;
         hooks.AdjustActionId = AdjustActionId;
@@ -100,7 +102,11 @@ public sealed unsafe class UserActions : IUserActions
     private bool Runs(IUserActionHandler handler) => Enabled || handler.RunsWhenDisabled;
 
     public void Enable() => Enabled = true;
-    public void Disable() => Enabled = false;
+    public void Disable()
+    {
+        Enabled = false;
+        handlers.OfType<HasteHandler>().Single().OnSessionEnd();
+    }
 
     // Called by Game at scenario start.
     public void OnScenarioStart()
