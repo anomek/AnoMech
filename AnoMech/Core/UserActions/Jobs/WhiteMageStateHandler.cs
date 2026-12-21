@@ -73,6 +73,7 @@ internal sealed class WhiteMageStateHandler : IUserActionHandler
                     Placement = new Placement(center, player.Rotation),
                 });
                 player.RemoveStatus(Bell);
+                if (bell == null) { ClearBell(); break; }
                 player.AddStatus(Bell, 20f, 5);
                 break;
             case DetonateBell when player.HasStatus(Bell):
@@ -142,7 +143,7 @@ internal sealed class WhiteMageStateHandler : IUserActionHandler
 
     internal void OnStatusExpired(SimCharacter target, ushort statusId)
     {
-        if (statusId == Bell && target is SimPlayer { Dead: false } && Plugin.Game is { } game)
+        if (statusId == Bell && PlayerJob.Current == JobId.WhiteMage && bellCenter != null && target is SimPlayer { Dead: false } && Plugin.Game is { } game)
             Bloom(game.World);
     }
 

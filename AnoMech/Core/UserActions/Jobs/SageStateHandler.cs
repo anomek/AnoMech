@@ -44,7 +44,7 @@ internal sealed unsafe class SageStateHandler : IUserActionHandler
         else if (actionId == 24285)
         {
             var members = game.World.Party.ActiveMembers();
-            var recipient = members.FirstOrDefault(member => (ulong)member.GameObjectId == targetId) ?? player;
+            var recipient = members.FirstOrDefault(member => !member.Dead && (ulong)member.GameObjectId == targetId) ?? player;
             ApplyKardia(player, recipient);
         }
         if (player.HasStatus(Kardia) && actionId is 24283 or 24306 or 24312 or 24289 or 24307 or 24313
