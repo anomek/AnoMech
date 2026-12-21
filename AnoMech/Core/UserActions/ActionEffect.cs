@@ -186,11 +186,32 @@ internal sealed class OnHostileHitEffect(IActionEffect inner) : IActionEffect
 }
 
 // DoT presentation only, keyed by its actual caster; no outgoing damage simulation.
-internal sealed class DamageOverTimeEffect(ushort statusId, float duration) : IActionEffect
+internal sealed class OwnedBarrierEffect(ushort statusId) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        foreach (var target in ActionTargets.Friendly(ctx))
+        {
+            var owner = ctx.Caster.GameObjectId;
+            if (statusId == Jobs.SageStateHandler.PrognosisBarrier &&
+                target.FindStatus(Jobs.SageStateHandler.DiagnosisBarrier, owner) != null) continue;
+            if (statusId == Jobs.SageStateHandler.DiagnosisBarrier)
+                target.RemoveStatus(Jobs.SageStateHandler.PrognosisBarrier, sourceObject: owner);
+            target.RemoveStatus(statusId, sourceObject: owner);
+            target.AddStatus(statusId, 30f, sourceObject: owner);
+        }
+    }
+}
+
+internal sealed class DamageOverTimeEffect(ushort statusId, float duration, ushort incompatible = 0, ushort secondIncompatible = 0) : IActionEffect
 {
     public void Apply(ActionContext ctx)
     {
         foreach (var target in ActionTargets.Hostile(ctx))
+        {
+            if (incompatible != 0) target.RemoveStatus(incompatible, sourceObject: ctx.Caster.GameObjectId);
+            if (secondIncompatible != 0) target.RemoveStatus(secondIncompatible, sourceObject: ctx.Caster.GameObjectId);
             target.AddStatus(statusId, duration, sourceObject: ctx.Caster.GameObjectId);
+        }
     }
 }

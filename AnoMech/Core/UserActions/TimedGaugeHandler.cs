@@ -16,7 +16,7 @@ internal unsafe delegate bool GaugeCondition(JobGaugeManager* jgm);
 
 internal sealed unsafe class TimedGauge(JobId job, ResourceGauge gauge, float seconds, bool decay, int amount = 1,
     GaugeWriter? writeTimer = null, GaugeCondition? isActive = null, bool continueAtCap = false,
-    bool countdown = false, bool useScenarioTime = false)
+    bool countdown = false, bool useScenarioTime = false, bool pauseWhenInactive = false)
 {
     public JobId Job => job;
     public ResourceGauge Gauge => gauge;
@@ -28,11 +28,12 @@ internal sealed unsafe class TimedGauge(JobId job, ResourceGauge gauge, float se
     public bool ContinueAtCap => continueAtCap;
     public bool Countdown => countdown;
     public bool UseScenarioTime => useScenarioTime;
+    public bool PauseWhenInactive => pauseWhenInactive;
 }
 
 internal sealed unsafe class TimedGaugeHandler : IUserActionHandler
 {
-    private sealed class Tracker { public float Timer; public int LastValue = -1; }
+    internal sealed class Tracker { public float Timer; public int LastValue = -1; }
     private readonly Dictionary<TimedGauge, Tracker> trackers = new();
 
     public void OnScenarioStart() => trackers.Clear();
@@ -71,10 +72,11 @@ internal sealed unsafe class TimedGaugeHandler : IUserActionHandler
         }
     }
 
-    private static void TickRegen(TimedGauge tg, Tracker tr, JobGaugeManager* jgm, float dt)
+    internal static void TickRegen(TimedGauge tg, Tracker tr, JobGaugeManager* jgm, float dt)
     {
         var cap = tg.Gauge.Capacity(PlayerJob.Level);
-        if (tg.IsActive?.Invoke(jgm) == false || (!tg.ContinueAtCap && tg.Gauge.Read(jgm) >= cap))
+        if (tg.IsActive?.Invoke(jgm) == false && tg.PauseWhenInactive) dt = 0f;
+        if ((!tg.PauseWhenInactive && tg.IsActive?.Invoke(jgm) == false) || (!tg.ContinueAtCap && tg.Gauge.Read(jgm) >= cap))
         {
             tr.Timer = 0f;
             tg.WriteTimer?.Invoke(jgm, 0);

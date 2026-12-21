@@ -92,6 +92,18 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
             [new(157, "Presence of Mind", 30, 15), new(3879, "Sacred Sight", 92, 30, 3),
              new(155, "Freecure", 32, 15), new(1217, "Thin Air", 58, 12), new(3881, "Divine Grace", 100, 30)]),
 
+        [JobId.Sage] = new(
+            [new(Mp, "MP", 1, 10000), new(Addersgall, "Addersgall", 45, 3, 3), new(Addersting, "Addersting", 66, 3, 3),
+             new(AddersgallProgress, "Addersgall progress", 45, 19), new(KardiaTarget, "Kardia target (0=none, 1=self, 2-9=party slot)", 4, 9)],
+            [new(24285, "Kardia", 4, 5), new(24288, "Physis", 20, 60), new(24289, "Phlegma", 26, 40, 2),
+             new(24294, "Soteria", 35, 90, Trait: 94, TraitRecharge: 60), new(24295, "Icarus", 40, 45),
+             new(24296, "Druochole", 45, 1), new(24298, "Kerachole", 50, 30), new(24299, "Ixochole", 52, 30),
+             new(24300, "Zoe", 56, 120, Trait: 88, TraitRecharge: 90), new(24301, "Pepsis", 58, 30),
+             new(24303, "Taurochole", 62, 45), new(24305, "Haima", 70, 120), new(24309, "Rhizomata", 74, 90),
+             new(24310, "Holos", 76, 120), new(24311, "Panhaima", 80, 120), new(24317, "Krasis", 86, 60),
+             new(24318, "Pneuma", 90, 120), new(37033, "Psyche", 92, 60), new(37035, "Philosophia", 100, 180), ..HealerRole],
+            [new(2606, "Eukrasia armed", 30, 0), new(2610, "Soteria", 35, 15, 4), new(2611, "Zoe", 56, 30)]),
+
         [JobId.Warrior] = new(
             [new(Beast, "Beast Gauge", 35, 100)],
             [new(38, "Berserk / Inner Release", 6, 60), new(52, "Infuriate", 50, 60, 2),
@@ -145,7 +157,7 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
             [new(RattlingCoils, "Rattling Coils", 82, 3), new(SerpentOffering, "Serpent Offerings", 90, 100), new(AnguineTribute, "Anguine Tribute", 90, 5)],
             [new(34620, "Vicewinder / Vicepit", 65, 40, 2), new(34646, "Slither", 40, 30, 2, Trait: 84, TraitCharges: 3),
              new(34647, "Serpent's Ire", 86, 120), ..MeleeRole],
-            [new(3668, "Hunter's Instinct", 5, 40), new(3669, "Swiftscaled", 20, 40), new(3671, "Ready to Reawaken", 90, 30), new(3670, "Reawakened", 90, 30)])
+            [new(3668, "Hunter's Instinct", 5, 40), new(3669, "Swiftscaled", 20, 40), new(3671, "Ready to Reawaken", 90, 30), new(3670, "Reawakened", 90, 30), new(3772, "Honed Reavers", 5, 60), new(3672, "Honed Steel", 10, 60), new(3645, "Flankstung Venom", 30, 60), new(3646, "Flanksbane Venom", 30, 60), new(3647, "Hindstung Venom", 30, 60), new(3648, "Hindsbane Venom", 30, 60), new(3649, "Grimhunter Venom", 50, 60), new(3650, "Grimskin Venom", 50, 60)])
         { Combos = [new(34606, "After Steel Fangs", 5), new(34607, "After Reaving Fangs", 10),
             new(34608, "After Hunter's Sting", 30), new(34609, "After Swiftskin's Sting", 30),
             new(34614, "After Steel Maw", 40), new(34615, "After Reaving Maw", 40),

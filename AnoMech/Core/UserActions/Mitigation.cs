@@ -65,6 +65,14 @@ public readonly record struct Mitigation(
         [1873] = new(Damage: 0.10f),
         [2708] = new(Damage: 0.15f),
         [3903] = new(ShieldPotency: 400f),
+        [2607] = new(ShieldPotency: 540f),
+        [2609] = new(ShieldPotency: 320f),
+        [2612] = new(ShieldPotency: 300f),
+        [2613] = new(ShieldPotency: 200f),
+        [2618] = new(Damage: 0.10f),
+        [2619] = new(Damage: 0.10f),
+        [3003] = new(Damage: 0.10f),
+        [3365] = new(ShieldPotency: 300f),
         [168] = new(ShieldHp: 0.30f), // Manaward
         [2596] = new(ShieldHp: 0.10f), // Crest of Time Borrowed
 
@@ -151,6 +159,16 @@ public readonly record struct Mitigation(
             if (ByStatusId.TryGetValue(status.StatusId, out var m) && m.IsShield)
             {
                 status.End(AnoMech.Core.Game.StatusLossReason.Absorbed);
+                if (status.StatusId is 2612 or 2613)
+                {
+                    var layerId = (ushort)(status.StatusId == 2612 ? 2642 : 2643);
+                    if (target.FindStatus(layerId, status.SourceObject) is { RemainingTime: > 0f, Stacks: > 0 } layer)
+                    {
+                        var remaining = layer.RemainingTime;
+                        target.RemoveStatus(layerId, stacks: 1, sourceObject: status.SourceObject);
+                        target.AddStatus(status.StatusId, remaining, sourceObject: status.SourceObject);
+                    }
+                }
                 if (status.StatusId == 2596 && target is SimPlayer && PlayerJob.Level >= 84)
                     foreach (var member in ActionTargets.FriendlyWithin(target, 15f))
                         member.AddStatus(2598, 15f);

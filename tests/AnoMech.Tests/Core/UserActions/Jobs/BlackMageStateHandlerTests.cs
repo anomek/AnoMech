@@ -124,30 +124,30 @@ public class BlackMageStateHandlerTests
             var timer = JobActions.TimedGauges.Single(g => g.Job == JobId.BlackMage);
             var manager = new JobGaugeManager();
             ref var gauge = ref manager.BlackMage;
-            float elapsed = 0;
-            TimedGaugeHandler.TickRegen(timer, ref elapsed, &manager, 40);
+            var tracker = new TimedGaugeHandler.Tracker();
+            TimedGaugeHandler.TickRegen(timer, tracker, &manager, 40);
             Assert.That(gauge.PolyglotStacks, Is.Zero);
-            Assert.That(elapsed, Is.Zero);
+            Assert.That(tracker.Timer, Is.Zero);
 
             gauge.ElementStance = 3;
             gauge.EnochianActive = true;
             gauge.PolyglotStacks = 3;
-            TimedGaugeHandler.TickRegen(timer, ref elapsed, &manager, 50);
+            TimedGaugeHandler.TickRegen(timer, tracker, &manager, 50);
             Assert.That(gauge.PolyglotStacks, Is.EqualTo(3));
             Assert.That(gauge.EnochianTimer, Is.EqualTo(10000));
 
             gauge.ElementStance = -3;
             gauge.PolyglotStacks = 2;
-            TimedGaugeHandler.TickRegen(timer, ref elapsed, &manager, 0);
+            TimedGaugeHandler.TickRegen(timer, tracker, &manager, 0);
             Assert.That(gauge.EnochianTimer, Is.EqualTo(10000));
-            TimedGaugeHandler.TickRegen(timer, ref elapsed, &manager, 10);
+            TimedGaugeHandler.TickRegen(timer, tracker, &manager, 10);
             Assert.That(gauge.PolyglotStacks, Is.EqualTo(3));
             Assert.That(gauge.EnochianTimer, Is.EqualTo(30000));
 
             gauge.EnochianActive = false;
-            TimedGaugeHandler.TickRegen(timer, ref elapsed, &manager, 15);
+            TimedGaugeHandler.TickRegen(timer, tracker, &manager, 15);
             Assert.That(gauge.EnochianTimer, Is.Zero);
-            Assert.That(elapsed, Is.Zero);
+            Assert.That(tracker.Timer, Is.Zero);
         }
         finally
         {

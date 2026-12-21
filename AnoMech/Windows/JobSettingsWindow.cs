@@ -56,6 +56,17 @@ internal sealed class JobSettingsWindow : Window
             return;
         }
 
+        if (job == JobId.Sage && level >= 66)
+        {
+            var unlimited = Plugin.Config.UnlimitedToxikon;
+            if (ImGui.Checkbox("Unlimited Toxikon", ref unlimited))
+            {
+                Plugin.Config.UnlimitedToxikon = unlimited;
+                Plugin.Config.Save();
+            }
+            JobPresetHelp.Tooltip("Toxicon does not consume Addersting. This option compensates for incomplete simulation of shield consumption from Eukrasian Diagnosis and Eukrasian Prognosis.");
+        }
+
         var maxMp = (int)Natives.BattleCharas.LocalPlayer.MaxMana;
         if (maxMp <= 0) maxMp = 10000;
         var jobs = Plugin.Config.CombatStartingPresets;

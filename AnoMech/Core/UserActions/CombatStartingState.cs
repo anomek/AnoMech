@@ -7,7 +7,7 @@ using AnoMech.Core.Native.Implementations;
 namespace AnoMech.Core.UserActions;
 
 public enum StartingResource { Mp, Beast, Oath, Soul, Shroud, Heat, Battery, ConfiteorStep, ConfiteorTime,
-    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress }
+    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress, Addersgall, Addersting, AddersgallProgress, KardiaTarget }
 public readonly record struct StartingCharges(int Available, int SecondsToNext);
 public readonly record struct StartingStatus(int Remaining, int Stacks = 0);
 
@@ -91,6 +91,17 @@ internal static class JobStartingState
         {
             player.RemoveStatus(id);
             player.AddStatus(id, value.Remaining, value.Remaining > 0 && value.Stacks > 0 ? (ushort)value.Stacks : null);
+        }
+        if (job == JobId.Sage)
+        {
+            Jobs.SageStateHandler.SetEukrasia(statuses.ContainsKey(2606));
+            var slot = resources.GetValueOrDefault(StartingResource.KardiaTarget);
+            if (slot > 0)
+            {
+                var recipient = slot == 1 ? player : Plugin.Game?.World.Party.ActiveMembers().FirstOrDefault(member =>
+                    member is AnoMech.Core.SimObjects.ISimPartyMember party && (int)party.Role == slot - 2) ?? player;
+                Jobs.SageStateHandler.ApplyKardia(player, recipient);
+            }
         }
         if (job == JobId.BlackMage) blackMage.ApplyStartingState(resources, timers);
         if (job == JobId.Viper) Jobs.ViperStateHandler.SeedReawakened(level, statuses.GetValueOrDefault((ushort)3670).Remaining);

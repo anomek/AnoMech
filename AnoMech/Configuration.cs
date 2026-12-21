@@ -11,6 +11,7 @@ namespace AnoMech;
 public class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 0;
+    public bool UnlimitedToxikon { get; set; }
     public Dictionary<JobId, Dictionary<int, StartingStatePresets<CombatStartingState>>> CombatStartingPresets { get; set; } = [];
 
     

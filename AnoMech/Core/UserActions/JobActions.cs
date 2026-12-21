@@ -245,8 +245,6 @@ internal static unsafe class JobActions
     private static readonly ResourceGauge RprLemureShroud = new() { Read = jgm => jgm->Reaper.LemureShroud, Write = (jgm, v) => jgm->Reaper.LemureShroud = (byte)v, Max = 5 };
     private static readonly ResourceGauge RprVoidShroud = new() { Read = jgm => jgm->Reaper.VoidShroud, Write = (jgm, v) => jgm->Reaper.VoidShroud = (byte)v, Max = 8 };
     private static readonly ResourceGauge SgeAddersting = new() { Read = jgm => jgm->Sage.Addersting, Write = (jgm, v) => jgm->Sage.Addersting = (byte)v, Max = 3 };
-    // The client swaps in the Eukrasian spells off this gauge byte, not off the Eukrasia status.
-    private static readonly ResourceGauge SgeEukrasia = new() { Read = jgm => jgm->Sage.Eukrasia, Write = (jgm, v) => jgm->Sage.Eukrasia = (byte)v, Max = 1 };
     private static readonly ResourceGauge PctPalette = new() { Read = jgm => jgm->Pictomancer.PalleteGauge, Write = (jgm, v) => jgm->Pictomancer.PalleteGauge = (byte)v, Max = 100 };
     private static readonly ResourceGauge PctPaint = new() { Read = jgm => jgm->Pictomancer.Paint, Write = (jgm, v) => jgm->Pictomancer.Paint = (byte)v, Max = 5 };
     private static readonly ResourceGauge BlmPolyglot = new() { Read = jgm => jgm->BlackMage.PolyglotStacks, Write = (jgm, v) => jgm->BlackMage.PolyglotStacks = (byte)v, Max = 3, CapacityAtLevel = level => level < 70 ? 0 : level < 80 ? 1 : level < 98 ? 2 : 3 };
@@ -255,12 +253,13 @@ internal static unsafe class JobActions
     // Gauges with time-based behavior, ticked by TimedGaugeHandler.
     internal static readonly TimedGauge BlackMagePolyglotTimer = new(JobId.BlackMage, BlmPolyglot, 30f, decay: false, writeTimer: (jgm,v) => jgm->BlackMage.EnochianTimer = (short)v, isActive: jgm => jgm->BlackMage.EnochianActive && jgm->BlackMage.ElementStance != 0, continueAtCap: true, countdown: true, useScenarioTime: true);
 
-    internal static readonly TimedGauge WhiteMageLilyTimer = new(JobId.WhiteMage, WhmLily, 20f, decay: false, writeTimer: (jgm,v) => jgm->WhiteMage.LilyTimer = (short)v, isActive: _ => PlayerJob.Level >= 52 && Plugin.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat], useScenarioTime: true);
+    internal static readonly TimedGauge WhiteMageLilyTimer = new(JobId.WhiteMage, WhmLily, 20f, decay: false, writeTimer: (jgm,v) => jgm->WhiteMage.LilyTimer = (short)v, isActive: _ => PlayerJob.Level >= 52 && Plugin.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat], useScenarioTime: true, pauseWhenInactive: true);
 
+    internal static readonly TimedGauge SageGallTimer = new(JobId.Sage, SgeAddersgall, 20f, decay: false, writeTimer: (jgm,v) => jgm->Sage.AddersgallTimer = (short)v, isActive: _ => PlayerJob.Level >= 45, useScenarioTime: true);
     public static readonly TimedGauge[] TimedGauges =
     [
         WhiteMageLilyTimer,        // Healing Lily: +1 every 20s
-        new(JobId.Sage, SgeAddersgall, 20f, decay: false, writeTimer: (jgm, v) => jgm->Sage.AddersgallTimer = (short)v), // Addersgall: +1 every 20s
+        SageGallTimer, // Addersgall: +1 every 20s
         new(JobId.Gunbreaker, GnbComboStep, 30f, decay: true),    // Gnashing Fang combo: resets to 0 after 30s (no visual timer field)
         new(JobId.Paladin, PldConfiteorStep, 30f, decay: true, useScenarioTime: true), // Confiteor route: safety reset if abandoned mid-combo
         new(JobId.DarkKnight, DrkDeliriumStep, 30f, decay: true),  // Scarlet Delirium route: safety reset if abandoned mid-combo
@@ -658,15 +657,24 @@ internal static unsafe class JobActions
         [34685] = [Status(3686, 10f)],                      // Tempera Coat → self-status (enables Tempera Grassa)
 
         // SGE
-        [24290] = [Status(2606, 0f), Gauge(SgeEukrasia, 1)], // Eukrasia (toggle, no-expiry)
-        [24291] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Diagnosis
-        [24292] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Prognosis
-        [24293] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Dosis
-        [24308] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Dosis II
-        [24314] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Dosis III
-        [37032] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Dyskrasia
-        [37034] = [Gauge(SgeEukrasia, -1)],               // Eukrasian Prognosis II
-        [37035] = [Status(3898, 20f), Status(3899, 20f)], // Philosophia + Eudaimonia
+        [24293] = [new DamageOverTimeEffect(2614, 30f, 2615, 2616)],
+        [24308] = [new DamageOverTimeEffect(2615, 30f, 2614, 2616)],
+        [24314] = [new DamageOverTimeEffect(2616, 30f, 3897, 2615)],
+        [37032] = [new DamageOverTimeEffect(3897, 30f, 2616)],
+        [24288] = [TargetStatus(2617, 15f)],
+        [24302] = [TargetStatus(2620, 15f), TargetStatus(2621, 10f)],
+        [24317] = [TargetStatus(2622, 10f)],
+        [24300] = [Status(2611, 30f)],
+        [24291] = [new OwnedBarrierEffect(Jobs.SageStateHandler.DiagnosisBarrier)],
+        [24292] = [new OwnedBarrierEffect(Jobs.SageStateHandler.PrognosisBarrier)],
+        [37034] = [new OwnedBarrierEffect(Jobs.SageStateHandler.PrognosisBarrier)],
+        [24294] = [Status(2610, 15f, 4)],
+        [24298] = [new TargetStatusEffect(2618, 15f, incompatible: 2619), AtLevel(78, TargetStatus(2938, 15f))],
+        [24303] = [new TargetStatusEffect(2619, 15f, incompatible: 2618)],
+        [24305] = [TargetStatus(2612, 15f), TargetStatus(2642, 15f, 5)],
+        [24311] = [TargetStatus(2613, 15f), TargetStatus(2643, 15f, 5)],
+        [24310] = [TargetStatus(3003, 20f), TargetStatus(3365, 30f)],
+        [37035] = [Status(3898, 20f), TargetStatus(3899, 20f)], // Philosophia + Eudaimonia
         [24309] = [Gauge(SgeAddersgall, 1)],              // Rhizomata → +1 Addersgall (passive fill in TimedGauges)
     };
 
@@ -682,6 +690,7 @@ internal static unsafe class JobActions
     {
         [JobId.Paladin] = [AtLevel(35, SetGauge(PldOath, 100))],
         [JobId.WhiteMage] = [AtLevel(52, SetGauge(WhmLily, 3)), AtLevel(74, SetGauge(WhmBloodLily, 3))],
+        [JobId.Sage] = [AtLevel(45, SetGauge(SgeAddersgall, 3)), AtLevel(66, SetGauge(SgeAddersting, 3))],
     };
 
     // status → predicates that clear it. OR-semantics: any match removes the status. The
@@ -757,7 +766,7 @@ internal static unsafe class JobActions
         [155]  = [ActionId(135)],     // Freecure: consumed by Cure II
 
         [3882] = [ActionId(37012)], [1896] = [ActionId(185), ActionId(37013), ActionId(3583), ActionId(7434), ActionId(37015), ActionId(37016)],
-        [2606] = [ActionId(24291), ActionId(24292), ActionId(24293), ActionId(24308), ActionId(24314), ActionId(37032), ActionId(37034)],
+        [2611] = [ActionId(24284), ActionId(24286), ActionId(24291), ActionId(24292), ActionId(24318), ActionId(37034)],
         // VPR
         [3772] = [ActionId(34607), ActionId(34615)], [3672] = [ActionId(34606), ActionId(34614)],
         [3645] = ViperFinisherConsumes, [3646] = ViperFinisherConsumes, [3647] = ViperFinisherConsumes,
@@ -825,6 +834,8 @@ internal static unsafe class JobActions
                 StartingResource.RattlingCoils => VprRattlingCoil,
                 StartingResource.SerpentOffering => VprSerpentOffering,
                 StartingResource.AnguineTribute => VprAnguineTribute,
+                StartingResource.Addersgall => SgeAddersgall,
+                StartingResource.Addersting => SgeAddersting,
                 StartingResource.Lilies => WhmLily,
                 StartingResource.BloodLily => WhmBloodLily,
                 StartingResource.Beast => WarBeast,
@@ -840,6 +851,8 @@ internal static unsafe class JobActions
             };
             gauge?.Set(edit.Gauge, value);
         }
+        if (resources.TryGetValue(StartingResource.AddersgallProgress, out var gallProgress))
+            timers.SeedRegen(SageGallTimer, edit.Gauge, gallProgress);
         if (resources.TryGetValue(StartingResource.LilyProgress, out var lilyProgress))
             timers.SeedRegen(WhiteMageLilyTimer, edit.Gauge, lilyProgress);
         if (resources.TryGetValue(StartingResource.ConfiteorTime, out var remaining))
@@ -914,7 +927,8 @@ internal static unsafe class JobActions
     };
 
     public static bool IsFree(SimPlayer player, uint actionId)
-        => FreeUnder.TryGetValue(actionId, out var status) && player.HasStatus(status);
+        => (PlayerJob.Current == JobId.Sage && PlayerJob.Level >= 66 && Plugin.Config.UnlimitedToxikon && Jobs.SageStateHandler.IsToxikon(actionId)) ||
+           (FreeUnder.TryGetValue(actionId, out var status) && player.HasStatus(status));
 
     public static void ApplyCost(uint actionId)
     {

@@ -18,6 +18,22 @@ internal static class JobPresetHelp
 
     internal static string Resource(StartingResource key) => key switch
     {
+        StartingResource.RattlingCoils => "Coils available for Uncoiled Fury; capacity depends on synced level.",
+        StartingResource.SerpentOffering => "Offerings available for Reawaken.",
+        StartingResource.AnguineTribute => "Remaining generation steps; pair with Reawakened carry-in duration.",
+        StartingResource.ElementStance => "Negative values are Umbral Ice, positive values Astral Fire; zero is neutral.",
+        StartingResource.UmbralHearts => "Hearts available to reduce Astral Fire spell costs.",
+        StartingResource.AstralSoul => "Astral Soul stacks for Flare Star; cleared outside Astral Fire.",
+        StartingResource.Paradox => "1 enables Paradox while in an elemental stance.",
+        StartingResource.Polyglot => "Crystals available for Foul or Xenoglossy.",
+        StartingResource.EnochianProgress => "Seconds of progress toward the next Polyglot.",
+        StartingResource.Lilies => "Lilies for Afflatus healing spells.",
+        StartingResource.BloodLily => "Blood Lily nourishment; three enables Afflatus Misery.",
+        StartingResource.LilyProgress => "Seconds toward the next Lily; paused outside combat.",
+        StartingResource.Addersgall => "Addersgall stacks available for healing abilities.",
+        StartingResource.Addersting => "Addersting stacks available for Toxikon.",
+        StartingResource.AddersgallProgress => "Seconds toward the next Addersgall.",
+        StartingResource.KardiaTarget => "0: none; 1: self; 2-9: MT, OT, H1, H2, M1, M2, R1, R2. Unavailable slots fall back to self.",
         StartingResource.Mp => "MP available when the scenario starts.",
         StartingResource.Beast => "Beast Gauge available for Warrior gauge spenders.",
         StartingResource.Oath => "Oath Gauge available for Sheltron, Intervention or Cover.",

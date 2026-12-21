@@ -42,6 +42,7 @@ public sealed unsafe class UserActions : IUserActions
         new DancerStateHandler(),
         new ViperStateHandler(),
         new WhiteMageStateHandler(),
+        new SageStateHandler(),
         new NinjaStateHandler(),
         new BardStateHandler(),
         new ActionEffectHandler(),
@@ -110,6 +111,8 @@ public sealed unsafe class UserActions : IUserActions
         if (!Enabled || !SimActive) return;
         if (reason == AnoMech.Core.Game.StatusLossReason.Expired)
             handlers.OfType<WhiteMageStateHandler>().Single().OnStatusExpired(target, status.StatusId);
+        if (reason == AnoMech.Core.Game.StatusLossReason.Absorbed)
+            SageStateHandler.OnBarrierSpent(target, status.StatusId, status.SourceObject);
         if (status.StatusId == 3903 && reason is AnoMech.Core.Game.StatusLossReason.Expired or AnoMech.Core.Game.StatusLossReason.Absorbed)
             WhiteMageStateHandler.ApplyDivineAura(target);
     }

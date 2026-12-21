@@ -11,7 +11,7 @@ internal sealed class HasteHandler : IUserActionHandler
     private static readonly AttackTiming Unmodified = new(NormalTiming, NormalTiming);
     private static readonly (JobId Job, ushort Status, AttackTiming Percent)[] StatusHaste =
     [
-        (JobId.BlackMage, 738, new(85, 85)),
+        (JobId.BlackMage, BlackMageStateHandler.CircleOfPower, new(85, 85)),
         (JobId.WhiteMage, 157, new(80, 80)),      // Presence of Mind
         (JobId.Viper, 3669, new(85, 85)),        // Swiftscaled
     ];
