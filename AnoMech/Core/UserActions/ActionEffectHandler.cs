@@ -40,7 +40,9 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
                 ? new ActionEffectTarget(target)
                 : new ActionEffectTarget(target, [ActionEffectEntry.ActionMarker(actionId, role == ComboRole.Continuation)])],
             SourceSequence: am->LastUsedActionSequence));
-        if (PlayerJob.Current == JobId.Machinist && PlayerCombo.MachinistNextState(actionId, role) is { } shot)
+        if (PlayerJob.Current == JobId.Viper && Jobs.ViperBasicCombo.NextState(actionId, role, previousCombo, comboRemaining) is { } viper)
+            PlayerCombo.Seed(viper.Action, viper.Remaining);
+        else if (PlayerJob.Current == JobId.Machinist && PlayerCombo.MachinistNextState(actionId, role) is { } shot)
             PlayerCombo.Seed(shot.Action, shot.Remaining);
         else if (Jobs.PaladinStateHandler.IsConfiteorCombo(actionId) && comboRemaining > 0f)
             PlayerCombo.Seed(previousCombo, comboRemaining);

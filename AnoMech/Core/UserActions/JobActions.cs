@@ -184,6 +184,7 @@ internal static unsafe class JobActions
         Read = jgm => jgm->Viper.RattlingCoilStacks,
         Write = (jgm, v) => jgm->Viper.RattlingCoilStacks = (byte)v,
         Max = 3,
+        CapacityAtLevel = level => level < 82 ? 0 : level < 88 ? 2 : 3,
     };
 
     private static readonly ResourceGauge VprSerpentOffering = new()
@@ -191,6 +192,7 @@ internal static unsafe class JobActions
         Read = jgm => jgm->Viper.SerpentOffering,
         Write = (jgm, v) => jgm->Viper.SerpentOffering = (byte)v,
         Max = 100,
+        CapacityAtLevel = level => level < 90 ? 0 : 100,
     };
 
     private static readonly ResourceGauge VprAnguineTribute = new()
@@ -198,6 +200,7 @@ internal static unsafe class JobActions
         Read = jgm => jgm->Viper.AnguineTribute,
         Write = (jgm, v) => jgm->Viper.AnguineTribute = (byte)v,
         Max = 5,
+        CapacityAtLevel = level => level < 90 ? 0 : level < 96 ? 4 : 5,
     };
 
     // Blood Lily; the healing Lily it's fed from fills passively (a timer, not modelled).
@@ -504,23 +507,23 @@ internal static unsafe class JobActions
         // VPR
         [34620] = [Gauge(VprRattlingCoil, 1)],      // Vicewinder
         [34623] = [Gauge(VprRattlingCoil, 1)],      // Vicepit
-        [34647] = [Gauge(VprRattlingCoil, 1), Status(3671, 30f)],   // Serpent's Ire (+ Ready to Reawaken)
-        [34610] = [Gauge(VprSerpentOffering, 10), Status(3647, 60f)],  // Flanksting Strike (+ Hindstung Venom)
-        [34611] = [Gauge(VprSerpentOffering, 10), Status(3648, 60f)],  // Flanksbane Fang (+ Hindsbane Venom)
-        [34612] = [Gauge(VprSerpentOffering, 10), Status(3646, 60f)],  // Hindsting Strike (+ Flanksbane Venom)
-        [34613] = [Gauge(VprSerpentOffering, 10), Status(3645, 60f)],  // Hindsbane Fang (+ Flankstung Venom)
-        [34618] = [Gauge(VprSerpentOffering, 10), Status(3650, 60f)],  // Jagged Maw (+ Grimskin's Venom)
-        [34619] = [Gauge(VprSerpentOffering, 10), Status(3649, 60f)],  // Bloodied Maw (+ Grimhunter's Venom)
-        [34621] = [Gauge(VprSerpentOffering, 5), Status(3668, 40f), Status(3657, 30f)],   // Hunter's Coil (+ Hunter's Instinct + Hunter's Venom)
-        [34622] = [Gauge(VprSerpentOffering, 5), Status(3669, 40f), Status(3658, 30f)],   // Swiftskin's Coil (+ Swiftscaled + Swiftskin's Venom)
-        [34624] = [Gauge(VprSerpentOffering, 5), Status(3668, 40f), Status(3659, 30f)],   // Hunter's Den (+ Hunter's Instinct + Fellhunter's Venom)
-        [34625] = [Gauge(VprSerpentOffering, 5), Status(3669, 40f), Status(3660, 30f)],   // Swiftskin's Den (+ Swiftscaled + Fellskin's Venom)
-        [34626] = [Gauge(VprAnguineTribute, 5), Status(3670, 30f)],  // Reawaken (+ Reawakened)
+        [34647] = [Gauge(VprRattlingCoil, 1), Unlocks(34626, Status(3671, 30f))],   // Serpent's Ire (+ Ready to Reawaken)
+        [34610] = [ViperFinisher(3647)],  // Flanksting Strike (+ Hindstung Venom)
+        [34611] = [ViperFinisher(3648)],  // Flanksbane Fang (+ Hindsbane Venom)
+        [34612] = [ViperFinisher(3646)],  // Hindsting Strike (+ Flanksbane Venom)
+        [34613] = [ViperFinisher(3645)],  // Hindsbane Fang (+ Flankstung Venom)
+        [34618] = [ViperFinisher(3650)],  // Jagged Maw (+ Grimskin's Venom)
+        [34619] = [ViperFinisher(3649)],  // Bloodied Maw (+ Grimhunter's Venom)
+        [34621] = [Unlocks(34626, Gauge(VprSerpentOffering, 5)), Status(3668, 40f), Unlocks(34636, Status(3657, 30f))],   // Hunter's Coil (+ Hunter's Instinct + Hunter's Venom)
+        [34622] = [Unlocks(34626, Gauge(VprSerpentOffering, 5)), Status(3669, 40f), Unlocks(34637, Status(3658, 30f))],   // Swiftskin's Coil (+ Swiftscaled + Swiftskin's Venom)
+        [34624] = [Unlocks(34626, Gauge(VprSerpentOffering, 5)), Status(3668, 40f), Unlocks(34638, Status(3659, 30f))],   // Hunter's Den (+ Hunter's Instinct + Fellhunter's Venom)
+        [34625] = [Unlocks(34626, Gauge(VprSerpentOffering, 5)), Status(3669, 40f), Unlocks(34639, Status(3660, 30f))],   // Swiftskin's Den (+ Swiftscaled + Fellskin's Venom)
+        [34626] = [BelowLevel(Jobs.ViperStateHandler.TributeUpgradeLevel, SetGauge(VprAnguineTribute, 4)), AtLevel(Jobs.ViperStateHandler.TributeUpgradeLevel, SetGauge(VprAnguineTribute, 5)), Status(3670, 30f)],  // Reawaken (+ Reawakened)
         [34606] = [Status(3772, 60f)], [34614] = [Status(3772, 60f)],  // Steel Fangs/Maw → Honed Reavers
         [34607] = [Status(3672, 60f)], [34615] = [Status(3672, 60f)],  // Reaving Fangs/Maw → Honed Steel
-        [34608] = [Status(3668, 40f)], [34616] = [Status(3668, 40f)],  // Hunter's Sting/Bite → Hunter's Instinct
-        [34609] = [Status(3669, 40f)], [34617] = [Status(3669, 40f)],  // Swiftskin's Sting/Bite → Swiftscaled
-        [34633] = [Status(3665, 60f)],                               // Uncoiled Fury → Poised for Twinfang
+        [34608] = [Combo(Status(3668, 40f))], [34616] = [Combo(Status(3668, 40f))],  // Hunter's Sting/Bite → Hunter's Instinct
+        [34609] = [Combo(Status(3669, 40f))], [34617] = [Combo(Status(3669, 40f))],  // Swiftskin's Sting/Bite → Swiftscaled
+        [34633] = [Unlocks(34644, Status(3665, 60f))],  // Uncoiled Fury → Poised
 
         // WHM — Blood Lily only; casting these needs a Lily (passive gauge, not fed here)
         [16531] = [Gauge(WhmBloodLily, 1)],   // Afflatus Solace
@@ -674,6 +677,7 @@ internal static unsafe class JobActions
     // status → predicates that clear it. OR-semantics: any match removes the status. The
     // dispatcher runs this BEFORE the action's effects, so a line action re-grants after
     // its own weaponskill clear.
+    private static readonly IActionPredicate[] ViperFinisherConsumes = [new ViperFinisherPredicate()];
     private static readonly Dictionary<ushort, IActionPredicate[]> StatusClearedOnAction = new()
     {
         [1842] = [ActionId(16156), AnyWeaponskill()],   // Ready to Rip:   Jugular Rip   or any WS
@@ -746,8 +750,8 @@ internal static unsafe class JobActions
         [2606] = [ActionId(24291), ActionId(24292), ActionId(24293), ActionId(24308), ActionId(24314), ActionId(37032), ActionId(37034)],
         // VPR
         [3772] = [ActionId(34607), ActionId(34615)], [3672] = [ActionId(34606), ActionId(34614)],
-        [3645] = [ActionId(34610)], [3646] = [ActionId(34611)], [3647] = [ActionId(34612)], [3648] = [ActionId(34613)],
-        [3649] = [ActionId(34618)], [3650] = [ActionId(34619)],
+        [3645] = ViperFinisherConsumes, [3646] = ViperFinisherConsumes, [3647] = ViperFinisherConsumes,
+        [3648] = ViperFinisherConsumes, [3649] = ViperFinisherConsumes, [3650] = ViperFinisherConsumes,
         // The other branch or a fresh Vicewinder / Vicepit ends a coil's or den's venom; the follow-ups
         // that spend them (and the Poised buffs) are ViperStateHandler's, as they depend on press order.
         [3657] = [ActionId(34622), ActionId(34620)], [3658] = [ActionId(34621), ActionId(34620)],
@@ -808,6 +812,9 @@ internal static unsafe class JobActions
         {
             var gauge = key switch
             {
+                StartingResource.RattlingCoils => VprRattlingCoil,
+                StartingResource.SerpentOffering => VprSerpentOffering,
+                StartingResource.AnguineTribute => VprAnguineTribute,
                 StartingResource.Beast => WarBeast,
                 StartingResource.Oath => PldOath,
                 StartingResource.Soul => RprSoul,
@@ -927,6 +934,11 @@ internal static unsafe class JobActions
     private static IActionEffect TargetStatus(ushort statusId, float duration, ushort? statusParam = null) => new TargetStatusEffect(statusId, duration, statusParam);
     private static IActionEffect EnemyStatus(ushort statusId, float duration, ushort? statusParam = null) => new EnemyStatusEffect(statusId, duration, statusParam);
     private static IActionEffect Dispel() => new DispelEffect();
+    private sealed class ViperFinisherPredicate : IActionPredicate
+    {
+        public bool Matches(uint actionId) => Jobs.ViperBasicCombo.IsFinisher(actionId) && PlayerCombo.IsActiveContinuation(actionId);
+    }
+    private static IActionEffect ViperFinisher(ushort venom) => Combo(AtLevel(90, Gauge(VprSerpentOffering, 10)), Status(venom, 60f));
     private static IActionEffect Combo(params IActionEffect[] inner) => new ComboEffect(inner);
     private static IActionEffect Random(float chance, params IActionEffect[] inner) => new RandomEffect(chance, inner);
     private static IActionEffect AtLevel(int level, params IActionEffect[] inner) => new LevelEffect(level, inner);

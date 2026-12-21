@@ -7,7 +7,7 @@ using AnoMech.Core.Native.Implementations;
 namespace AnoMech.Core.UserActions;
 
 public enum StartingResource { Mp, Beast, Oath, Soul, Shroud, Heat, Battery, ConfiteorStep, ConfiteorTime,
-    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery }
+    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute }
 public readonly record struct StartingCharges(int Available, int SecondsToNext);
 public readonly record struct StartingStatus(int Remaining, int Stacks = 0);
 
@@ -75,6 +75,14 @@ internal static class JobStartingState
             if (lemure > 0) statuses.Remove(3860);
             else { statuses.Remove(2590); statuses.Remove(2591); statuses.Remove(3857); }
         }
+        KeepOne(statuses, 3672, 3772);
+        KeepOne(statuses, 3645, 3646, 3647, 3648, 3649, 3650);
+        if (resources.TryGetValue(StartingResource.AnguineTribute, out var tribute))
+        {
+            if (tribute == 0) statuses.Remove(3670);
+            if (!statuses.ContainsKey(3670)) resources[StartingResource.AnguineTribute] = 0;
+            else statuses.Remove(3671);
+        }
         JobActions.ApplyStartingGauges(resources, timers);
         if (rules.Combos.Any(rule => rule.Action == preset.ComboAction && rule.Level <= level) && preset.ComboTime > 0)
             PlayerCombo.Seed(preset.ComboAction, Math.Clamp(preset.ComboTime, 1, 30));
@@ -84,6 +92,7 @@ internal static class JobStartingState
             player.RemoveStatus(id);
             player.AddStatus(id, value.Remaining, value.Remaining > 0 && value.Stacks > 0 ? (ushort)value.Stacks : null);
         }
+        if (job == JobId.Viper) Jobs.ViperStateHandler.SeedReawakened(level, statuses.GetValueOrDefault((ushort)3670).Remaining);
         RecastTimes.SeedAfterReset(rules.Recasts.Where(rule => rule.Level <= level)
             .Select(rule =>
             {

@@ -10,6 +10,8 @@ internal readonly record struct StartingResourceRule(StartingResource Key, strin
     internal int MaxAt(int level, int maxMp) => Key switch
     {
         Mp => maxMp,
+        RattlingCoils when level < 88 => 2,
+        AnguineTribute when level < 96 => 4,
         MachinistSummonSeconds when level < 80 => 10,
         _ => Max,
     };
@@ -111,6 +113,16 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
              new(3860, "Perfectio Parata", 100, 30), new(2845, "Enhanced Harpe", 20, 10), new(2593, "Enshrouded", 80, 30),
              new(2590, "Enhanced Void Reaping", 80, 30), new(2591, "Enhanced Cross Reaping", 80, 30), new(3857, "Oblatio", 92, 30)])
         { Combos = [new(24373, "After Slice", 5), new(24374, "After Waxing Slice", 30), new(24376, "After Spinning Scythe", 45)] },
+
+        [JobId.Viper] = new(
+            [new(RattlingCoils, "Rattling Coils", 82, 3), new(SerpentOffering, "Serpent Offerings", 90, 100), new(AnguineTribute, "Anguine Tribute", 90, 5)],
+            [new(34620, "Vicewinder / Vicepit", 65, 40, 2), new(34646, "Slither", 40, 30, 2, Trait: 84, TraitCharges: 3),
+             new(34647, "Serpent's Ire", 86, 120), ..MeleeRole],
+            [new(3668, "Hunter's Instinct", 5, 40), new(3669, "Swiftscaled", 20, 40), new(3671, "Ready to Reawaken", 90, 30), new(3670, "Reawakened", 90, 30)])
+        { Combos = [new(34606, "After Steel Fangs", 5), new(34607, "After Reaving Fangs", 10),
+            new(34608, "After Hunter's Sting", 30), new(34609, "After Swiftskin's Sting", 30),
+            new(34614, "After Steel Maw", 40), new(34615, "After Reaving Maw", 40),
+            new(34616, "After Hunter's Bite", 50), new(34617, "After Swiftskin's Bite", 50)] },
 
         [JobId.Machinist] = new(
             [new(Heat, "Heat", 30, 100), new(Battery, "Battery", 40, 100),
