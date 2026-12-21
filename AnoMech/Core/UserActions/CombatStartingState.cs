@@ -46,7 +46,7 @@ internal static class JobStartingState
         var maxMp = (int)Natives.BattleCharas.LocalPlayer.MaxMana;
         var resources = rules.Resources.Where(rule => level >= rule.Level).ToDictionary(rule => rule.Key,
             rule => Math.Clamp(preset.Resources.GetValueOrDefault(rule.Key, rule.Key == StartingResource.Mp ? maxMp : rule.Default),
-                0, rule.Key == StartingResource.Mp ? maxMp : rule.Key == StartingResource.MachinistSummonSeconds && level < 80 ? 10 : rule.Max));
+                0, rule.MaxAt(level, maxMp)));
         var statuses = new Dictionary<ushort, StartingStatus>();
         foreach (var rule in rules.Statuses.Where(rule => level >= rule.Level))
         {

@@ -46,4 +46,40 @@ public class WaveOneTests
         Assert.That(seed.Total, Is.EqualTo(60f));
         Assert.That(seed.Elapsed, Is.EqualTo(elapsed));
     }
+
+    [TestCase(100, 70, 70)]
+    [TestCase(100, 80, 80)]
+    [TestCase(100, 90, 90)]
+    [TestCase(90, 100, 90)]
+    [TestCase(100, 0, 100)]
+    public void PresetLevelMatchesNativeSync(int actual, int sync, int expected)
+        => Assert.That(CombatStartingRules.ScenarioLevel(actual, sync), Is.EqualTo(expected));
+
+    [TestCase(70, false)]
+    [TestCase(80, false)]
+    [TestCase(83, false)]
+    [TestCase(84, true)]
+    [TestCase(90, true)]
+    [TestCase(100, true)]
+    public void EquilibriumPresetFollowsEnhancedTrait(int level, bool available)
+    {
+        var rule = System.Linq.Enumerable.Single(CombatStartingRules.ForJob(JobId.Warrior)!.Statuses, rule => rule.Id == 2681);
+        Assert.That(level >= rule.Level, Is.EqualTo(available));
+        Assert.That(rule.Duration, Is.EqualTo(15));
+    }
+
+    [TestCase(70, "Vengeance", "Rook Autoturret", 10)]
+    [TestCase(80, "Vengeance", "Automaton Queen", 12)]
+    [TestCase(90, "Vengeance", "Automaton Queen", 12)]
+    [TestCase(100, "Damnation", "Automaton Queen", 12)]
+    public void PresetLabelsAndSummonCapFollowSync(int level, string war, string mch, int seconds)
+    {
+        var vengeance = System.Linq.Enumerable.Single(CombatStartingRules.ForJob(JobId.Warrior)!.Recasts, rule => rule.Action == 44);
+        var rook = System.Linq.Enumerable.Single(CombatStartingRules.ForJob(JobId.Machinist)!.Recasts, rule => rule.Action == 2864);
+        var timer = System.Linq.Enumerable.Single(CombatStartingRules.ForJob(JobId.Machinist)!.Resources,
+            rule => rule.Key == StartingResource.MachinistSummonSeconds);
+        Assert.That(vengeance.NameAt(level), Is.EqualTo(war));
+        Assert.That(rook.NameAt(level), Is.EqualTo(mch));
+        Assert.That(timer.MaxAt(level, 10000), Is.EqualTo(seconds));
+    }
 }

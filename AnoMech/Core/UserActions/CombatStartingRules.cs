@@ -5,10 +5,43 @@ using static AnoMech.Core.UserActions.StartingResource;
 namespace AnoMech.Core.UserActions;
 
 internal readonly record struct StartingComboRule(uint Action, string Name, int Level);
-internal readonly record struct StartingResourceRule(StartingResource Key, string Name, int Level, int Max, int Default = 0);
+internal readonly record struct StartingResourceRule(StartingResource Key, string Name, int Level, int Max, int Default = 0)
+{
+    internal int MaxAt(int level, int maxMp) => Key switch
+    {
+        Mp => maxMp,
+        MachinistSummonSeconds when level < 80 => 10,
+        _ => Max,
+    };
+
+    internal string NameAt(int level) => Key switch
+    {
+        MachinistSummonSeconds => level < 80 ? "Rook time remaining" : "Queen time remaining",
+        MachinistSummonBattery => level < 80 ? "Rook deployment Battery" : "Queen deployment Battery",
+        _ => Name,
+    };
+}
 internal readonly record struct StartingCooldownRule(uint Action, string Name, int Level, int Recharge, int Charges = 1,
     int Trait = 0, int TraitRecharge = 0, int TraitCharges = 0)
 {
+    internal string NameAt(int level) => Action switch
+    {
+        38 => level >= 70 ? "Inner Release" : "Berserk",
+        44 => level >= 92 ? "Damnation" : "Vengeance",
+        3551 => level >= 82 ? "Bloodwhetting / Nascent Flash" : level >= 76 ? "Raw Intuition / Nascent Flash" : "Raw Intuition",
+        7387 => level >= 86 ? "Upheaval / Orogeny" : "Upheaval",
+        7383 => level >= 96 ? "Imperator" : "Requiescat",
+        29 => level >= 86 ? "Expiacion" : "Spirits Within",
+        3542 => level >= 82 ? "Holy Sheltron" : "Sheltron",
+        17 => level >= 92 ? "Guardian" : "Sentinel",
+        2874 => level >= 92 ? "Double Check" : "Gauss Round",
+        2890 => level >= 92 ? "Checkmate" : "Ricochet",
+        2872 => level >= 76 ? "Air Anchor" : "Hot Shot",
+        2864 => level >= 80 ? "Automaton Queen" : "Rook Autoturret",
+        16498 => level >= 72 ? "Drill / Bioblaster" : "Drill",
+        _ => Name,
+    };
+
     internal int RechargeAt(int level) => TraitRecharge > 0 && level >= Trait ? TraitRecharge : Recharge;
     internal int ChargesAt(int level) => TraitCharges > 0 && level >= Trait ? TraitCharges : Charges;
     internal StartingCharges Normalize(StartingCharges state, int level)
@@ -23,6 +56,7 @@ internal readonly record struct StartingStatusRule(ushort Id, string Name, int L
 internal sealed record CombatStartingRules(StartingResourceRule[] Resources, StartingCooldownRule[] Recasts, StartingStatusRule[] Statuses)
 {
     internal StartingComboRule[] Combos { get; init; } = [];
+    internal static int ScenarioLevel(int actual, int sync) => sync > 0 ? Math.Min(actual, sync) : actual;
     internal static CombatStartingRules? ForJob(JobId job) => Rules.GetValueOrDefault(job);
 
     private static readonly StartingCooldownRule[] TankRole =
@@ -48,7 +82,7 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
             [new(91, "Defiance", 10, 0), new(2677, "Surging Tempest", 40, 60), new(1897, "Nascent Chaos", 72, 30),
              new(1177, "Inner Release", 70, 15, 3), new(2663, "Inner Strength", 70, 15),
              new(3833, "Burgeoning Fury", 96, 30, 2), new(3901, "Wrathful", 96, 30),
-             new(2624, "Primal Rend Ready", 90, 30), new(3834, "Primal Ruination Ready", 100, 20)])
+             new(2681, "Equilibrium", 84, 15), new(2624, "Primal Rend Ready", 90, 30), new(3834, "Primal Ruination Ready", 100, 20)])
         { Combos = [new(31, "After Heavy Swing", 4), new(37, "After Maim", 26), new(41, "After Overpower", 40)] },
 
         [JobId.Paladin] = new(
