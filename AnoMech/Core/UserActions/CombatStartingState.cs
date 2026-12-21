@@ -7,7 +7,7 @@ using AnoMech.Core.Native.Implementations;
 namespace AnoMech.Core.UserActions;
 
 public enum StartingResource { Mp, Beast, Oath, Soul, Shroud, Heat, Battery, ConfiteorStep, ConfiteorTime,
-    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute }
+    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress }
 public readonly record struct StartingCharges(int Available, int SecondsToNext);
 public readonly record struct StartingStatus(int Remaining, int Stacks = 0);
 
@@ -35,7 +35,7 @@ public sealed record CombatStartingState
 
 internal static class JobStartingState
 {
-    internal static void Apply(TimedGaugeHandler timers)
+    internal static void Apply(TimedGaugeHandler timers, Jobs.BlackMageStateHandler blackMage)
     {
         var job = PlayerJob.Current;
         var level = PlayerJob.Level;
@@ -46,7 +46,7 @@ internal static class JobStartingState
         var maxMp = (int)Natives.BattleCharas.LocalPlayer.MaxMana;
         var resources = rules.Resources.Where(rule => level >= rule.Level).ToDictionary(rule => rule.Key,
             rule => Math.Clamp(preset.Resources.GetValueOrDefault(rule.Key, rule.Key == StartingResource.Mp ? maxMp : rule.Default),
-                0, rule.MaxAt(level, maxMp)));
+                rule.Min, rule.MaxAt(level, maxMp)));
         var statuses = new Dictionary<ushort, StartingStatus>();
         foreach (var rule in rules.Statuses.Where(rule => level >= rule.Level))
         {
@@ -92,6 +92,7 @@ internal static class JobStartingState
             player.RemoveStatus(id);
             player.AddStatus(id, value.Remaining, value.Remaining > 0 && value.Stacks > 0 ? (ushort)value.Stacks : null);
         }
+        if (job == JobId.BlackMage) blackMage.ApplyStartingState(resources, timers);
         if (job == JobId.Viper) Jobs.ViperStateHandler.SeedReawakened(level, statuses.GetValueOrDefault((ushort)3670).Remaining);
         RecastTimes.SeedAfterReset(rules.Recasts.Where(rule => rule.Level <= level)
             .Select(rule =>

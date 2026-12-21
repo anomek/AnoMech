@@ -7,9 +7,11 @@ namespace AnoMech.Core.UserActions;
 internal readonly record struct StartingComboRule(uint Action, string Name, int Level);
 internal readonly record struct StartingResourceRule(StartingResource Key, string Name, int Level, int Max, int Default = 0)
 {
+    internal int Min => Key == ElementStance ? -3 : Key == MachinistSummonBattery ? 50 : 0;
     internal int MaxAt(int level, int maxMp) => Key switch
     {
         Mp => maxMp,
+        Polyglot => level < 80 ? 1 : level < 98 ? 2 : 3,
         RattlingCoils when level < 88 => 2,
         AnguineTribute when level < 96 => 4,
         MachinistSummonSeconds when level < 80 => 10,
@@ -113,6 +115,15 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
              new(3860, "Perfectio Parata", 100, 30), new(2845, "Enhanced Harpe", 20, 10), new(2593, "Enshrouded", 80, 30),
              new(2590, "Enhanced Void Reaping", 80, 30), new(2591, "Enhanced Cross Reaping", 80, 30), new(3857, "Oblatio", 92, 30)])
         { Combos = [new(24373, "After Slice", 5), new(24374, "After Waxing Slice", 30), new(24376, "After Spinning Scythe", 45)] },
+
+        [JobId.BlackMage] = new(
+            [new(Mp, "MP", 1, 10000), new(ElementStance, "Element stance (-3=UI3, 0=neutral, 3=AF3)", 1, 3),
+             new(UmbralHearts, "Umbral Hearts", 58, 3), new(AstralSoul, "Astral Soul", 100, 6),
+             new(Paradox, "Paradox ready", 90, 1), new(Polyglot, "Polyglot", 70, 3), new(EnochianProgress, "Polyglot progress", 70, 29)],
+            [new(3573, "Ley Lines", 52, 120, Trait: 96, TraitCharges: 2), new(7421, "Triplecast", 66, 60, 2),
+             new(158, "Manafont", 30, 180, Trait: 84, TraitRecharge: 120), new(25796, "Amplifier", 86, 120),
+             new(157, "Manaward", 30, 120), new(7560, "Addle", 8, 90), new(7561, "Swiftcast", 18, 60, Trait: 94, TraitRecharge: 40)],
+            [new(165, "Firestarter", 42, 0), new(3870, "Thunderhead", 6, 0), new(1211, "Triplecast", 66, 15, 3)]),
 
         [JobId.Viper] = new(
             [new(RattlingCoils, "Rattling Coils", 82, 3), new(SerpentOffering, "Serpent Offerings", 90, 100), new(AnguineTribute, "Anguine Tribute", 90, 5)],

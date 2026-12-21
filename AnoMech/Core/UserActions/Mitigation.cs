@@ -60,6 +60,7 @@ public readonly record struct Mitigation(
         [1457] = new(ShieldHp: 0.15f), // Shake It Off
         [863]  = new(Damage: 0.80f),   // Land Waker
 
+        [168] = new(ShieldHp: 0.30f), // Manaward
         [2596] = new(ShieldHp: 0.10f), // Crest of Time Borrowed
 
         // DRK

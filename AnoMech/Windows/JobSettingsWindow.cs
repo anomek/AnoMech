@@ -52,7 +52,7 @@ internal sealed class JobSettingsWindow : Window
 
         if (level is not (70 or 80 or 90 or 100) || CombatStartingRules.ForJob(job) is not { } rules)
         {
-            ImGui.TextWrapped("Starting presets are available for Warrior, Paladin, Reaper and Machinist at levels 70, 80, 90 and 100.");
+            ImGui.TextWrapped("Starting presets are available for Warrior, Paladin, Reaper, Machinist, Viper, Black Mage, White Mage and Sage at levels 70, 80, 90 and 100.");
             return;
         }
 
@@ -70,7 +70,7 @@ internal sealed class JobSettingsWindow : Window
         foreach (var rule in rules.Resources.Where(rule => rule.Level <= level))
         {
             var value = draft.Resources.GetValueOrDefault(rule.Key, rule.Key == StartingResource.Mp ? maxMp : rule.Default);
-            var min = rule.Key == StartingResource.MachinistSummonBattery ? 50 : 0;
+            var min = rule.Min;
             var format = rule.Key is StartingResource.ConfiteorTime or StartingResource.MachinistSummonSeconds ? "%d s" : "%d";
             draft.Resources[rule.Key] = Slider(rule.NameAt(level), value, rule.MaxAt(level, maxMp),
                 JobPresetHelp.Resource(rule.Key), format, min);

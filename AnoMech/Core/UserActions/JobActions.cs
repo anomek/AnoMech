@@ -249,10 +249,12 @@ internal static unsafe class JobActions
     private static readonly ResourceGauge SgeEukrasia = new() { Read = jgm => jgm->Sage.Eukrasia, Write = (jgm, v) => jgm->Sage.Eukrasia = (byte)v, Max = 1 };
     private static readonly ResourceGauge PctPalette = new() { Read = jgm => jgm->Pictomancer.PalleteGauge, Write = (jgm, v) => jgm->Pictomancer.PalleteGauge = (byte)v, Max = 100 };
     private static readonly ResourceGauge PctPaint = new() { Read = jgm => jgm->Pictomancer.Paint, Write = (jgm, v) => jgm->Pictomancer.Paint = (byte)v, Max = 5 };
-    private static readonly ResourceGauge BlmPolyglot = new() { Read = jgm => jgm->BlackMage.PolyglotStacks, Write = (jgm, v) => jgm->BlackMage.PolyglotStacks = (byte)v, Max = 3 };
+    private static readonly ResourceGauge BlmPolyglot = new() { Read = jgm => jgm->BlackMage.PolyglotStacks, Write = (jgm, v) => jgm->BlackMage.PolyglotStacks = (byte)v, Max = 3, CapacityAtLevel = level => level < 70 ? 0 : level < 80 ? 1 : level < 98 ? 2 : 3 };
     private static readonly ResourceGauge PldOath = new() { Read = jgm => jgm->Paladin.OathGauge, Write = (jgm, v) => jgm->Paladin.OathGauge = (byte)v, Max = 100 };
 
     // Gauges with time-based behavior, ticked by TimedGaugeHandler.
+    internal static readonly TimedGauge BlackMagePolyglotTimer = new(JobId.BlackMage, BlmPolyglot, 30f, decay: false, writeTimer: (jgm,v) => jgm->BlackMage.EnochianTimer = (short)v, isActive: jgm => jgm->BlackMage.EnochianActive && jgm->BlackMage.ElementStance != 0, continueAtCap: true, countdown: true, useScenarioTime: true);
+
     public static readonly TimedGauge[] TimedGauges =
     [
         new(JobId.WhiteMage, WhmLily, 20f, decay: false, writeTimer: (jgm, v) => jgm->WhiteMage.LilyTimer = (short)v),        // Healing Lily: +1 every 20s
@@ -260,7 +262,7 @@ internal static unsafe class JobActions
         new(JobId.Gunbreaker, GnbComboStep, 30f, decay: true),    // Gnashing Fang combo: resets to 0 after 30s (no visual timer field)
         new(JobId.Paladin, PldConfiteorStep, 30f, decay: true, useScenarioTime: true), // Confiteor route: safety reset if abandoned mid-combo
         new(JobId.DarkKnight, DrkDeliriumStep, 30f, decay: true),  // Scarlet Delirium route: safety reset if abandoned mid-combo
-        new(JobId.BlackMage, BlmPolyglot, 30f, decay: false),     // Polyglot: +1/30s (real gen needs active Enochian; approximated as always-on in-sim)
+        BlackMagePolyglotTimer,
     ];
 
     public const uint Sprint = 3, ArmsLength = 7548, Surecast = 7559, Provoke = 7533;
@@ -607,11 +609,8 @@ internal static unsafe class JobActions
         [3559]  = [Status(2216, 45f)],                    // the Wanderer's Minuet
 
         // BLM
-        [141]  = [Random(0.4f, Status(165, 30f)), Status(3870, 30f)],   // Fire → Firestarter (40%) + Thunderhead (stance entry)
-        [3573] = [Status(737, 20f)],   // Ley Lines
-        [158]  = [Status(3870, 30f)],  // Manafont → Thunderhead
-        [142]  = [Status(3870, 30f)], [149]  = [Status(3870, 30f)], [152] = [Status(3870, 30f)], [154] = [Status(3870, 30f)], // Blizzard / Transpose / Fire III / Blizzard III → Thunderhead (stance entry)
-        [25796] = [Gauge(BlmPolyglot, 1)],  // Amplifier → +1 Polyglot (spent by Foul/Xenoglossy via CostGauges)
+        [25796] = [new BlmAmplifierEffect(BlmPolyglot)],
+        [157] = [Status(168, 20f)],
 
         // SMN
         [25801] = [Status(2703, 20f), Status(3873, 30f)],  // Searing Light + Ruby's Glimmer
@@ -939,6 +938,15 @@ internal static unsafe class JobActions
         public bool Matches(uint actionId) => Jobs.ViperBasicCombo.IsFinisher(actionId) && PlayerCombo.IsActiveContinuation(actionId);
     }
     private static IActionEffect ViperFinisher(ushort venom) => Combo(AtLevel(90, Gauge(VprSerpentOffering, 10)), Status(venom, 60f));
+    private sealed class BlmAmplifierEffect(ResourceGauge gauge) : IActionEffect
+    {
+        public void Apply(ActionContext ctx)
+        {
+            if (!ctx.CasterIsPlayer) return;
+            using var edit = JobGaugeEdit.Begin();
+            if (edit.Gauge != null && edit.Gauge->BlackMage.EnochianActive) gauge.Add(edit.Gauge, 1);
+        }
+    }
     private static IActionEffect Combo(params IActionEffect[] inner) => new ComboEffect(inner);
     private static IActionEffect Random(float chance, params IActionEffect[] inner) => new RandomEffect(chance, inner);
     private static IActionEffect AtLevel(int level, params IActionEffect[] inner) => new LevelEffect(level, inner);

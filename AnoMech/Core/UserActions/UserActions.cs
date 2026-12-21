@@ -29,12 +29,12 @@ public sealed unsafe class UserActions : IUserActions
         new CastTimeHandler(),
         new ManaHandler(),
         new MachinistStateHandler(), // Capture summon Battery before the generic cost pass.
+        new BlackMageStateHandler(),
         new JobActionHandler(),
         new PaladinStateHandler(),
         new ReaperStateHandler(),
         new LimitBreakHandler(),
         new SamuraiStateHandler(),
-        new BlackMageStateHandler(),
         new SummonerStateHandler(),
         new AstrologianStateHandler(),
         new MonkStateHandler(),
@@ -106,6 +106,7 @@ public sealed unsafe class UserActions : IUserActions
     {
         Enabled = false;
         handlers.OfType<HasteHandler>().Single().OnSessionEnd();
+        handlers.OfType<BlackMageStateHandler>().Single().OnSessionEnd();
     }
 
     // Called by Game at scenario start.
@@ -114,7 +115,7 @@ public sealed unsafe class UserActions : IUserActions
         pendingResolve = false;
         if (!SimActive) return;
         foreach (var handler in handlers) if (Runs(handler)) handler.OnScenarioStart();
-        if (Enabled) JobStartingState.Apply(handlers.OfType<TimedGaugeHandler>().Single());
+        if (Enabled) JobStartingState.Apply(handlers.OfType<TimedGaugeHandler>().Single(), handlers.OfType<BlackMageStateHandler>().Single());
     }
 
     // Called by Game when the sim zone first loads (a true session start, not a restart within
