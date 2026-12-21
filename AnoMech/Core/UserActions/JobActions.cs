@@ -334,6 +334,7 @@ internal static unsafe class JobActions
         // mitigation:
         [43]    = [Status(409, 10f)],          // Holmgang
         [44]    = [Status(89, 15f)], [36923] = [Status(3832, 15f)],   // Vengeance / Damnation → Damnation
+        [3552]  = [AtLevel(84, Status(2681, 15f))], // Equilibrium
         [40]    = [Status(87, 10f)],           // Thrill of Battle
         [7388]  = [new Jobs.ShakeItOffEffect(), TargetStatus(2108, 15f)],   // Shake It Off (+ Over Time)
         [3551]  = [Status(735, 6f)],   // Raw Intuition → Bloodwhetting + Stem the Flow + Stem the Tide
