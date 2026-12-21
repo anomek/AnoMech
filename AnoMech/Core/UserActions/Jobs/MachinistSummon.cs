@@ -18,13 +18,15 @@ internal sealed class MachinistSummon(SimEnemy actor, bool queen, byte level)
     private float nextAction = queen ? 4f : 2f;
     private SimEnemy? target;
 
+    internal bool CanOrder => phase == Phase.Attacking && actor.IsActive && !actor.PacketSpawnFailed;
+
     internal void RequestFinisher()
     {
         if (phase == Phase.Attacking) phase = Phase.FinisherRequested;
     }
 
     // True while there is still a visible summon or a pending spawn.
-    internal bool Tick(SimWorld world, float delta)
+    internal bool Tick(SimWorld world, float delta, ulong? selectedTargetId)
     {
         if (!actor.IsActive || actor.PacketSpawnFailed) return false;
         if (actor.PacketSpawnPending) return true;
@@ -33,7 +35,7 @@ internal sealed class MachinistSummon(SimEnemy actor, bool queen, byte level)
         if (phase != Phase.FinisherRequested && nextAction > 0f) return true;
         if (phase == Phase.ShuttingDown) return false;
 
-        target = FindTarget(world);
+        target = FindTarget(world, selectedTargetId);
         if (phase == Phase.ColliderPending)
         {
             if (target != null) Play(CrownedCollider, target);
@@ -68,12 +70,12 @@ internal sealed class MachinistSummon(SimEnemy actor, bool queen, byte level)
         return true;
     }
 
-    private SimEnemy? FindTarget(SimWorld world)
+    private SimEnemy? FindTarget(SimWorld world, ulong? selectedTargetId)
     {
         if (target is { } current && CanAttack(current)) return current;
-        return Plugin.TargetManager?.Target is { } selected
+        return selectedTargetId is { } selected
             ? world.Children.OfType<SimEnemy>()
-                .FirstOrDefault(enemy => (ulong)enemy.GameObjectId == selected.GameObjectId && CanAttack(enemy))
+                .FirstOrDefault(enemy => (ulong)enemy.GameObjectId == selected && CanAttack(enemy))
             : null;
     }
 
@@ -98,6 +100,8 @@ internal sealed class MachinistSummon(SimEnemy actor, bool queen, byte level)
         actor.SetTarget(enemy, follow: false);
         actor.Face(enemy);
         actor.PlayAction(action, animationLock, enemy);
+        if (action is PileBunker or CrownedCollider or RookOverload)
+            DiagnosticLog.Info($"[MachinistSummon] Finisher action {action} sent to {enemy.GameObjectId}.");
     }
 
     internal void Despawn() => actor.Despawn();

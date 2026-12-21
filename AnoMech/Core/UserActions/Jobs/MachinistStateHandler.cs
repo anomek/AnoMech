@@ -69,6 +69,7 @@ internal sealed unsafe class MachinistStateHandler : IUserActionHandler
                 SpawnSummon(Plugin.Game.World, player, actionId == 16501, (byte)PlayerJob.Level);
                 break;
             case 7415 or 16502:
+                if (summonRemaining <= 0f || summon is not { CanOrder: true }) return;
                 summonRemaining = 0f;
                 summon?.RequestFinisher();
                 using (var edit = JobGaugeEdit.Begin())
@@ -133,7 +134,7 @@ internal sealed unsafe class MachinistStateHandler : IUserActionHandler
         else if (summon is { } deployed)
         {
             if (summonRemaining <= 0f) deployed.RequestFinisher();
-            if (!game.Paused && !deployed.Tick(game.World, simulationDelta)) DespawnSummon();
+            if (!game.Paused && !deployed.Tick(game.World, simulationDelta, Plugin.TargetManager?.Target?.GameObjectId)) DespawnSummon();
         }
         var overheat = player.Dead ? null : player.FindStatus(Overheated);
         gauge.OverheatTimeRemaining = (short)((overheat?.RemainingTime ?? 0f) * 1000f);
@@ -147,9 +148,21 @@ internal sealed unsafe class MachinistStateHandler : IUserActionHandler
     }
 
     public uint? AdjustActionId(uint actionId)
+        => PlayerJob.Current == JobId.Machinist && summonRemaining > 0f && summon is { CanOrder: true }
+            && actionId is 2864 or 16501 ? OverdriveAt(PlayerJob.Level) : null;
+
+    internal static uint OverdriveAt(int level) => level >= 80 ? 16502u : 7415u;
+
+    // The simulated actor is not registered as a native pet. Lift the refusal only for the
+    // active summon, and preserve the Overdrive action's own recast (distinct from deployment).
+    public uint? AdjustActionStatus(ActionType actionType, uint actionId, bool checkRecast)
     {
-        if (PlayerJob.Current != JobId.Machinist || summonRemaining <= 0f || actionId is not (2864 or 16501)) return null;
-        return PlayerJob.Level >= 80 ? 16502u : 7415u;
+        if (actionType != ActionType.Action || PlayerJob.Current != JobId.Machinist ||
+            Plugin.Game?.Player is not { Dead: false } || summonRemaining <= 0f || summon is not { CanOrder: true }) return null;
+        var overdrive = OverdriveAt(PlayerJob.Level);
+        if (actionId != overdrive && actionId is not (2864 or 16501)) return null;
+        var manager = ActionManager.Instance();
+        return manager == null || (checkRecast && manager->IsRecastTimerActive(ActionType.Action, overdrive)) ? null : 0u;
     }
 
     private void SpawnSummon(SimWorld world, SimPlayer player, bool queen, byte level)
