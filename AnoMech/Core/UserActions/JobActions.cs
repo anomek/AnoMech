@@ -268,6 +268,7 @@ internal static unsafe class JobActions
 
     private static readonly Dictionary<uint, IActionEffect[]> Actions = new()
     {
+        [7562] = [Status(1204, 21f)], // Lucid Dreaming
         // All jobs
         [Sprint]     = [Status(SprintStatus, 10f, 30)],   // Param = speed
         [ArmsLength] = [Status(1209, 6f)],
