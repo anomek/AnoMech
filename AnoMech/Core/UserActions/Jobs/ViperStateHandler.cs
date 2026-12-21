@@ -29,7 +29,7 @@ internal sealed unsafe class ViperStateHandler : IUserActionHandler
         if (jgm == null) return;
         var g = &jgm->Viper;
 
-        g->SerpentComboState = ExpireBasicComboFollowUp(g->SerpentComboState, actionId);
+        g->SerpentComboState = ExpireFollowUp(g->SerpentComboState, actionId);
 
         switch (actionId)
         {
@@ -79,8 +79,8 @@ internal sealed unsafe class ViperStateHandler : IUserActionHandler
         }
     }
 
-    internal static byte ExpireBasicComboFollowUp(byte followUps, uint actionId)
-        => (SerpentCombo)(followUps >> 2) is (SerpentCombo.DeathRattle or SerpentCombo.LastLash) && Gcd.Matches(actionId)
+    internal static byte ExpireFollowUp(byte followUps, uint actionId)
+        => Gcd.Matches(actionId) && (followUps >> 2) is ((int)SerpentCombo.DeathRattle or (int)SerpentCombo.LastLash or CoilTwins or DenTwins or UncoiledTwins)
             ? (byte)0 : followUps;
 
     public void OnTick(float deltaSeconds)
@@ -136,8 +136,16 @@ internal sealed unsafe class ViperStateHandler : IUserActionHandler
     private static void Generation(ViperGauge* g, uint actionId, SerpentCombo legacy)
     {
         ArmTail(g, actionId, legacy);
-        g->DreadCombo = legacy == SerpentCombo.FourthLegacy ? 0 : g->DreadCombo + 1;
+        g->DreadCombo = NextGenerationStep(legacy);
     }
+
+    internal static DreadCombo NextGenerationStep(SerpentCombo legacy) => legacy switch
+    {
+        SerpentCombo.FirstLegacy => (DreadCombo)(ReawakenedStep + 1),
+        SerpentCombo.SecondLegacy => (DreadCombo)(ReawakenedStep + 2),
+        SerpentCombo.ThirdLegacy => (DreadCombo)(ReawakenedStep + 3),
+        _ => 0,
+    };
 
     private static void Open(ViperGauge* g, DreadCombo window)
     {

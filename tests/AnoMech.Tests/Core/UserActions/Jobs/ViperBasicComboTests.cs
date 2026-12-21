@@ -1,5 +1,6 @@
 using AnoMech.Core.UserActions;
 using AnoMech.Core.UserActions.Jobs;
+using FFXIVClientStructs.FFXIV.Client.Game.Gauge;
 
 namespace AnoMech.Tests;
 
@@ -43,5 +44,39 @@ public sealed class ViperBasicComboTests
             Assert.That(ViperBasicCombo.NextState(interleaved, ComboRole.None, 34608, 12f), Is.EqualTo((34608u, 12f)));
         Assert.That(ViperBasicCombo.NextState(34610, ComboRole.Continuation, 34608, 12f), Is.EqualTo((0u, 0f)));
         Assert.That(ViperBasicCombo.NextState(34614, ComboRole.Starter, 34608, 12f), Is.EqualTo((34614u, 30f)));
+    }
+
+    [TestCase(7, 1)]
+    [TestCase(7, 2)]
+    [TestCase(8, 1)]
+    [TestCase(8, 2)]
+    [TestCase(9, 1)]
+    [TestCase(9, 2)]
+    public void TwinWindowExpiresOnNextGcdButNotAnAbility(int kind, int presses)
+    {
+        FakeGame.Install();
+        var state = (byte)((kind << 2) | presses);
+        Assert.That(ViperStateHandler.ExpireFollowUp(state, 7549), Is.EqualTo(state)); // Feint
+        Assert.That(ViperStateHandler.ExpireFollowUp(state, 34606), Is.Zero); // Steel Fangs
+        Assert.That(ViperStateHandler.ExpireFollowUp(state, 34621), Is.Zero); // Hunter's Coil
+        Assert.That(ViperStateHandler.ExpireFollowUp(state, 34627), Is.Zero); // First Generation
+        Assert.That(ViperStateHandler.ExpireFollowUp(state, 34633), Is.Zero); // Uncoiled Fury
+    }
+
+    [TestCase(SerpentCombo.FirstLegacy, 8)]
+    [TestCase(SerpentCombo.SecondLegacy, 9)]
+    [TestCase(SerpentCombo.ThirdLegacy, 10)]
+    [TestCase(SerpentCombo.FourthLegacy, 0)]
+    public void GenerationHighlightDependsOnLastGenerationNotTributeSpent(SerpentCombo last, int expected)
+        => Assert.That((int)ViperStateHandler.NextGenerationStep(last), Is.EqualTo(expected));
+
+    [TestCase(SerpentCombo.DeathRattle)]
+    [TestCase(SerpentCombo.LastLash)]
+    public void BasicTailWindowStillExpiresOnNextGcd(SerpentCombo kind)
+    {
+        FakeGame.Install();
+        var state = (byte)(((int)kind << 2) | 1);
+        Assert.That(ViperStateHandler.ExpireFollowUp(state, 7549), Is.EqualTo(state));
+        Assert.That(ViperStateHandler.ExpireFollowUp(state, 34606), Is.Zero);
     }
 }
