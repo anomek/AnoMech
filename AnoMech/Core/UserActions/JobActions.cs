@@ -302,10 +302,11 @@ internal static unsafe class JobActions
 
         // Tank role
         [7531] = [Status(1191, 20f)],   // Rampart
-        [7560] = [EnemyStatus(1203, 15f)], // Addle
-        [7549] = [EnemyStatus(1195, 15f)], // Feint
-        [7535] = [EnemyStatus(1193, 15f)],   // Reprisal
+        [7560] = [BelowLevel(98, EnemyStatus(1203, 10f)), AtLevel(98, EnemyStatus(1203, 15f))], // Addle
+        [7549] = [BelowLevel(98, EnemyStatus(1195, 10f)), AtLevel(98, EnemyStatus(1195, 15f))], // Feint
+        [7535] = [BelowLevel(98, EnemyStatus(1193, 10f)), AtLevel(98, EnemyStatus(1193, 15f))], // Reprisal
         [Provoke] = [new ProvokeEffect()],
+        [7542] = [Status(84, 20f)], // Bloodbath
 
         // Cleanses
         [7568] = [Dispel()],   // Esuna
@@ -759,7 +760,7 @@ internal static unsafe class JobActions
         [3681] = [ActionId(34681)], [3679] = [ActionId(34688)], [4103] = [ActionId(34676)], [4104] = [ActionId(34677)], [3686] = [ActionId(34686)],
         // stack-decrement / any-GCD consumers (rely on the AddStatus(-1) consume above):
         [79] = [ActionId(32065)],
-        [1368] = [ActionId(7384), ActionId(16458), ActionId(16459), ActionId(25748), ActionId(25749), ActionId(25750)], // Requiescat: empowered casts / Blades
+        [1368] = [ActionId(3541), ActionId(7384), ActionId(16458), ActionId(16459), ActionId(25748), ActionId(25749), ActionId(25750)], // Requiescat: empowered casts / Blades
         [1954] = [AnyWeaponskill()],   // Bunshin: one stack per weaponskill
         [3875] = [ActionId(7527), ActionId(7528), ActionId(7529), ActionId(45960), ActionId(45961), ActionId(45962), ActionId(7530), ActionId(37002), ActionId(37003)],  // Magicked Swordplay: enchanted melee
         [110]  = [AnyWeaponskill()],   // Perfect Balance: one stack per weaponskill
