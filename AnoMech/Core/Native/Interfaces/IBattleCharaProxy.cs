@@ -100,6 +100,8 @@ public interface IBattleCharaProxy
 
     ushort GetTetherId(byte slot);
 
+    void SetGroundVfx(string? path, Vector3 position, float rotation);
+
     // Frees the slot; the local player's proxy ignores it.
     void Despawn();
 

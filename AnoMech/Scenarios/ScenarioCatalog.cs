@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Scenarios.Fru.P2DiamondDust;
 using AnoMech.Scenarios.Fru.P2LightRampant;
+using AnoMech.Scenarios.Fru.P25Intermission;
 using AnoMech.Scenarios.Fru.P3Apocalypse;
 using AnoMech.Scenarios.Fru.P3UltimateRelativity;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
@@ -81,6 +82,7 @@ public sealed class ScenarioCatalog
         new UmadP3FirstDecisiveBattleScenario(),
         new UmadP3LimitCutScenario(),
         new UmadP3BlackHoleScenario(),
+        new UmadP3BlackHoleBlizzardScenario(),
         new UmadP4KefkaSaysScenario(),
         new UmadP5FloodScenario(),
         new UmadP5CelestriadScenario(),
@@ -88,6 +90,7 @@ public sealed class ScenarioCatalog
         new UmadP5ForsakenNull(),
         new FruP2DiamondDustScenario(),
         new FruP2LightRampantScenario(),
+        new FruP25IntermissionScenario(),
         new FruP3UltimateRelativityScenario(),
         new FruP3ApocalypseScenario(),
         new FruP4DarklitDragonsongScenario(),

@@ -91,6 +91,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             windowSystem.AddWindow(MainWindow);
             windowSystem.AddWindow(MainWindow.ScenarioPanel);
             windowSystem.AddWindow(MainWindow.PartyPanel);
+            windowSystem.AddWindow(MainWindow.CustomPanel);
             FailureBanner = new FailureBanner();
             windowSystem.AddWindow(FailureBanner);
 #if DEBUG
@@ -228,6 +229,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Multiplayer?.Dispose();
         Game?.Dispose();
         Natives.Dispose();
+        GameNatives.DisposeGroundVfx();
         opcodeUpdater?.Dispose();
         LogManager?.Dispose();
         ConfigWindow?.Dispose();

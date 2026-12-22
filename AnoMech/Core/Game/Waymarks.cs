@@ -18,6 +18,18 @@ public sealed record WaymarkLayout(string Name, IReadOnlyList<Waymark> Markers);
 
 public static class WaymarkPresets
 {
+    public static readonly WaymarkLayout Zenith = new WaymarkLayout("DZ Zenith Waymarks",
+        [
+            new(WaymarkSlot.A,     new Vector3(    0, 0,   -12)),
+            new(WaymarkSlot.B,     new Vector3(   12, 0,     0)),
+            new(WaymarkSlot.C,     new Vector3(    0, 0,    12)),
+            new(WaymarkSlot.D,     new Vector3(  -12, 0,     0)),
+            new(WaymarkSlot.One,   new Vector3(-8.765f, 0, -8.765f)),
+            new(WaymarkSlot.Two,   new Vector3( 8.628f, 0, -8.765f)),
+            new(WaymarkSlot.Three, new Vector3( 8.628f, 0,  8.628f)),
+            new(WaymarkSlot.Four,  new Vector3(-8.765f, 0,  8.628f)),
+        ]);
+
     // Ring of A,1,B,2,C,3,D,4 spaced 45° apart, A at north going clockwise.
     // Angle convention: offset = (sin(a)*r, 0, cos(a)*r), a=π is north (-Z).
     public static Waymark[] Ring(float radius)

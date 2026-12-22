@@ -6,19 +6,23 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
+using AnoMech.Core.Native.Interfaces;
 using static AnoMech.Scenarios.Umad.UmadConstants;
 
 namespace AnoMech.Scenarios.Umad.P3BlackHole;
 
-public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder) : IScenarioAi<UmadP3BlackHoleState>
+public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder, bool blizzardOnly = false) : IScenarioAi<UmadP3BlackHoleState>
 {
-    public enum TetherOrder { DpsSupportAccretion, SupportDpsAccretion }
+    public enum TetherOrder { DpsSupportAccretion, SupportDpsAccretion, YoruhaJapan }
 
     public string Name => tetherOrder switch
     {
+        TetherOrder.YoruhaJapan => "Yoruha",
         TetherOrder.SupportDpsAccretion => "Black Hole: S>D>A",
         _ => "Black Hole: D>S>A",
     };
+
+    public string Group => tetherOrder == TetherOrder.YoruhaJapan ? "JP" : "Original";
 
     // The timeline below is written in D>S>A seats. S>D>A is the same choreography with the
     // three support seats and the three DPS seats trading places, line position kept; the two
@@ -26,7 +30,19 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
     private static readonly int[] SupportsBeforeDps = [4, 5, 6, 3, 0, 1, 2, 7];
 
     private int TetherSeat(int seat) =>
-        tetherOrder == TetherOrder.SupportDpsAccretion ? SupportsBeforeDps[seat] : seat;
+        tetherOrder switch
+        {
+            TetherOrder.SupportDpsAccretion => SupportsBeforeDps[seat],
+            TetherOrder.YoruhaJapan => state.JapanSeats[seat],
+            _ => seat,
+        };
+
+    internal static IReadOnlyDictionary<Sign, PartyRole> JapanMarkers(UmadP3BlackHoleState state) => new Dictionary<Sign, PartyRole>
+    {
+        [Sign.Attack1] = state.Roles[state.JapanSeats[4]], [Sign.Attack2] = state.Roles[state.JapanSeats[0]], [Sign.Attack3] = state.Roles[state.JapanSeats[3]],
+        [Sign.Bind1] = state.Roles[state.JapanSeats[5]], [Sign.Bind2] = state.Roles[state.JapanSeats[1]], [Sign.Bind3] = state.Roles[state.JapanSeats[7]],
+        [Sign.Ignore1] = state.Roles[state.JapanSeats[6]], [Sign.Ignore2] = state.Roles[state.JapanSeats[2]],
+    };
 
     private UmadP3BlackHoleState state = null!;
     private SimWorld world = null!;
@@ -40,6 +56,17 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
         implosionChaos = null;
         implosionSpots = null;
         var ai = new AiManager(world);
+        if (blizzardOnly)
+        {
+            ScheduleBlizzard(ai, UmadP3BlackHoleScenario.BlizzardStart);
+            return;
+        }
+        if (tetherOrder == TetherOrder.YoruhaJapan)
+            world.Events.Add(8.5f, () =>
+            {
+                foreach (var (sign, role) in JapanMarkers(state))
+                    if (world.Party.Get(role) is { } member) world.Party.Mark(sign, member);
+            });
 
         // Kept here so a peer's debug-bot replay gets it from the same Run.
         world.Events.Add(25.17f, () => state.ScenarioObjects.TetherSortFrom = state.KefkaPosition[0]);
@@ -56,15 +83,14 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
         ai.Move(25f, StackCentre);
         world.Events.Add(26.2f, () => GrabNewTether(tetherIndex: 0, playerIndex: 4));
         ScheduleTetherRegrab(26.6f, 28.2f, tetherIndex: 0, playerIndex: 4);
-        world.Events.Add(28.2f, () => PullTether(playerIndex: 4));
-        world.Events.Add(32.4f, () => GrabNewTether(tetherIndex: 0, playerIndex: 4));
-        world.Events.Add(32.4f, () => GrabNewTether(tetherIndex: 1, playerIndex: 0));
+        world.Events.Add(28.2f, () => PullTether(playerIndex: 4, counterclockwise: tetherOrder == TetherOrder.YoruhaJapan));
+        world.Events.Add(32.4f, GrabFirstPair);
         world.Events.Add(34.4f, () => PullTether(playerIndex: 4));
         world.Events.Add(34.4f, () => PullTether(playerIndex: 0));
         // Follow self-sustains, so no AiMove. Right after the 39.33 Nothingness: MT's pull spot can
         // be ~19y from Exdeath, too far to run before the 42.63 hit.
         world.Events.Add(39.4f, ResolveFirstThunder);
-        ai.Move(43.19f, SwapFirstThunderTanks);
+        ai.Move(43.19f, SwapFirstThunderTanks, jitter: 0f, sprint: true);
         // Standing invariant for the Set 1 danger window; the swap lands at 43.5f.
         {
             var (set1First, set1Second) = ThunderIIIPlanning.Roles(state.ThunderSet1);
@@ -88,7 +114,7 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
         ai.Move(73.1f, DodgeEdictAndLookUpon);
         ai.Move(80f, StackCentre);
         world.Events.Add(82f, ResolveSecondThunder);
-        ai.Move(84.5f, SwapSecondThunderTanks);
+        ai.Move(84.5f, SwapSecondThunderTanks, jitter: 0f, sprint: true);
         // Same as Set 1; the swap lands at 84.9f.
         {
             var (set2First, set2Second) = ThunderIIIPlanning.Roles(state.ThunderSet2);
@@ -111,7 +137,7 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
         world.Events.Add(109.5f, () => ReturnToMiddle(playerIndex: 7));
         world.Events.Add(110.5f, () => ReturnToMiddle(playerIndex: 6));
         world.Events.Add(111.5f, () => ReturnToMiddle(playerIndex: 2));
-        world.Events.Add(110f, () => AnchorMtForImplosion(kefkaIndex: 3));
+        world.Events.Add(110f, () => AnchorChaosTankForImplosion(kefkaIndex: 3));
         // arrivalTime = each hit's actual resolve time, so a role that needs more than RunSpeed
         // sprints instead of arriving late.
         ai.Move(117f, () => DodgeImplosion(shockwaveIndex: 0, slapIndex: 2, slapKefkaIndex: 3), jitter: 0f, arrivalTime: 119.09f);
@@ -129,17 +155,24 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
         ai.Move(134f, () => DodgeLookUponSplitOthers(tetherPlayerIndex: 2, lookKefkaIndex: 4), sprint: true);
         ai.Move(134.5f, () => DodgeLookUponSplitHolder(tetherPlayerIndex: 2, lookKefkaIndex: 4, leaveWithoutTether: false), sprint: true);
         ai.Move(135f, () => DodgeLookUponSplitHolder(tetherPlayerIndex: 2, lookKefkaIndex: 4, leaveWithoutTether: true), sprint: true);
-        ai.Move(139f, PrepositionForStomp);
-        ai.Move(147f, StompBlizzardCorners);
-        ai.Move(149.8f, StompStackAndTowers);
-        ai.Move(152.4f, StompSwapWest);
-        ai.Move(153.7f, StompSwapEast);
+        ScheduleBlizzard(ai, 0f);
+    }
+
+    private void ScheduleBlizzard(AiManager ai, float offset)
+    {
+        ai.Move(139f - offset, StackCentre, jitter: 0f);
+        CircleForFirstBlizzard(ai, offset);
+        ai.Move(146.8f - offset, StackCentre, jitter: 0f);
+        ai.Move(147f - offset, StompBlizzardCorners, jitter: 0f, sprint: true);
+        ai.Move(149.8f - offset, StompStackAndTowers, sprint: true);
+        ai.Move(152.4f - offset, StompSwapWest);
+        ai.Move(153.7f - offset, StompSwapEast);
     }
 
     private static IAiMove StackCentreTanksHoldBossesCentred() =>
         AiMove.Create(
-            new(6.0f, 0f),
             new(-3.8f, 0f),
+            new(6.0f, 0f),
             new(0f, 0f),
             new(0f, 0f),
             new(0f, 0f),
@@ -188,7 +221,6 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
     private const float ThunderBusterRadius = 8f;     // blast radius non-OTs must clear
     private const float ThunderClearDistance = 10f;   // where they park, just past it
 
-    // Follow, not a coordinate snapshot: Exdeath keeps chasing OffTank until RunThunder's freeze.
     private void ResolveFirstThunder()
     {
         if (state.ScenarioObjects.Exdeath is not { } exdeath) return;
@@ -218,7 +250,8 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
         if (a is null || b is null) return AiMove.Create().NaturalOrder();
 
         var coords = new Vector2?[8];
-        coords[(int)secondRole] = new Vector2(a.Position.X, a.Position.Z);
+        var boss = state.ScenarioObjects.Exdeath;
+        coords[(int)secondRole] = boss is null ? new Vector2(a.Position.X, a.Position.Z) : new Vector2(boss.Position.X, boss.Position.Z);
         coords[(int)first]      = new Vector2(b.Position.X, b.Position.Z);
         return AiMove.Create(coords).NaturalOrder();
     }
@@ -226,9 +259,6 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
     private IAiMove SwapFirstThunderTanks() => SwapThunderTanks(state.ThunderSet1);
     private IAiMove SwapSecondThunderTanks() => SwapThunderTanks(state.ThunderSet2);
 
-    // Keeps every other role at least ThunderClearDistance from Exdeath, reasserted repeatedly
-    // rather than predicted once, since Exdeath keeps chasing OffTank. Exdeath only: MainTank
-    // permanently follows Chaos, and only Exdeath casts Thunder III.
     private void EnforceThunderClearanceOnce(PartyRole first, PartyRole? second)
     {
         // Re-seated against first's live position each check; first is still converging on Exdeath.
@@ -363,8 +393,6 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
     private const float SlapRadius = 13f;
     private const float SlapClearance = 1.5f;
 
-    // Chaos resumes chasing the MT once the cast ends, but the shockwave helpers keep the
-    // placement they copied, so both dodges read Chaos once.
     private (Vector2 Centre, float Rotation)? implosionChaos;
     private (int Diagonal, float Distance)[]? implosionSpots;
 
@@ -461,19 +489,29 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
         return new Vector2(v.X * cos - v.Y * sin, v.X * sin + v.Y * cos);
     }
 
-    // Park the MT 45 degrees clockwise from Kefka's facing (Kefka sits centre, oriented
-    // to KefkaPosition[kefkaIndex]) so Chaos, which the MT holds, is dragged to that known
-    // angle before the implosion cast locks in its cone axis. MT looks at Chaos on arrival.
-    private void AnchorMtForImplosion(int kefkaIndex)
+    private void AnchorChaosTankForImplosion(int kefkaIndex)
     {
-        var mt = world.Party.Get(PartyRole.MainTank);
-        if (mt is null) return;
+        var chaosTank = world.Party.Get(PartyRole.OffTank);
+        if (chaosTank is null) return;
         var spot = state.KefkaPosition[kefkaIndex].Rotate(1).Apply(new Vector3(0f, 0f, -5f));
-        mt.MoveTo(spot);
+        chaosTank.MoveTo(spot);
     }
 
     private void ReturnToMiddle(int playerIndex) =>
         state.Roles.Get(TetherSeat(playerIndex))?.MoveTo(new Vector3(0f, 0f, 0f));
+
+    private void GrabFirstPair()
+    {
+        var first = 0;
+        if (tetherOrder == TetherOrder.YoruhaJapan && assignedHole.GetValueOrDefault(TetherSeat(4)) is { } previous)
+        {
+            var tethers = state.ScenarioObjects.Tethers;
+            if (tethers.Count >= 2 && tethers[0].A is { } a && tethers[1].A is { } b)
+                first = Vector3.DistanceSquared(a.Position, previous.Position) < Vector3.DistanceSquared(b.Position, previous.Position) ? 0 : 1;
+        }
+        GrabNewTether(first, 4);
+        GrabNewTether(1 - first, 0);
+    }
 
     // Look Upon (rect along the KefkaPosition[lookKefkaIndex] axis through centre, 16y
     // wide) split. The tether holder rides the last black hole's tether out to the arena
@@ -600,7 +638,7 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
     // arrival would otherwise no-op and strand the player.
     private const int PullTetherMaxRetries = 4;
 
-    private void PullTether(int playerIndex, int retriesLeft = PullTetherMaxRetries)
+    private void PullTether(int playerIndex, int retriesLeft = PullTetherMaxRetries, bool counterclockwise = false)
     {
         var seat = TetherSeat(playerIndex);
         var player = state.Roles.Get(seat);
@@ -612,13 +650,13 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
         {
             AnoMech.Core.DiagnosticLog.Warn($"[UmadP3BlackHoleAi] PullTether: {role} does not hold their assigned tether yet -- pull skipped (still mid-Intercept, grab never happened, or a different hole's random seed briefly gave them someone else's). Current pos ({player?.Position.X:F1},{player?.Position.Z:F1}). Retries left: {retriesLeft}.");
             if (retriesLeft > 0)
-                world.Events.Add(1f, () => PullTether(playerIndex, retriesLeft - 1));
+                world.Events.Add(1f, () => PullTether(playerIndex, retriesLeft - 1, counterclockwise));
             return;
         }
         var bhPos = new Vector2(blackHole.Position.X, blackHole.Position.Z);
         var heldPos = new Vector2(held.Position.X, held.Position.Z);
         // Pull spot, then nudged 1.5y farther from the black hole along the bh→player axis.
-        var rawSpot = CardinalClockwise(bhPos) + Vector2.Normalize(heldPos - bhPos) * 1.5f;
+        var rawSpot = CardinalClockwise(bhPos, counterclockwise) + Vector2.Normalize(heldPos - bhPos) * 1.5f;
         // The raw spot can coincide with a passive hole's avoid radius (both ~14y out), where
         // ClampOutside and Steer fight and the bot stalls; push it clear up front.
         var spot = world.Obstacles.ClampOutside(rawSpot, margin: 2f);
@@ -651,11 +689,11 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
     // Nothingness's radius from there; 8y still tagged the stack.
     private const float TetherPullRadius = 14f;
 
-    private static Vector2 CardinalClockwise(Vector2 cardinal)
+    private static Vector2 CardinalClockwise(Vector2 cardinal, bool counterclockwise = false)
     {
         var dir = Vector2.Normalize(cardinal);
         var c = MathF.Cos(MathF.PI / 3f);
-        var s = MathF.Sin(MathF.PI / 3f);
+        var s = MathF.Sin(MathF.PI / 3f) * (counterclockwise ? -1 : 1);
         return new Vector2(dir.X * c - dir.Y * s, dir.X * s + dir.Y * c) * TetherPullRadius;
     }
 
@@ -674,23 +712,27 @@ public sealed class UmadP3BlackHoleAi(UmadP3BlackHoleAi.TetherOrder tetherOrder)
     // one DPS) stacks first; the other group takes the towers first, then they trade.
     private bool SupportsStackFirst() => !state.StackTargets[0].IsDps();
 
-    // Supports gather north of centre, DPS south, ready for the first spread.
-    private IAiMove PrepositionForStomp() =>
-        AiMove.Create(new(0, -5), new (0, -5), new (0, -5), new (0, -5),
-                    new (0, 5), new(0, 5), new (0, 5), new (0, 5))
-              .NaturalOrder()
-              .ApplyPositions(state.KefkaPosition[4].Apply);
+    private static void CircleForFirstBlizzard(AiManager ai, float offset)
+    {
+        for (var step = 0; step < 34; step++)
+        {
+            var angle = step * MathF.PI / 4;
+            var target = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 0.95f;
+            ai.Move(143.4f - offset + step * 0.1f, () => AiMove.All(target), jitter: 0f);
+        }
+    }
 
-    // First BlizzardIII spreads drop on the prepositioned spots; step out to the four
-    // intercardinal corners two-per-corner (supports north, DPS south, west pair vs east).
-    // The x=±10 seats are 7.5y from the nearer tower spot: Blizzard's r=6 puddle plus two
-    // seats' jitter ruled out the 6.5y a symmetric corner gave.
-    private IAiMove StompBlizzardCorners() =>
-        AiMove.Create(
-                  new(-8f, -10f), new(8f, -10f), new(-10f, -9f), new(10f, -9f),
-                  new(-8f, 10f), new(8f, 10f), new(-10f, 9f), new(10f, 9f))
-              .NaturalOrder()
-              .ApplyPositions(state.KefkaPosition[4].Apply);
+    private IAiMove StompBlizzardCorners()
+    {
+        var facing = state.KefkaPosition[4];
+        var diagonalTowers = MathF.Abs(MathF.Sin(2 * facing.RadiansFromNorth)) > 0.5f;
+        var corners = diagonalTowers
+            ? AiMove.Create(new(-17f, 0f), new(0f, -13f), new(-17f, 0f), new(0f, -13f),
+                            new(0f, 13f), new(17f, 0f), new(0f, 13f), new(17f, 0f))
+            : AiMove.Create(new(-9.5f, -9.5f), new(9.5f, -9.5f), new(-9.5f, -9.5f), new(9.5f, -9.5f),
+                            new(-9.5f, 9.5f), new(9.5f, 9.5f), new(-9.5f, 9.5f), new(9.5f, 9.5f));
+        return corners.NaturalOrder().ApplyPositions(facing.Apply);
+    }
 
     // Second spread has dropped on the corners: the stacking group collapses to centre
     // for the first knockback stack, the other group pairs onto the two towers.

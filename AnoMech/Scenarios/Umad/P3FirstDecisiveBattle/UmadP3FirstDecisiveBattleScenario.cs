@@ -34,9 +34,9 @@ public sealed class UmadP3FirstDecisiveBattleScenario : IScenario
     {
         var cut = (UmadP3LimitCutStateOverrides)limitCut.SettingsOverrides;
         var number = cut.Number.Mine ?? 0;
-        if (ImGui.Combo("Your Blaster number", ref number, new[] { "Random", "1", "2", "3", "4", "5", "6", "7", "8" }, 9))
+        if (ImGui.Combo("你的麻將號碼", ref number, new[] { "隨機", "1", "2", "3", "4", "5", "6", "7", "8" }, 9))
             cut.Number.Mine = number == 0 ? null : number;
-        ImGui.TextWrapped("Wind direction carries over from Bowels of Agony.");
+        ImGui.TextWrapped("風向沿用前段機制的結果。");
     }
     private SimEventObject? fireCrystal, waterCrystal, windCrystal;
     private readonly SimEnemy?[] cycloneHelpers = new SimEnemy?[8];
@@ -45,33 +45,33 @@ public sealed class UmadP3FirstDecisiveBattleScenario : IScenario
     {
         var cut = (UmadP3LimitCutStateOverrides)limitCut.SettingsOverrides;
         var first = (settings.BlasterStartSpot ?? -1) + 1;
-        if (ImGui.Combo("Blaster first arrival", ref first, new[] { "Random", "S", "SE", "E", "NE", "N", "NW", "W", "SW" }, 9))
+        if (ImGui.Combo("首次衝撞方位", ref first, new[] { "隨機", "南", "東南", "東", "東北", "北", "西北", "西", "西南" }, 9))
             settings.BlasterStartSpot = first == 0 ? null : first - 1;
-        Choice("Blaster appearance order", settings.BlasterClockwise, value => settings.BlasterClockwise = value, "Clockwise", "Counter-clockwise");
+        Choice("衝撞出現順序", settings.BlasterClockwise, value => settings.BlasterClockwise = value, "順時針", "逆時針");
         var corner = (settings.WindCorner ?? -1) + 1;
-        if (ImGui.Combo("Wind crystal", ref corner, new[] { "Random", "NE", "SE", "SW", "NW" }, 5))
+        if (ImGui.Combo("風水晶", ref corner, new[] { "隨機", "東北", "東南", "西南", "西北" }, 5))
             settings.WindCorner = corner == 0 ? null : corner - 1;
-        Choice("Fire / water", settings.Mirror, value => settings.Mirror = value, "Fire CCW of wind", "Fire CW of wind");
-        Choice("First element", settings.FireFirst, value => settings.FireFirst = value, "Fire", "Water");
-        Choice("Wind direction", settings.Headwind, value => settings.Headwind = value, "Headwind (back)", "Tailwind (front)");
-        if (ImGui.Button("Reset all to random"))
+        Choice("火水位置", settings.Mirror, value => settings.Mirror = value, "火在風的逆時針側", "火在風的順時針側");
+        Choice("第一屬性", settings.FireFirst, value => settings.FireFirst = value, "火", "水");
+        Choice("風向", settings.Headwind, value => settings.Headwind = value, "逆風（背面）", "順風（正面）");
+        if (ImGui.Button("全部隨機"))
         {
             settings.BlasterStartSpot = null; settings.BlasterClockwise = null; cut.Number.Clear();
             settings.WindCorner = null; settings.Mirror = null; settings.FireFirst = null; settings.FrontFirst = null; settings.Headwind = null;
         }
-        ImGui.TextWrapped("Thunder III: black absorption tether / 7s = large circle; no tether / 5s = two nearest-player tankbusters. Start includes 2 seconds to regroup.");
-        Choice("Implosion", settings.FrontFirst, value => settings.FrontFirst = value, "Front / back first", "Sides first");
-        ImGui.TextWrapped("Yoruha: fixed positions relative to wind and water. D3 baits Umbra Smash. Face for Headwind / Tailwind; tank LB3 at 70% Vacuum Wave.");
-        ImGui.TextWrapped("Thunder busters: first set MT invulns both; second set MT then ST. Human tanks use their own mitigation.");
-        ImGui.TextWrapped("After grouping, pull each boss centre to arena centre first: tanks stand beyond centre by the boss hitbox plus their own radius.");
-        ImGui.TextWrapped("When playing a tank, use LB3 yourself. Other roles: bot tanks use LB3 automatically.");
-        ImGui.TextWrapped("Timeline is based on reference intervals; in-game timing and visuals need validation.");
+        ImGui.TextWrapped("暴雷有黑線時讀條 7 秒，為大圓範圍。無線時讀條 5 秒，連續兩次對最近玩家施放死刑。開場有 2 秒分組。");
+        Choice("內爆", settings.FrontFirst, value => settings.FrontFirst = value, "前後先", "左右先");
+        ImGui.TextWrapped("Yoruha：依風、水位置固定站位。D3 誘導暗影重擊，按順逆風調整面向。真空波讀條 70% 時開坦克 LB3。");
+        ImGui.TextWrapped("暴雷死刑第一組由 MT 開無敵吃兩次，第二組依序由 MT、ST 承受。玩家坦克需自行減傷。");
+        ImGui.TextWrapped("分組後先把兩隻王拉到場地正中央。坦克越過中心，預留王的目標圈半徑和自身半徑。");
+        ImGui.TextWrapped("玩坦克時請自行開 LB3，其他職責由模擬坦克代開。");
+        ImGui.TextWrapped("時間軸採用參考間隔，實際時間及畫面仍待驗證。");
     }
 
     private static void Choice(string label, bool? value, Action<bool?> set, string yes, string no)
     {
         var index = value switch { true => 1, false => 2, _ => 0 };
-        if (ImGui.Combo(label, ref index, new[] { "Random", yes, no }, 3))
+        if (ImGui.Combo(label, ref index, new[] { "隨機", yes, no }, 3))
             set(index switch { 1 => true, 2 => false, _ => null });
     }
 

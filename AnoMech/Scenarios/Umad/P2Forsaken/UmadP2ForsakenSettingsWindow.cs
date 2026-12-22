@@ -9,6 +9,9 @@ namespace AnoMech.Scenarios.Umad.P2Forsaken;
 // into it. See TopP5DeltaSettingsWindow for the canonical shape.
 public sealed class UmadP2ForsakenSettingsWindow
 {
+    internal bool TraditionalChinese { get; set; }
+    private string Ui(string original, string chinese) => TraditionalChinese ? chinese : original;
+
     private static readonly (string Label, PartyRole Role)[] SupportRoles =
     [
         ("MT", PartyRole.MainTank), ("OT", PartyRole.OffTank),
@@ -25,7 +28,7 @@ public sealed class UmadP2ForsakenSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (ImGui.Button(Ui("Auto", "全部隨機"))) ResetAll();
         if (SettingsGrid.Begin("##umadp2forsaken"))
         {
             // The two Stack rows name a seat, but the fight picks one player out of a group --
@@ -47,7 +50,7 @@ public sealed class UmadP2ForsakenSettingsWindow
     {
         var v = Overrides.EndAttacks[0];
         SettingsGrid.Row("First End:");
-        if (ImGui.RadioButton("Auto##firstend",   v == null))                 Overrides.EndAttacks[0] = null;
+        if (ImGui.RadioButton(Ui("Auto##firstend", "隨機##firstend"),   v == null))                 Overrides.EndAttacks[0] = null;
         ImGui.SameLine();
         if (ImGui.RadioButton("Future##firstend", v == EndAttack.FuturesEnd)) Overrides.EndAttacks[0] = EndAttack.FuturesEnd;
         ImGui.SameLine();
@@ -58,7 +61,7 @@ public sealed class UmadP2ForsakenSettingsWindow
     {
         var v = Overrides.NewNorth;
         SettingsGrid.Row("New North:");
-        if (ImGui.RadioButton("Auto##newnorth", v == null)) Overrides.NewNorth = null;
+        if (ImGui.RadioButton(Ui("Auto##newnorth", "隨機##newnorth"), v == null)) Overrides.NewNorth = null;
         foreach (var d in Direction.All)
         {
             ImGui.SameLine();
@@ -70,19 +73,19 @@ public sealed class UmadP2ForsakenSettingsWindow
     private void DrawSupportLockon()
     {
         var v = Overrides.SupportLockon;
-        SettingsGrid.Row("Supports:");
-        if (ImGui.RadioButton("Auto##supportlockon",    v == null))                   Overrides.SupportLockon = null;
+        SettingsGrid.Row(Ui("Supports:", "坦補點名"));
+        if (ImGui.RadioButton(Ui("Auto##supportlockon", "隨機##supportlockon"),    v == null))                   Overrides.SupportLockon = null;
         ImGui.SameLine();
-        if (ImGui.RadioButton("Chariot##supportlockon", v == LockonId.ForsakenChariot)) Overrides.SupportLockon = LockonId.ForsakenChariot;
+        if (ImGui.RadioButton(Ui("Chariot##supportlockon", "圓形##supportlockon"), v == LockonId.ForsakenChariot)) Overrides.SupportLockon = LockonId.ForsakenChariot;
         ImGui.SameLine();
-        if (ImGui.RadioButton("Cone##supportlockon",    v == LockonId.ForsakenCone))    Overrides.SupportLockon = LockonId.ForsakenCone;
+        if (ImGui.RadioButton(Ui("Cone##supportlockon", "扇形##supportlockon"),    v == LockonId.ForsakenCone))    Overrides.SupportLockon = LockonId.ForsakenCone;
     }
 
     private void DrawSupportStack()
     {
         var v = Overrides.SupportStackRole;
-        SettingsGrid.Row("Support Stack:");
-        if (ImGui.RadioButton("Auto##supportstack", v == null)) Overrides.SupportStackRole = null;
+        SettingsGrid.Row(Ui("Support Stack:", "坦補分傷"));
+        if (ImGui.RadioButton(Ui("Auto##supportstack", "隨機##supportstack"), v == null)) Overrides.SupportStackRole = null;
         foreach (var (label, role) in SupportRoles)
         {
             ImGui.SameLine();
@@ -93,8 +96,8 @@ public sealed class UmadP2ForsakenSettingsWindow
     private void DrawDpsStack()
     {
         var v = Overrides.DpsStackRole;
-        SettingsGrid.Row("Dps Stack:");
-        if (ImGui.RadioButton("Auto##dpsstack", v == null)) Overrides.DpsStackRole = null;
+        SettingsGrid.Row(Ui("Dps Stack:", "輸出分傷"));
+        if (ImGui.RadioButton(Ui("Auto##dpsstack", "隨機##dpsstack"), v == null)) Overrides.DpsStackRole = null;
         foreach (var (label, role) in DpsRoles)
         {
             ImGui.SameLine();

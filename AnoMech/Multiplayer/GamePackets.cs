@@ -36,6 +36,7 @@ internal static class PacketActor
 [JsonDerivedType(typeof(SpawnObjPacket), "obj")]
 [JsonDerivedType(typeof(DespawnPacket), "despawn")]
 [JsonDerivedType(typeof(SetPosPacket), "setPos")]
+[JsonDerivedType(typeof(GroundVfxPacket), "groundVfx")]
 [JsonDerivedType(typeof(MovePacket), "move")]
 [JsonDerivedType(typeof(NpcKnockbackPacket), "npcKnockback")]
 [JsonDerivedType(typeof(CastPacket), "cast")]
@@ -74,6 +75,7 @@ public sealed record SpawnObjPacket(
 public sealed record DespawnPacket(uint Actor) : GamePacket;
 
 public sealed record SetPosPacket(uint Actor, float X, float Y, float Z, float Rotation) : GamePacket;
+public sealed record GroundVfxPacket(uint Actor, string? Path, float X, float Y, float Z, float Rotation) : GamePacket;
 
 public sealed record MovePacket(uint Actor, float X, float Y, float Z, float Rotation, ActorMoveFlags Flags, float Speed) : GamePacket;
 

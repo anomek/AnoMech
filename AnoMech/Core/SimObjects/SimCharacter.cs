@@ -357,6 +357,8 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     public void PlayActionTimeline(ushort timelineId) => ActorControl.PlayActionTimeline(timelineId);
 
+    public void SetGroundVfx(string? path, Placement placement) => Proxy?.SetGroundVfx(path, Coordinates.ToGlobal(placement.Position), placement.Rotation);
+
     public void VoiceLine(uint voiceLineId) => ActorControl.PlayVoiceLine(voiceLineId);
 
     public virtual void SetTargetable(bool targetable) => ActorControl.SetTargetable(targetable);

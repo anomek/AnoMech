@@ -56,12 +56,13 @@ public sealed class Game : IDisposable
     // Zones in first unless already staying in the run's zone in `mode`; a stay entered in another
     // mode refuses the run rather than playing it there. A fresh zone-in prepares the run at once
     // and waits ZoneInStartDelay before it starts.
-    public void EnterAndStart(RunScenarioParams p, SessionMode mode, Action<string?>? resolved = null)
+    public void EnterAndStart(RunScenarioParams p, SessionMode mode, Action<string?>? resolved = null, Func<bool>? stillWanted = null)
     {
+        void StartIfWanted() => Deferred(() => stillWanted?.Invoke() == false ? "cancelled" : StartScenarioNow(p), resolved);
         var zone = p.Scenario.Phase.Zone;
         if (Zone == zone && Mode == mode)
         {
-            StartScenario(p, resolved);
+            StartIfWanted();
             return;
         }
         p = p with { Seed = p.Seed ?? Random.Shared.Next() };
@@ -72,8 +73,9 @@ public sealed class Game : IDisposable
                 resolved?.Invoke(refusal);
                 return;
             }
+            if (stillWanted?.Invoke() == false) return;
             PrepareRunNow(p);
-            Plugin.Framework.RunOnTick(() => StartScenario(p, resolved), ZoneInStartDelay);
+            Plugin.Framework.RunOnTick(StartIfWanted, ZoneInStartDelay);
         });
     }
 

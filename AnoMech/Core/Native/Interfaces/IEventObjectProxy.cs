@@ -11,6 +11,7 @@ public interface IEventObjectProxy
 
     Vector3 Position { get; }
     float Rotation { get; }
+    Matrix4x4? VisualTransform { get; }
 
     // The server's ActorControl packet for this object, through the client's own dispatcher.
     void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0);

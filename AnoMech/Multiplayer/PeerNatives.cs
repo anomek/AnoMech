@@ -148,6 +148,7 @@ internal sealed class PeerNatives
         public uint EntityId => inner.EntityId;
         public Vector3 Position => inner.Position;
         public float Rotation => inner.Rotation;
+        public Matrix4x4? VisualTransform => inner.VisualTransform;
         public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0) { }
         public void Despawn() { }
     }
@@ -240,6 +241,7 @@ internal sealed class PeerNatives
 // through: the sim reads what its client shows.
 internal sealed class PeerProxy(IBattleCharaProxy inner, PeerSeat seat) : IBattleCharaProxy
 {
+    public void SetGroundVfx(string? path, Vector3 position, float rotation) => inner.SetGroundVfx(path, position, rotation);
     private const int StatusSlots = 60;
     private const uint GainEffectCategory = 0x14;
     private const uint LoseEffectCategory = 0x15;

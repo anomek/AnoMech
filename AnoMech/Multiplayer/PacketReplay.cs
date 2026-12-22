@@ -177,6 +177,7 @@ internal sealed class PacketReplay(PeerNatives natives, SimWorld world, PartyRol
     {
         DespawnPacket p => p.Actor,
         SetPosPacket p => p.Actor,
+        GroundVfxPacket p => p.Actor,
         MovePacket p => p.Actor,
         NpcKnockbackPacket p => p.Actor,
         CastPacket p => p.Actor,
@@ -347,6 +348,10 @@ internal sealed class PacketReplay(PeerNatives natives, SimWorld world, PartyRol
             case SetPosPacket p when NetGuard.TryPosition(p.X, p.Y, p.Z, out var position):
                 Character(p.Actor)?.SetPos(position, NetGuard.Rotation(p.Rotation));
                 Follow(p.Actor, position, NetGuard.Rotation(p.Rotation));
+                break;
+            case GroundVfxPacket p when NetGuard.TryPosition(p.X, p.Y, p.Z, out var position):
+                if (p.Path is null or "vfx/monster/m0295/eff/m0295cbbm_sp_e_2lp_c0i.avfx" or "vfx/monster/m0295/eff/m0295cbbm_sp_g_2lp_c0i.avfx")
+                    Character(p.Actor)?.SetGroundVfx(p.Path, position, NetGuard.Rotation(p.Rotation));
                 break;
             case MovePacket p when NetGuard.TryPosition(p.X, p.Y, p.Z, out var position):
                 Character(p.Actor)?.Move(position, NetGuard.Rotation(p.Rotation), p.Flags, NetGuard.Clamp(p.Speed, 0f, 100f));

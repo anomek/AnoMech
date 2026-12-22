@@ -11,6 +11,7 @@ namespace AnoMech.Tests;
 // except what moves the local player.
 internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattleCharaProxy
 {
+    private bool groundVfxActive;
     private const byte TargetableBits = 0x01 | 0x02;
 
     private FakeCharacter? Actor => owner.ActorAt(slot);
@@ -252,6 +253,7 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     public void Despawn()
     {
         if (slot < 0) return;
+        if (groundVfxActive) SetGroundVfx(null, default, 0f);
         Record("despawn");
         owner.Free(slot);
     }
@@ -259,6 +261,11 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     // ── Diagnostics ──────────────────────────────────────────────────────────
 
     public string DescribeDrawState() => "fake";
+    public void SetGroundVfx(string? path, Vector3 position, float rotation)
+    {
+        groundVfxActive = path != null;
+        Record("ground_vfx", position: position, rotation: rotation, detail: path ?? "clear");
+    }
     public string DescribeActionTimeline() => "fake";
     public string DescribeTimelineSlotIds() => "-";
     public string DescribeModelSlots() => "fake";

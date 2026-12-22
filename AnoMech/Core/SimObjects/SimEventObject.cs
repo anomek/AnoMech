@@ -44,6 +44,7 @@ public class SimEventObject : ISimObject, IPositioned
 {
     private IEventObjectProxy? obj;
     private float lifetimeElapsed;
+    private readonly Coordinates coordinates;
 
     public uint EObjRowId => SpawnConfig.EObjId;
 
@@ -58,9 +59,20 @@ public class SimEventObject : ISimObject, IPositioned
     public Vector3 Position { get; }
     public float Rotation { get; }
 
+    public Matrix4x4? VisualTransform
+    {
+        get
+        {
+            if (obj?.VisualTransform is not { } transform) return null;
+            transform.Translation = coordinates.ToLocal(transform.Translation);
+            return transform;
+        }
+    }
+
     protected SimEventObject(IEventObjectProxy obj, Coordinates coordinates, EventObjectSpawnConfig config)
     {
         this.obj = obj;
+        this.coordinates = coordinates;
         SpawnConfig = config;
         Position = coordinates.ToLocal(obj.Position);
         Rotation = obj.Rotation;

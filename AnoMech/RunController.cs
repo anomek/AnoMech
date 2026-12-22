@@ -50,6 +50,7 @@ internal sealed class RunController
             Plugin.Log.Warning(refusal);
             return;
         }
+        Plugin.Practice.CancelSet();
         var party = new LocalPartyProvider { RoleOverride = selection!.RoleOverride, Solo = solo };
         var p = new RunScenarioParams(selection.Scenario, party, solo ? null : selection.Strat, selection.Waymark, selection.Seed);
         ZoneControl.EndSpeedBuffs();
@@ -62,8 +63,16 @@ internal sealed class RunController
         game.EnterAndStart(p, SessionMode.Local);
     }
 
+    public void StartSet(RunScenarioParams[] steps)
+    {
+        if (multiplayer.IsConnected || steps.Length == 0) return;
+        ZoneControl.EndSpeedBuffs();
+        Plugin.Practice.StartSet(steps);
+    }
+
     public void Reset()
     {
+        Plugin.Practice.CancelSet();
         startWait.Cancel();
         if (!multiplayer.RequestReset())
             game.Reset();
@@ -71,6 +80,7 @@ internal sealed class RunController
 
     public void Leave()
     {
+        Plugin.Practice.CancelSet();
         startWait.Cancel();
         if (!game.World.Map.IsInInstance) return;
         if (!multiplayer.RequestLeaveInstance())

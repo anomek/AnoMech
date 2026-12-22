@@ -42,10 +42,12 @@ public sealed class UmadP3BlackHoleStateOverrides
     public int? MiniBlackHoleChirality { get; set; }                  // -1 / +1
     public PartyRole[]? StackTargets { get; set; }                    // in stack order
     public PartyRole? EdictTarget { get; set; }
+    public PartyRole?[] EdictTargets { get; } = new PartyRole?[2];
+    public bool? SupportsStackFirst { get; set; }
     public bool SeatLinesInRoleOrder { get; set; }                    // false = roll; true = slot i holds PartyRole i, overriding the per-seat requests
 
-    // Defaults: MT solo-tanks Set 1 behind an invuln, Set 2 is shared MT-first.
-    public ThunderIIIAssignment ThunderSet1 { get; set; } = ThunderIIIAssignment.MtInvulnsBoth;
+    // Retained for compatibility with existing replay messages.
+    public ThunderIIIAssignment ThunderSet1 { get; set; } = ThunderIIIAssignment.ShareMtFirst;
     public ThunderIIIAssignment ThunderSet2 { get; set; } = ThunderIIIAssignment.ShareMtFirst;
 
     // --- Per player: everyone has their own ---------------------------------------------

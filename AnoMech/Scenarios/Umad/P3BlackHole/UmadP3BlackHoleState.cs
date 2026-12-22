@@ -18,6 +18,7 @@ public sealed class UmadP3BlackHoleState
     public UmadP3BlackHoleScenarioObjects ScenarioObjects { get; }
 
     public RoleList Roles { get; }
+    public IReadOnlyList<int> JapanSeats { get; }
     public RoleList StackTargets { get; }
     public RoleList EdictTargets { get; }
     
@@ -51,11 +52,19 @@ public sealed class UmadP3BlackHoleState
         slapAllOnSubject = slapSeats.Any(s => s.Value);
         ScenarioObjects = new UmadP3BlackHoleScenarioObjects(world);
         Roles = BuildRoles(party, overrides);
-        ThunderSet1 = overrides.ThunderSet1;
-        ThunderSet2 = overrides.ThunderSet2;
+        ThunderSet1 = ThunderIIIAssignment.ShareMtFirst;
+        ThunderSet2 = ThunderIIIAssignment.ShareMtFirst;
 
-        StackTargets = new RoleList(party, overrides.StackTargets ?? rng.Shuffle(rng.NextSupportRole(), rng.NextDpsRole()));
-        EdictTargets = new RoleList(party, [overrides.EdictTarget ?? rng.NextRole(), rng.NextRole()]);
+        var supportStack = rng.NextSupportRole();
+        var dpsStack = rng.NextDpsRole();
+        StackTargets = new RoleList(party, overrides.StackTargets ?? (overrides.SupportsStackFirst switch
+        {
+            true => new[] { supportStack, dpsStack },
+            false => new[] { dpsStack, supportStack },
+            _ => rng.Shuffle(supportStack, dpsStack),
+        }));
+        EdictTargets = new RoleList(party, Enumerable.Range(0, 2)
+            .Select(i => overrides.EdictTargets[i] ?? overrides.EdictTarget ?? rng.NextRole()).ToArray());
         ImplosionAttack = overrides.ImplosionAttack ?? rng.NextObj(ActionId.LatitudinalImplosion, ActionId.LongitudinalImplosion);
         SlapAttacks = Enumerable.Range(0, 3).Select(i => overrides.SlapAttacks[i] ?? NextSlap()).ToList();
         KefkaPosition = Enumerable.Range(0, 5).Select(i => overrides.KefkaPositions[i] ?? rng.NextDirection()).ToList();
@@ -67,6 +76,10 @@ public sealed class UmadP3BlackHoleState
         BlackHoleDirections = Enumerable.Range(0, 4).Select(i => overrides.BlackHoleDirections[i] ?? rng.NextCardinal()).ToList();
         MiniBlackHoleInitialAngle = overrides.MiniBlackHoleInitialAngle ?? rng.NextInt(2);
         MiniBlackHoleChirality = overrides.MiniBlackHoleChirality ?? rng.NextSign();
+        var first = rng.Shuffle(0, 4, 3);
+        var second = rng.Shuffle(1, 5, 7);
+        var third = rng.Shuffle(2, 6);
+        JapanSeats = [first[1], second[1], third[1], first[2], first[0], second[0], third[0], second[2]];
     }
 
     // Network replay: only the fields UmadP3BlackHoleAi reads; the rest are placeholders the
@@ -74,17 +87,22 @@ public sealed class UmadP3BlackHoleState
     private UmadP3BlackHoleState(
         SimWorld world, RoleList roles, RoleList stackTargets,
         IReadOnlyList<uint> slapAttacks, IReadOnlyList<Direction> kefkaPosition, uint implosionAttack,
-        ThunderIIIAssignment thunderSet1, ThunderIIIAssignment thunderSet2)
+        ThunderIIIAssignment thunderSet1, ThunderIIIAssignment thunderSet2, IReadOnlyList<int>? japanSeats)
     {
         ScenarioObjects = new UmadP3BlackHoleScenarioObjects(world);
         Roles = roles;
+        JapanSeats = japanSeats is { Count: 8 } && japanSeats.Order().SequenceEqual(Enumerable.Range(0, 8))
+            && new[] { 0, 3, 4 }.All(i => new[] { 0, 3, 4 }.Contains(japanSeats[i]))
+            && new[] { 1, 5, 7 }.All(i => new[] { 1, 5, 7 }.Contains(japanSeats[i]))
+            && new[] { 2, 6 }.All(i => new[] { 2, 6 }.Contains(japanSeats[i]))
+                ? japanSeats.ToArray() : [4, 5, 2, 3, 0, 1, 6, 7];
         StackTargets = stackTargets;
         EdictTargets = RoleList.Empty();
         ImplosionAttack = implosionAttack;
         SlapAttacks = slapAttacks;
         ConeTargets = [];
-        ThunderSet1 = thunderSet1;
-        ThunderSet2 = thunderSet2;
+        ThunderSet1 = ThunderIIIAssignment.ShareMtFirst;
+        ThunderSet2 = ThunderIIIAssignment.ShareMtFirst;
         KefkaPosition = kefkaPosition;
         BlackHoleDirections = [];
         MiniBlackHoleInitialAngle = 0;
@@ -94,20 +112,23 @@ public sealed class UmadP3BlackHoleState
     public static UmadP3BlackHoleState FromNetworkReplay(
         SimWorld world, IReadOnlyList<PartyRole> roles, IReadOnlyList<PartyRole> stackTargets,
         IReadOnlyList<uint> slapAttacks, IReadOnlyList<float> kefkaPositionRadians, uint implosionAttack,
-        ThunderIIIAssignment thunderSet1, ThunderIIIAssignment thunderSet2)
+        ThunderIIIAssignment thunderSet1, ThunderIIIAssignment thunderSet2, IReadOnlyList<int>? japanSeats = null)
         => new(world,
                new RoleList(world.Party, roles),
                new RoleList(world.Party, stackTargets),
                slapAttacks,
                kefkaPositionRadians.Select(r => new Direction(r)).ToList(),
                implosionAttack,
-               thunderSet1, thunderSet2);
+               thunderSet1, thunderSet2, japanSeats);
 
     // Final-slot (post-swap) line number and Accretion, mirroring the per-index status
     // assignment in UmadP3BlackHoleScenario.Run_OtherDebuffs. Slots 0-3 hold the supports
     // (slot 3 never a tank), slots 4-7 the DPS; Swap(3,7) trades the two Accretion holders.
     private static readonly int[] SlotLine = [1, 2, 3, 1, 1, 2, 3, 2];          // 1/2/3 = First/Second/Third in line
     private static readonly bool[] SlotAccretion = [false, false, false, true, false, false, false, true];
+
+    public PartyRole AccretionHealer => Roles[3].IsDps() ? Roles[7] : Roles[3];
+    public PartyRole AccretionDps => Roles[3].IsDps() ? Roles[3] : Roles[7];
 
     // Every seat's line/Accretion request solved together against the fight's own slot layout:
     // supports fill slots 0-3 and DPS 4-7 before the coin-flip Swap(3,7), and pre-slot 3 is

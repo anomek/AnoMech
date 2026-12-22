@@ -23,8 +23,10 @@ using AnoMech.Core.Native.Interfaces;
 // Multiplayer: the host resolves everything against each peer's reported pose; the forced
 // movement the mechanic applies to a peer (the confused chase, an arrow's snap and push) reaches
 // them through SimNetworkPuppet's pending network moves.
-public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
+public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable, IUmadMenuLanguage
 {
+    bool IUmadMenuLanguage.TraditionalChinese { set => settingsWindow.TraditionalChinese = value; }
+
     public string Name => "Tele-trouncing";
     public IPhase Phase => UmadZone.P1;
     public float BgmSecondsAtStart => 17.73f;

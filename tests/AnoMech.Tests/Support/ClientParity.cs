@@ -131,6 +131,8 @@ internal static partial class ClientParity
                 return $"{kind} {actor} {Value("id")} {Position()} rot={Value("rot")} {Value("detail")}";
             case "enemy_list" or "despawn":
                 return $"{kind} {actor} {Value("id")} {Value("detail")}";
+            case "ground_vfx":
+                return $"{kind} {actor} {Position()} rot={Value("rot")} {Value("detail")}";
             default:
                 return $"{kind} {actor} {Value("id")} {Value("detail")} {Value("p")}";
         }

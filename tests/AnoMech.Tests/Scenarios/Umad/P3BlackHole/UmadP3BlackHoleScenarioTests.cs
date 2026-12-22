@@ -1,4 +1,6 @@
+using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Umad.P3BlackHole;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -10,7 +12,7 @@ namespace AnoMech.Tests;
 
 // Every roll is pinned: Kefka always north, slaps Right Left Right (cones on M1 MT RH, the stack on
 // C), Longitudinal Implosion, active holes at (17,0) (0,17) (-17,0) every wave, stacks on SH then R,
-// Edict facing MT, Thunder Set 1 MT invulns both and Set 2 shared MT first. Slot i holds PartyRole i,
+// Edict facing MT, both Thunder sets shared MT first. Slot i holds PartyRole i,
 // so the tethers go M1 MT SH, then M2 OT C, then R RH.
 //
 //   22.15  Slap rows at (10,-10) (10,0) (10,10), 0.65s apart; 24.45 Final Slap r=6 on the centre;
@@ -25,7 +27,7 @@ namespace AnoMech.Tests;
 //  102.22  OT (-10,7.6) spends its crust on the (0,17) hole; C (-7.6,-10) takes its second hit.
 //  119.09  Shockwaves from Chaos (-1,1.1) along the NE-SW diagonal; 121.11 NW-SE.
 //  120.58  Slap rows at x=10; 122.89 Final Slap; 123.26 the same cones as at 24.82.
-//  146.68  Blizzard III on everyone at (0,-5) supports and (0,5) DPS, landing 149.38.
+//  146.68  Blizzard III baited together at centre, landing 149.38.
 //  151.91  West tower (-10,0) M1 R; 152.14 Knock Down on SH, the supports stacked at the centre;
 //          153.20 east tower (10,0) M2 C, 154.50 west RH MT, 155.84 east SH OT.
 //
@@ -49,7 +51,7 @@ public class UmadP3BlackHoleScenarioTests
         o.MiniBlackHoleChirality = 1;
         o.StackTargets = [ShieldHealer, PhysRangedDps];
         o.EdictTarget = MainTank;
-        o.ThunderSet1 = ThunderIIIAssignment.MtInvulnsBoth;
+        o.ThunderSet1 = ThunderIIIAssignment.ShareMtFirst;
         o.ThunderSet2 = ThunderIIIAssignment.ShareMtFirst;
     }
 
@@ -91,13 +93,19 @@ public class UmadP3BlackHoleScenarioTests
     [TestCase(77.3f)]
     public void StandingInFrontOfChaosDiesToEdict(float at)
         => BlackHole(MeleeDpsA)
-            .TeleportAt(at, to: new(0, -10))
+            .FreezeAt(at)
+            .At(at, p =>
+            {
+                var chaos = p.World.Children.OfType<SimEnemy>().Single(e => e.BNpcBaseId == AnoMech.Scenarios.Umad.UmadConstants.BNpcBaseId.ChaosP3);
+                p.Member(MeleeDpsA)!.SetPosition(chaos.Position + new Vector3(MathF.Sin(chaos.Rotation), 0, MathF.Cos(chaos.Rotation)) * 10);
+            })
             .ShouldKill(ActionId.DamningEdict, MeleeDpsA);
 
     [Test]
     public void NonTankClosestToExdeathTakesThunder()
         => BlackHole(CasterDps)
-            .TeleportAt(42.5f, to: new(-2.8f, -2f))
+            .FreezeAt(42.5f)
+            .At(42.5f, p => p.Member(CasterDps)!.SetPosition(p.World.Children.OfType<SimEnemy>().Single(e => e.BNpcBaseId == AnoMech.Scenarios.Umad.UmadConstants.BNpcBaseId.Exdeath).Position))
             .ShouldKill(ActionId.ThunderIII_Resolve, CasterDps);
 
     // MT, still carrying the first hit's Lightning Resistance Down, stays on Exdeath instead of
@@ -106,7 +114,8 @@ public class UmadP3BlackHoleScenarioTests
     public void TankNotSwappingTakesSecondThunder()
         => BlackHole(MainTank)
             .WithMitigationChecks()
-            .TeleportAt(84.4f, to: new(-6.5f, 5.4f))
+            .FreezeAt(84.4f)
+            .At(86.8f, p => p.Member(MainTank)!.SetPosition(p.World.Children.OfType<SimEnemy>().Single(e => e.BNpcBaseId == AnoMech.Scenarios.Umad.UmadConstants.BNpcBaseId.Exdeath).Position))
             .ShouldKill(ActionId.ThunderIII_Resolve, MainTank);
 
     // M1 stays at its pull spot, so M2's tether runs through it.

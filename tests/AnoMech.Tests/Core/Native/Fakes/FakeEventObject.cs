@@ -12,6 +12,7 @@ internal sealed class FakeEventObject(int slot, uint entityId, Vector3 position,
 
     public Vector3 Position => position;
     public float Rotation => rotation;
+    public Matrix4x4? VisualTransform { get; set; } = Matrix4x4.CreateRotationY(rotation) * Matrix4x4.CreateTranslation(position);
 
     public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0)
         => timeline.Add("ac", entityId, name, $"0x{category:X}", p: SimTimeline.Params(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8));

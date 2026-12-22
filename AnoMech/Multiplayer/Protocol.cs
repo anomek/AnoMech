@@ -234,7 +234,10 @@ public sealed record LeaveRequestMessage(Guid PeerId) : MpMessage, IPeerMessage;
 public sealed record AiReplayStateMessage(
     PartyRole[] Roles, PartyRole[] StackTargets, uint[] SlapAttacks,
     float[] KefkaPositionRadians, uint ImplosionAttack,
-    ThunderIIIAssignment ThunderSet1, ThunderIIIAssignment ThunderSet2) : MpMessage, IScenarioReplayStateMessage;
+    ThunderIIIAssignment ThunderSet1, ThunderIIIAssignment ThunderSet2) : MpMessage, IScenarioReplayStateMessage
+{
+    public int[]? JapanSeats { get; init; }
+}
 
 // The whole P2 state surface: every field is a plain value and 7 Ai variants read different subsets.
 public sealed record P2AiReplayStateMessage(

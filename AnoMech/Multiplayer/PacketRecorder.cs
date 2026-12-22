@@ -351,6 +351,11 @@ internal sealed class PacketRecorder
     // player.
     private sealed class RecordingBattleChara(IBattleCharaProxy inner, PacketRecorder recorder, uint spawnedEntityId) : IBattleCharaProxy
     {
+        public void SetGroundVfx(string? path, Vector3 position, float rotation)
+        {
+            recorder.Record(this, Delivery.Everyone, (actor, _) => new GroundVfxPacket(actor, path, position.X, position.Y, position.Z, rotation));
+            inner.SetGroundVfx(path, position, rotation);
+        }
         public bool Exists => inner.Exists;
         public int Slot => inner.Slot;
         public uint EntityId => inner.EntityId;
@@ -455,6 +460,7 @@ internal sealed class PacketRecorder
         public uint EntityId => inner.EntityId;
         public Vector3 Position => inner.Position;
         public float Rotation => inner.Rotation;
+        public Matrix4x4? VisualTransform => inner.VisualTransform;
 
         public void ActorControl(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0, uint arg7 = 0, uint arg8 = 0)
         {

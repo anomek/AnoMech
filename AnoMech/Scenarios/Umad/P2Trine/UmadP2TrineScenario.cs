@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.SimObjects;
@@ -28,13 +29,18 @@ public sealed class UmadP2TrineScenario : IScenario
     public void DrawSettings()
     {
         var pattern = (settings.Pattern ?? -1) + 1;
-        if (ImGui.Combo("Triangle order", ref pattern, new[] { "Random", "Guide pattern 1", "Guide pattern 2", "Guide pattern 3" }, 4))
+        string[] patterns = ["隨機", "圖 1: 132113", "圖 2: 111323", "圖 3: 331112"];
+        if (ImGui.Combo("三角形順序", ref pattern, patterns, patterns.Length))
             settings.Pattern = pattern == 0 ? null : pattern - 1;
+        var center = settings.CenterPointsRight switch { false => 1, true => 2, _ => 0 };
+        if (ImGui.Combo("中央三角形", ref center, new[] { "隨機", "尖端向左", "尖端向右" }, 3))
+            settings.CenterPointsRight = center switch { 1 => false, 2 => true, _ => null };
         var wing = settings.LeftWing switch { true => 1, false => 2, _ => 0 };
-        if (ImGui.Combo("Wings", ref wing, new[] { "Random", "Left attack", "Right attack" }, 3))
+        if (ImGui.Combo("翅膀", ref wing, new[] { "隨機", "左半場攻擊", "右半場攻擊" }, 3))
             settings.LeftWing = wing switch { 1 => true, 2 => false, _ => null };
-        ImGui.TextWrapped("Yoruha: dodge the wing, then enter cleared first-wave triangles. MT closest, ST furthest. Tanks prefer north / west; everyone else south / east.");
-        ImGui.TextWrapped("Supports the three guide layouts. Exact in-game visual timing is still awaiting validation.");
+        ImGui.TextWrapped("Yoruha：避開半場刀後進第一波已爆的三角。坦克由西北逆時針找第一個；補師／DPS 由正北順時針找第一個。MT 最近、ST 最外圈，其他人稍微內縮。");
+        ImGui.TextWrapped("外圈由西北起順時針編號 1–6，方向固定為右、右、左、右、左、右；中央第三波，左右隨機。");
+        ImGui.TextWrapped("出現順序依提供的三張圖隨機選一組；每個頂點各爆炸半徑 6 碼。");
     }
 
     public void Run(SimWorld worldParam, int? selectedAi)
@@ -73,12 +79,13 @@ public sealed class UmadP2TrineScenario : IScenario
         for (var i = 0; i < triangles.Length; i++)
         {
             if (state.WaveOf(i) != wave) continue;
-            var triangle = UmadP2TrineState.Triangles[i];
+            var triangle = state.Triangles[i];
             triangles[i] = world.SpawnEventObject(new EventObjectSpawnConfig
             {
                 EObjId = triangle.ObjectId, TargetableStatus = 5,
-                Placement = new Placement(new Vector3(triangle.Center.X, 0f, triangle.Center.Y), 0f),
+                Placement = triangle.PreviewPlacement,
             });
+            triangle.BindPreview(triangles[i]);
         }
     }
 
@@ -96,10 +103,25 @@ public sealed class UmadP2TrineScenario : IScenario
 
     private void ExplodeWave(int wave)
     {
-        foreach (var vertex in state.WaveVertices(wave))
-            kefka?.CastFromHelper(A.Blast, at: new Placement(new Vector3(vertex.X, 0f, vertex.Y), 0f));
         for (var i = 0; i < triangles.Length; i++)
-            if (state.WaveOf(i) == wave) triangles[i]?.FadeOut();
+        {
+            if (state.WaveOf(i) != wave || triangles[i] is not { IsAlive: true } triangle) continue;
+            if (triangle.VisualTransform is not { } transform)
+            {
+                DiagnosticLog.Warn($"[Trine.Geometry] Missing loaded visual transform: wave={wave}, EObj=0x{triangle.EObjRowId:X}, actor={triangle.Position}; no invisible blast emitted.");
+                triangle.Despawn();
+                triangles[i] = null;
+                continue;
+            }
+            var tips = TrineTriangle.TipsAt(transform);
+            DiagnosticLog.Info($"[Trine.Geometry] wave={wave}, EObj=0x{triangle.EObjRowId:X}, actor={triangle.Position}, yaw={triangle.Rotation}, visual={transform}, tips={string.Join("; ", tips)}");
+            foreach (var at in tips)
+            {
+                kefka?.CastFromHelper(A.Blast, at, at: new Placement(at, 0f));
+            }
+            triangle.Despawn();
+            triangles[i] = null;
+        }
     }
 
     private void ResolveBuster()

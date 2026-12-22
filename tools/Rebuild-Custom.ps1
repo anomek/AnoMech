@@ -50,13 +50,24 @@ if (Test-Path -LiteralPath $portable) {
 
 Push-Location $repo
 try {
+    [xml]$projectXml = Get-Content -LiteralPath (Join-Path $repo 'AnoMech\AnoMech.csproj') -Raw
+    $baseVersion = [version]$projectXml.Project.PropertyGroup.Version
+    $lastDll = Join-Path $current 'AnoMech.dll'
+    if (Test-Path -LiteralPath $lastDll) {
+        $lastVersion = [Reflection.AssemblyName]::GetAssemblyName($lastDll).Version
+        if ($lastVersion -gt $baseVersion) { $baseVersion = $lastVersion }
+    }
+    $nextVersion = [version]::new($baseVersion.Major, $baseVersion.Minor, [Math]::Max(0, $baseVersion.Build), [Math]::Max(0, $baseVersion.Revision) + 1)
+    $versionArg = "-p:Version=$nextVersion"
+    Write-Host "Version: $nextVersion"
     if (!$SkipTests) {
         $testArgs = @('test', 'tests/AnoMech.Tests/AnoMech.Tests.csproj', '-c', 'Release', '--logger', 'trx;LogFileName=latest-custom.trx')
+        $testArgs += $versionArg
         if ($TestFilter) { $testArgs += @('--filter', $TestFilter) }
         & $dotnet @testArgs
         if ($LASTEXITCODE -ne 0) { throw 'Tests failed; the last published package was retained.' }
     }
-    & $dotnet build 'AnoMech/AnoMech.csproj' '-c' 'Release' '-t:Rebuild'
+    & $dotnet build 'AnoMech/AnoMech.csproj' '-c' 'Release' '-t:Rebuild' $versionArg
     if ($LASTEXITCODE -ne 0) { throw 'Rebuild failed; the last published package was retained.' }
 
     foreach ($path in @($current, $next, $previous, $nextZip, $zip)) { Assert-OwnedPath $path }
@@ -78,6 +89,7 @@ try {
         project = $repo
         builtUtc = [DateTime]::UtcNow.ToString('o')
         revision = (& git rev-parse HEAD | Out-String).Trim()
+        version = $nextVersion.ToString()
         dllSha256 = $hash
         tests = $(if ($SkipTests) { 'Skipped; see prior verification' } elseif ($TestFilter) { $TestFilter } else { 'Full plugin test suite' })
     }

@@ -6,6 +6,7 @@ namespace AnoMech.Core.Native.Implementations;
 // The real game client behind Natives; tests install FakeGame instead.
 internal static class GameNatives
 {
+    public static void DisposeGroundVfx() => GroundVfx.Shutdown();
     public static void Install()
     {
         Natives.Data = new GameData();

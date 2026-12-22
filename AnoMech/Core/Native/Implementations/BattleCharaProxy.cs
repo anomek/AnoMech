@@ -18,6 +18,16 @@ namespace AnoMech.Core.Native.Implementations;
 internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
 {
     private const uint NoTarget = 0xE0000000;
+    private GroundVfx? groundVfx;
+
+    public void SetGroundVfx(string? path, Vector3 position, float rotation)
+    {
+        groundVfx?.Dispose();
+        groundVfx = null;
+        if (path is null || !Exists) return;
+        try { groundVfx = new GroundVfx(path, position, rotation); }
+        catch (Exception e) { DiagnosticLog.Warn($"[GroundVfx] Could not show {path}: {e.Message}"); }
+    }
 
     public static readonly BattleCharaProxy LocalPlayer = new(-1);
 
@@ -428,6 +438,7 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
     // the slot, so an actor despawned before it arrived never appears.
     public void Despawn()
     {
+        SetGroundVfx(null, default, 0f);
         if (Slot < 0) return;
         CharacterManagerHelper.Release(Slot);
         if (CharacterManager.Instance() == null)
