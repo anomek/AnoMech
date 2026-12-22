@@ -215,3 +215,13 @@ internal sealed class DamageOverTimeEffect(ushort statusId, float duration, usho
         }
     }
 }
+
+internal sealed class PartyBuffEffect(ushort statusId, float duration, float range) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        foreach (var member in ActionTargets.FriendlyWithin(ctx.Caster, range))
+            if (!member.Dead)
+                member.AddStatus(statusId, duration, sourceObject: ReferenceEquals(member, ctx.Caster) ? default : ctx.Caster.GameObjectId);
+    }
+}

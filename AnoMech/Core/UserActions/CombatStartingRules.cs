@@ -81,6 +81,18 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
 
     private static readonly Dictionary<JobId, CombatStartingRules> Rules = new()
     {
+        [JobId.Bard] = new(
+            [new(BardSong, "Song (0=none, 1=Ballad, 2=Paeon, 3=Minuet)", 30, 3),
+             new(BardSongSeconds, "Song seconds remaining", 30, 45), new(BardRepertoire, "Repertoire", 40, 4),
+             new(BardSoulVoice, "Soul Voice", 80, 100), new(BardCoda, "Coda mask (1=Ballad, 2=Paeon, 4=Minuet)", 90, 7)],
+            [new(114, "Mage's Ballad", 30, 120), new(116, "Army's Paeon", 40, 120), new(3559, "Wanderer's Minuet", 52, 120),
+             new(107, "Barrage", 38, 120), new(101, "Raging Strikes", 2, 120), new(118, "Battle Voice", 50, 120),
+             new(3558, "Empyreal Arrow", 54, 15), new(110, "Bloodletter / Heartbreak Shot", 12, 15, 2, Trait: 84, TraitCharges: 3),
+             new(7405, "Troubadour", 62, 120, Trait: 88, TraitRecharge: 90), new(25785, "Radiant Finale", 90, 110),
+             new(7408, "Nature's Minne", 66, 120), new(3561, "The Warden's Paean", 35, 45)],
+            [new(3861, "Hawk's Eye", 2, 30), new(1407, "Barrage", 38, 10), new(2692, "Blast Arrow Ready", 86, 10),
+             new(3862, "Resonant Arrow Ready", 96, 30), new(3863, "Radiant Encore Ready", 100, 30)]),
+
         [JobId.WhiteMage] = new(
             [new(Mp, "MP", 1, 10000), new(Lilies, "Lilies", 52, 3, 3), new(BloodLily, "Blood Lily", 74, 3, 3),
              new(LilyProgress, "Lily progress", 52, 19)],

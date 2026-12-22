@@ -29,6 +29,11 @@ internal sealed class HasteHandler : IUserActionHandler
             foreach (var rule in StatusHaste)
                 if (rule.Job == job && player.HasStatus(rule.Status))
                     percent = Scale(percent, rule.Percent);
+            if (job == JobId.Bard)
+            {
+                var timing = 100 - BardStateHandler.HasteReduction(player);
+                percent = Scale(percent, new(timing, timing));
+            }
 
         }
         Update(percent);

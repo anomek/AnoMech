@@ -7,7 +7,7 @@ using AnoMech.Core.Native.Implementations;
 namespace AnoMech.Core.UserActions;
 
 public enum StartingResource { Mp, Beast, Oath, Soul, Shroud, Heat, Battery, ConfiteorStep, ConfiteorTime,
-    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress, Addersgall, Addersting, AddersgallProgress, KardiaTarget }
+    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress, Addersgall, Addersting, AddersgallProgress, KardiaTarget, BardSong, BardSongSeconds, BardRepertoire, BardSoulVoice, BardCoda }
 public readonly record struct StartingCharges(int Available, int SecondsToNext);
 public readonly record struct StartingStatus(int Remaining, int Stacks = 0);
 
@@ -35,7 +35,7 @@ public sealed record CombatStartingState
 
 internal static class JobStartingState
 {
-    internal static void Apply(TimedGaugeHandler timers, Jobs.BlackMageStateHandler blackMage)
+    internal static void Apply(TimedGaugeHandler timers, Jobs.BlackMageStateHandler blackMage, Jobs.BardStateHandler bard)
     {
         var job = PlayerJob.Current;
         var level = PlayerJob.Level;
@@ -103,6 +103,7 @@ internal static class JobStartingState
                 Jobs.SageStateHandler.ApplyKardia(player, recipient);
             }
         }
+        if (job == JobId.Bard) bard.ApplyStartingState(resources);
         if (job == JobId.BlackMage) blackMage.ApplyStartingState(resources, timers);
         if (job == JobId.Viper) Jobs.ViperStateHandler.SeedReawakened(level, statuses.GetValueOrDefault((ushort)3670).Remaining);
         RecastTimes.SeedAfterReset(rules.Recasts.Where(rule => rule.Level <= level)

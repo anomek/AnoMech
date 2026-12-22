@@ -602,20 +602,21 @@ internal static unsafe class JobActions
         [54] = [Status(109, 30f)], [61] = [Status(109, 30f)], [36946] = [Status(109, 30f)], [16473] = [Status(109, 30f)],    // Coeurl Form
 
         // BRD
+        [7405] = [new Jobs.BardTroubadourEffect()],
+        [7408] = [new PartyBuffEffect(1202, 15f, 30f)],
+        [97] = [Random(0.35f, Status(3861, 30f))], [106] = [Random(0.35f, Status(3861, 30f))],
         [16495] = [Random(0.35f, Status(3861, 30f))],     // Burst Shot → Hawk's Eye (35%)
         [3560]  = [Random(0.35f, Status(3861, 30f))],     // Iron Jaws → Hawk's Eye (35%)
-        [7406]  = [EnemyStatus(1200, 45f), Random(0.35f, Status(3861, 30f))],   // Caustic Bite (+ Hawk's Eye 35%)
-        [7407]  = [EnemyStatus(1201, 45f), Random(0.35f, Status(3861, 30f))],   // Stormbite (+ Hawk's Eye 35%)
-        [100]   = [EnemyStatus(124, 45f)], [113] = [EnemyStatus(129, 45f)],      // Venomous Bite / Windbite
+        [7406]  = [new DamageOverTimeEffect(1200, 45f), Random(0.35f, Status(3861, 30f))],   // Caustic Bite (+ Hawk's Eye 35%)
+        [7407]  = [new DamageOverTimeEffect(1201, 45f), Random(0.35f, Status(3861, 30f))],   // Stormbite (+ Hawk's Eye 35%)
+        [100]   = [new DamageOverTimeEffect(124, 45f)], [113] = [new DamageOverTimeEffect(129, 45f)],      // Venomous Bite / Windbite
         [25783] = [Random(0.35f, Status(3861, 30f))],                            // Ladonsbite → Hawk's Eye (35%)
-        [107]   = [Status(1407, 10f), Status(3862, 30f)], // Barrage → Barrage + Resonant Arrow Ready
-        [16496] = [Status(2692, 10f)],                    // Apex Arrow → Blast Arrow Ready
-        [25785] = [Status(2722, 20f), Status(3863, 30f)], // Radiant Finale → Radiant Finale + Radiant Encore Ready
+        [107]   = [Status(1407, 10f), AtLevel(96, Status(3862, 30f))], // Barrage → Barrage + Resonant Arrow Ready
         [101]   = [Status(125, 20f)],                     // Raging Strikes
-        [118]   = [Status(141, 20f)],                     // Battle Voice
-        [114]   = [Status(2217, 45f)],                    // Mage's Ballad
-        [116]   = [Status(2218, 45f)],                    // Army's Paeon
-        [3559]  = [Status(2216, 45f)],                    // the Wanderer's Minuet
+        [118]   = [new PartyBuffEffect(141, 20f, 30f)],                     // Battle Voice
+        [114]   = [new PartyBuffEffect(2217, 45f, 50f)],                    // Mage's Ballad
+        [116]   = [new PartyBuffEffect(2218, 45f, 50f)],                    // Army's Paeon
+        [3559]  = [new PartyBuffEffect(2216, 45f, 50f)],                    // the Wanderer's Minuet
 
         // BLM
         [25796] = [new BlmAmplifierEffect(BlmPolyglot)],
@@ -932,6 +933,7 @@ internal static unsafe class JobActions
 
     public static void ApplyCost(uint actionId)
     {
+        if (Jobs.BardStateHandler.HandlesGaugeAction(actionId)) return;
         if (PlayerJob.Current == JobId.Machinist && actionId is 2864 or 16501)
         {
             using var summonEdit = JobGaugeEdit.Begin();
