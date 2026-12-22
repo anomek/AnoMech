@@ -7,7 +7,7 @@ using AnoMech.Core.Native.Implementations;
 namespace AnoMech.Core.UserActions;
 
 public enum StartingResource { Mp, Beast, Oath, Soul, Shroud, Heat, Battery, ConfiteorStep, ConfiteorTime,
-    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress, Addersgall, Addersting, AddersgallProgress, KardiaTarget, BardSong, BardSongSeconds, BardRepertoire, BardSoulVoice, BardCoda, Aetherflow, FaerieGauge, FaerieSummoned }
+    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress, Addersgall, Addersting, AddersgallProgress, KardiaTarget, BardSong, BardSongSeconds, BardRepertoire, BardSoulVoice, BardCoda, Aetherflow, FaerieGauge, FaerieSummoned, AstNextDraw, AstCardMask }
 public readonly record struct StartingCharges(int Available, int SecondsToNext);
 public readonly record struct StartingStatus(int Remaining, int Stacks = 0);
 
@@ -56,6 +56,7 @@ internal static class JobStartingState
             if (rule.Duration == 0 ? stacks > 0 : duration > 0 && (rule.MaxStacks == 0 || stacks > 0))
                 statuses[rule.Id] = new(duration, stacks);
         }
+        KeepOne(statuses, 1932, 1933);
         KeepOne(statuses, 3901, 3833);
         KeepOne(statuses, 3828, 3827, 1902);
         KeepOne(statuses, 3858, 2587);
@@ -90,7 +91,7 @@ internal static class JobStartingState
         foreach (var (id, value) in statuses)
         {
             player.RemoveStatus(id);
-            player.AddStatus(id, value.Remaining, value.Remaining > 0 && value.Stacks > 0 ? (ushort)value.Stacks : null);
+            player.AddStatus(id, value.Remaining, id == 841 ? unchecked((ushort)-25) : value.Remaining > 0 && value.Stacks > 0 ? (ushort)value.Stacks : null);
         }
         if (job == JobId.Sage)
         {
@@ -103,6 +104,7 @@ internal static class JobStartingState
                 Jobs.SageStateHandler.ApplyKardia(player, recipient);
             }
         }
+        if (job == JobId.Astrologian) Jobs.AstrologianStateHandler.ApplyStartingState(resources);
         if (job == JobId.Scholar) scholar.ApplyStartingState(resources);
         if (job == JobId.Bard) bard.ApplyStartingState(resources);
         if (job == JobId.BlackMage) blackMage.ApplyStartingState(resources, timers);

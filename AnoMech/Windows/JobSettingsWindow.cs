@@ -52,7 +52,7 @@ internal sealed class JobSettingsWindow : Window
 
         if (level is not (70 or 80 or 90 or 100) || CombatStartingRules.ForJob(job) is not { } rules)
         {
-            ImGui.TextWrapped("Starting presets are available for Warrior, Paladin, Reaper, Machinist, Viper, Black Mage, White Mage, Sage, Bard and Scholar at levels 70, 80, 90 and 100.");
+            ImGui.TextWrapped("Starting presets are available for Warrior, Paladin, Reaper, Machinist, Viper, Black Mage, White Mage, Sage, Bard, Scholar and Astrologian at levels 70, 80, 90 and 100.");
             return;
         }
 

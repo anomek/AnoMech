@@ -507,9 +507,12 @@ internal static unsafe class JobActions
         [17864] = [new DamageOverTimeEffect(179, 30f, 189, 1895)],
         [17865] = [new DamageOverTimeEffect(189, 30f, 179, 1895)],
         [16540] = [new DamageOverTimeEffect(1895, 30f, 179, 189)],
-        [37012] = [new DamageOverTimeEffect(3883, 15f)],
+        [37012] = [new DamageOverTimeEffect(3883, 15f, targetCentered: true)],
+        [7434] = [new OwnedFriendlyStatusEffect(1220, 45f)],
+        [25867] = [new OwnedFriendlyStatusEffect(2710, 10f)],
+        [25868] = [new PartyBuffEffect(2711, 20f, 30f), new PartyBuffEffect(2712, 10f, 30f, 30)],
         [16542] = [Status(1896, 15f)],        // Recitation
-        [37014] = [Status(3884, 20f), Status(4327, 20f)],   // Seraphism → self-status (Manifestation/Accession/Seraphic Halo swaps)
+        [37014] = [Status(3884, 20f), Status(4327, 20f), Refund(15f, 3586), new PartyBuffEffect(3885, 20f, 50f)],   // Seraphism → self-status (Manifestation/Accession/Seraphic Halo swaps)
 
         // VPR
         [34620] = [Gauge(VprRattlingCoil, 1)],      // Vicewinder
@@ -641,9 +644,26 @@ internal static unsafe class JobActions
         [3581]  = [Status(3228, 15f)],                     // Dreadwyrm Trance
 
         // AST
-        [16552] = [Status(1878, 20f), Status(3893, 30f)],  // Divination + Divining
-        [3606]  = [Status(841, 15f)],                      // Lightspeed
-        [16559] = [Status(3895, 30f)],   // Neutral Sect → Suntouched (enables Sun Sign)
+        [37023] = [new OwnedFriendlyStatusEffect(3887, 15f)],
+        [37024] = [new OwnedFriendlyStatusEffect(3888, 15f)],
+        [37025] = [new HealerShieldEffect(3892, 400)],
+        [37026] = [new OwnedFriendlyStatusEffect(3889, 15f)],
+        [37027] = [new OwnedFriendlyStatusEffect(3890, 15f)],
+        [37028] = [new OwnedFriendlyStatusEffect(3891, 15f)],
+        [3599] = [new DamageOverTimeEffect(838, 18f, 843, 1881)],
+        [3608] = [new DamageOverTimeEffect(843, 30f, 838, 1881)],
+        [16554] = [new DamageOverTimeEffect(1881, 30f, 838, 843)],
+        [3595] = [new OwnedFriendlyStatusEffect(835, 15f)],
+        [3601] = [new PartyBuffEffect(836, 15f, 20f)],
+        [37030] = [new PartyBuffEffect(3894, 15f, 20f)],
+        [16553] = [new PartyBuffEffect(1879, 15f, 20f)],
+        [16556] = [new HealerShieldEffect(1889, 400)],
+        [25873] = [new OwnedFriendlyStatusEffect(2717, 8f)],
+        [37031] = [new PartyBuffEffect(3896, 15f, 30f)],
+        [3612] = [Status(845, 20f), new OwnedFriendlyStatusEffect(845, 20f)],
+        [16552] = [new PartyBuffEffect(1878, 20f, 30f), AtLevel(92, Status(3893, 30f))],  // Divination + Divining
+        [3606]  = [Status(841, 15f, unchecked((ushort)-25))],                      // Lightspeed
+        [16559] = [Status(1892, 20f), AtLevel(100, Status(3895, 30f))],   // Neutral Sect → Suntouched (enables Sun Sign)
         [25874] = [Status(2718, 15f)],   // Macrocosmos (enables Microcosmos)
         [3594]  = [Random(0.15f, Status(815, 15f))],   // Benefic → Enhanced Benefic II (15%)
         [7439]  = [Status(1224, 10f)],   // Earthly Star → Earthly Dominance (enables Stellar Detonation, first 10s)
@@ -804,6 +824,7 @@ internal static unsafe class JobActions
         if (!Natives.UserActions.Enabled && !AlwaysResolved.Contains(actionId)) return;
         if (LimitBreakHandler.IsLimitBreak(actionId) && Plugin.Game?.World.Party is { } party)
             LimitBreakHandler.Resolve(party, caster, actionId);
+        if (caster is SimPlayer && Jobs.AstrologianStateHandler.HandlesWorldStatus(actionId)) return;
         if (!Actions.TryGetValue(actionId, out var effects)) return;
         var ctx = new ActionContext(actionId, targetId, caster, rng);
         foreach (var effect in effects) effect.Apply(ctx);
@@ -892,6 +913,7 @@ internal static unsafe class JobActions
         foreach (var (statusId, predicates) in StatusClearedOnAction)
         {
             if (statusId == 1368 && usesDivineMight) continue;
+            if ((statusId == 2718 && actionId == 25875 || statusId == 1224 && actionId == 8324) && Jobs.AstrologianStateHandler.OwnsWorld) continue;
             if (statusId == 1896 && !Jobs.ScholarStateHandler.RecitationApplies(actionId, player.HasStatus(3884))) continue;
             foreach (var predicate in predicates)
                 if (predicate.Matches(actionId)) { player.RemoveStatus(statusId, stacks: 1); break; }

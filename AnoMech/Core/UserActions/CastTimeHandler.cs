@@ -113,7 +113,8 @@ internal sealed class CastTimeHandler : IUserActionHandler
     private static bool SpellSpecific(SimPlayer p, uint actionId)
     {
         if (PlayerJob.Current == JobId.Scholar && p.HasStatus(3884) && actionId is 37015 or 37016) return true;
-        if (PlayerJob.Current == JobId.Astrologian && p.HasStatus(841)) return true;
+        if (PlayerJob.Current == JobId.Astrologian && p.HasStatus(841) &&
+            Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().TryGetRow(actionId, out var spell) && spell.Cast100ms <= 25) return true;
         if (p.HasStatus(Acceleration) && actionId is 25855 or 25856 or 16526) return true;
         if (p.HasStatus(Firestarter) && actionId == 152) return true;
         if (p.HasStatus(Thunderhead) && actionId is 144 or 7447 or 153 or 7420 or 36986 or 36987) return true;

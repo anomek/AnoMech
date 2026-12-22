@@ -37,4 +37,6 @@ internal interface IUserActionHandler
     uint? AdjustActionId(uint actionId) => null;
     int? AdjustCastTime(ActionType actionType, uint actionId) => null;
     uint? AdjustActionStatus(ActionType actionType, uint actionId, bool checkRecast) => null;
+    uint? AdjustStatefulActionStatus(ActionType actionType, uint actionId, bool checkRecast, uint native) => null;
+    bool HandlePetOrder(uint actionId, System.Numerics.Vector3? position) => false;
 }

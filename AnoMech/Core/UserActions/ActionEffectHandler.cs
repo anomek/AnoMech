@@ -22,6 +22,13 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
         if (!player.Exists) return;
         var am = ActionManager.Instance();
         if (am == null) return;
+        if (Jobs.AstrologianStateHandler.HandlesActionReply(actionId)) return;
+        if (actionId == Jobs.AstrologianStateHandler.CollectiveUnconscious && Jobs.AstrologianStateHandler.OwnsWorld)
+        {
+            player.ReceiveActionEffect(Jobs.AstrologianStateHandler.CollectiveEffect(player.GameObjectId,
+                player.Position, player.Rotation, am->LastUsedActionSequence));
+            return;
+        }
         if (actionId == Jobs.PaladinStateHandler.PassageAction)
         {
             player.ReceiveActionEffect(Jobs.PaladinStateHandler.PassageEffect(player.GameObjectId,

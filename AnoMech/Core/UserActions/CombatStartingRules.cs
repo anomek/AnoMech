@@ -26,7 +26,7 @@ internal readonly record struct StartingResourceRule(StartingResource Key, strin
     };
 }
 internal readonly record struct StartingCooldownRule(uint Action, string Name, int Level, int Recharge, int Charges = 1,
-    int Trait = 0, int TraitRecharge = 0, int TraitCharges = 0)
+    int Trait = 0, int TraitRecharge = 0, int TraitCharges = 0, int SecondTrait = 0, int SecondTraitCharges = 0)
 {
     internal string NameAt(int level) => Action switch
     {
@@ -47,7 +47,7 @@ internal readonly record struct StartingCooldownRule(uint Action, string Name, i
     };
 
     internal int RechargeAt(int level) => TraitRecharge > 0 && level >= Trait ? TraitRecharge : Recharge;
-    internal int ChargesAt(int level) => TraitCharges > 0 && level >= Trait ? TraitCharges : Charges;
+    internal int ChargesAt(int level) => SecondTraitCharges > 0 && level >= SecondTrait ? SecondTraitCharges : TraitCharges > 0 && level >= Trait ? TraitCharges : Charges;
     internal StartingCharges Normalize(StartingCharges state, int level)
     {
         var max = ChargesAt(level);
@@ -81,6 +81,18 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
 
     private static readonly Dictionary<JobId, CombatStartingRules> Rules = new()
     {
+        [JobId.Astrologian] = new(
+            [new(Mp, "MP", 1, 10000), new(AstNextDraw, "Next Draw (0=Astral, 1=Umbral)", 30, 1),
+             new(AstCardMask, "Card mask (1=Play I, 2=II, 4=III, 8=Arcana)", 70, 15)],
+            [new(37017, "Astral / Umbral Draw", 30, 55), new(3606, "Lightspeed", 6, 60, Trait: 68, TraitCharges: 2),
+             new(3614, "Essential Dignity", 15, 40, Trait: 78, TraitCharges: 2, SecondTrait: 98, SecondTraitCharges: 3),
+             new(16556, "Celestial Intersection", 74, 30, Trait: 88, TraitCharges: 2),
+             new(16552, "Divination", 50, 120), new(7439, "Earthly Star", 62, 60),
+             new(16557, "Horoscope", 76, 60), new(16559, "Neutral Sect", 80, 120),
+             new(25874, "Macrocosmos", 90, 180), new(3613, "Collective Unconscious", 58, 60),
+             new(16553, "Celestial Opposition", 60, 60), new(25873, "Exaltation", 86, 60), ..HealerRole],
+            [new(841, "Lightspeed", 6, 15), new(3893, "Divining", 92, 30), new(3895, "Suntouched", 100, 30)]),
+
         [JobId.Scholar] = new(
             [new(Mp, "MP", 1, 10000), new(Aetherflow, "Aetherflow", 45, 3), new(FaerieGauge, "Faerie Gauge", 70, 100),
              new(FaerieSummoned, "Faerie summoned", 4, 1, 1)],
@@ -102,7 +114,8 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
              new(7405, "Troubadour", 62, 120, Trait: 88, TraitRecharge: 90), new(25785, "Radiant Finale", 90, 110),
              new(7408, "Nature's Minne", 66, 120), new(3561, "The Warden's Paean", 35, 45)],
             [new(3861, "Hawk's Eye", 2, 30), new(1407, "Barrage", 38, 10), new(2692, "Blast Arrow Ready", 86, 10),
-             new(3862, "Resonant Arrow Ready", 96, 30), new(3863, "Radiant Encore Ready", 100, 30)]),
+             new(3862, "Resonant Arrow Ready", 96, 30), new(3863, "Radiant Encore Ready", 100, 30),
+             new(1932, "Army's Muse", 78, 10, 4), new(1933, "Army's Ethos", 78, 30, 4)]),
 
         [JobId.WhiteMage] = new(
             [new(Mp, "MP", 1, 10000), new(Lilies, "Lilies", 52, 3, 3), new(BloodLily, "Blood Lily", 74, 3, 3),

@@ -22,3 +22,21 @@ internal static class HealerShield
         target.AddStatus(id, duration, potency, source);
     }
 }
+internal sealed class HealerShieldEffect(ushort id, ushort potency) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        foreach (var target in ActionTargets.Friendly(ctx))
+            HealerShield.Apply(target, ReferenceEquals(target, ctx.Caster) ? default : ctx.Caster.GameObjectId, id, potency);
+    }
+}
+
+internal sealed class OwnedFriendlyStatusEffect(ushort id, float seconds) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        foreach (var target in ActionTargets.Friendly(ctx))
+            if (!target.Dead)
+                target.AddStatus(id, seconds, sourceObject: ReferenceEquals(target, ctx.Caster) ? default : ctx.Caster.GameObjectId);
+    }
+}

@@ -166,24 +166,7 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
                 soilTime = SoilActivationDelay + SoilDuration;
                 soilAwaitingActivation = true;
                 break;
-            case 7434 when target != null:
-                Refresh(target, 1220, 45f, source: player);
-                break;
-            case 25867 when target != null:
-                Refresh(target, 2710, 10f, source: player);
-                break;
-            case 25868:
-                foreach (var member in ActionTargets.FriendlyAt(player.Position, 30f))
-                {
-                    Refresh(member, 2711, 20f);
-                    Refresh(member, 2712, 10f, 30, player);
-                }
-                break;
-            case 37014:
-                RecastTimes.Advance(3586, 15f);
-                foreach (var member in ActionTargets.FriendlyAt(player.Position, 50f))
-                    Refresh(member, 3885, 20f, source: player);
-                break;
+
 
         }
         WriteGauge();
@@ -254,7 +237,7 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
         _ => null,
     };
 
-    internal uint? AdjustStatus(ActionType type, uint action, bool checkRecast, uint native)
+    public uint? AdjustStatefulActionStatus(ActionType type, uint action, bool checkRecast, uint native)
     {
         if (!IsScholar || !OwnsWorld || Plugin.Game?.Player is not { Dead: false }) return null;
         if (type == ActionType.PetAction && action is 2 or 3)
@@ -285,7 +268,7 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
     }
 
 
-    internal bool HandlePetOrder(uint action, Vector3? position)
+    public bool HandlePetOrder(uint action, Vector3? position)
     {
         if (!IsScholar || !OwnsWorld || !pet.IsAvailable || Plugin.Game is not { Player: { Dead: false } } game) return false;
         if (action == 3 && position is { } location)

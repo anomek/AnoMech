@@ -87,9 +87,8 @@ public sealed unsafe class UserActions : IUserActions
         hooks.AdjustActionId = AdjustActionId;
         hooks.AdjustCastTime = AdjustCastTime;
         hooks.AdjustActionStatus = AdjustActionStatus;
-        hooks.AdjustStatefulActionStatus = (type, id, recast, native) => Enabled && SimActive
-            ? handlers.OfType<ScholarStateHandler>().Single().AdjustStatus(type, id, recast, native) : null;
-        hooks.HandlePetOrder = (id, position) => Enabled && SimActive && handlers.OfType<ScholarStateHandler>().Single().HandlePetOrder(id, position);
+        hooks.AdjustStatefulActionStatus = AdjustStatefulActionStatus;
+        hooks.HandlePetOrder = HandlePetOrder;
         // The server shows a swing to the party as it would any action.
         foreach (var autoAttacks in handlers.OfType<AutoAttackHandler>())
             autoAttacks.Swung += (actionId, targetId) => Acted?.Invoke(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, actionId, targetId));
@@ -114,7 +113,10 @@ public sealed unsafe class UserActions : IUserActions
     {
         if (!Enabled || !SimActive) return;
         if (reason == AnoMech.Core.Game.StatusLossReason.Expired)
+        {
             handlers.OfType<WhiteMageStateHandler>().Single().OnStatusExpired(target, status.StatusId);
+            handlers.OfType<AstrologianStateHandler>().Single().OnStatusExpired(target, status);
+        }
         if (reason == AnoMech.Core.Game.StatusLossReason.Absorbed)
             SageStateHandler.OnBarrierSpent(target, status.StatusId, status.SourceObject);
         if (status.StatusId == 3903 && reason is AnoMech.Core.Game.StatusLossReason.Expired or AnoMech.Core.Game.StatusLossReason.Absorbed)
@@ -131,6 +133,7 @@ public sealed unsafe class UserActions : IUserActions
         handlers.OfType<BlackMageStateHandler>().Single().OnSessionEnd();
         handlers.OfType<WhiteMageStateHandler>().Single().OnSessionEnd();
         handlers.OfType<ScholarStateHandler>().Single().OnSessionEnd();
+        handlers.OfType<AstrologianStateHandler>().Single().OnSessionEnd();
     }
 
     // Called by Game at scenario start.
@@ -266,5 +269,21 @@ public sealed unsafe class UserActions : IUserActions
         foreach (var handler in handlers)
             if (Runs(handler) && handler.AdjustActionStatus(actionType, actionId, checkRecast) is { } adjusted) return adjusted;
         return null;
+    }
+
+    private uint? AdjustStatefulActionStatus(ActionType type, uint id, bool recast, uint native)
+    {
+        if (!Enabled || !SimActive) return null;
+        foreach (var handler in handlers)
+            if (handler.AdjustStatefulActionStatus(type, id, recast, native) is { } adjusted) return adjusted;
+        return null;
+    }
+
+    private bool HandlePetOrder(uint id, System.Numerics.Vector3? position)
+    {
+        if (!Enabled || !SimActive) return false;
+        foreach (var handler in handlers)
+            if (handler.HandlePetOrder(id, position)) return true;
+        return false;
     }
 }

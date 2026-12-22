@@ -203,11 +203,11 @@ internal sealed class OwnedBarrierEffect(ushort statusId) : IActionEffect
     }
 }
 
-internal sealed class DamageOverTimeEffect(ushort statusId, float duration, ushort incompatible = 0, ushort secondIncompatible = 0) : IActionEffect
+internal sealed class DamageOverTimeEffect(ushort statusId, float duration, ushort incompatible = 0, ushort secondIncompatible = 0, bool targetCentered = false) : IActionEffect
 {
     public void Apply(ActionContext ctx)
     {
-        foreach (var target in ActionTargets.Hostile(ctx))
+        foreach (var target in ActionTargets.Hostile(ctx.ActionId, ctx.TargetId, ctx.Caster, targetCentered))
         {
             if (incompatible != 0) target.RemoveStatus(incompatible, sourceObject: ctx.Caster.GameObjectId);
             if (secondIncompatible != 0) target.RemoveStatus(secondIncompatible, sourceObject: ctx.Caster.GameObjectId);
@@ -216,12 +216,12 @@ internal sealed class DamageOverTimeEffect(ushort statusId, float duration, usho
     }
 }
 
-internal sealed class PartyBuffEffect(ushort statusId, float duration, float range) : IActionEffect
+internal sealed class PartyBuffEffect(ushort statusId, float duration, float range, ushort? statusParam = null) : IActionEffect
 {
     public void Apply(ActionContext ctx)
     {
         foreach (var member in ActionTargets.FriendlyWithin(ctx.Caster, range))
             if (!member.Dead)
-                member.AddStatus(statusId, duration, sourceObject: ReferenceEquals(member, ctx.Caster) ? default : ctx.Caster.GameObjectId);
+                member.AddStatus(statusId, duration, statusParam, sourceObject: ReferenceEquals(member, ctx.Caster) ? default : ctx.Caster.GameObjectId);
     }
 }

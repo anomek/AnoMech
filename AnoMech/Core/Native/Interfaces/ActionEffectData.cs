@@ -50,6 +50,9 @@ public readonly record struct ActionEffectEntry(byte Type, byte Param0, byte Par
         DamageType, 0, (byte)(aspect << 4 | (attackType & 0x0F)),
         0, (byte)(amount >> 16), amount > ushort.MaxValue ? LargeValueFlag : (byte)0, (ushort)amount);
 
+    public static ActionEffectEntry Heal(ushort amount) => new(0x04, 0, 0, 0, 0, 0, amount);
+    public static ActionEffectEntry PetCommand() => new(0x3D, 0, 0, 0, 0, 0, 0);
+
     public static ActionEffectEntry Dodge() => new(DodgeType, 0, 0, 0, 0, 0, 0);
 
     // The target dies, with no damage number (FFLogs' instakill). All zero.

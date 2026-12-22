@@ -74,6 +74,13 @@ public readonly record struct Mitigation(
         [2619] = new(Damage: 0.10f),
         [3003] = new(Damage: 0.10f),
         [3365] = new(ShieldPotency: 300f),
+        [849] = new(Damage: 0.10f), // Collective Unconscious
+        [3890] = new(Damage: 0.10f), // The Bole
+        [2717] = new(Damage: 0.10f), // Exaltation
+        [3896] = new(Damage: 0.10f), // Sun Sign
+        [3892] = new(ShieldPotency: 400f), // The Spire
+        [1889] = new(ShieldPotency: 400f), // Celestial Intersection
+        [1921] = new(ShieldPotency: 375f), // Neutral Sect
         [297] = new(ShieldPotency: 540f), // Galvanize
         [1918] = new(ShieldPotency: 540f), // Catalyze
         [1917] = new(ShieldPotency: 250f), // Consolation
@@ -129,7 +136,7 @@ public readonly record struct Mitigation(
     internal static Mitigation ForStatus(ushort id, ushort param)
         => id switch
         {
-            297 or 1918 or 1917 when param > 0 => new(ShieldPotency: param),
+            297 or 1918 or 1917 or 3892 or 1889 or 1921 when param > 0 => new(ShieldPotency: param),
             1934 when param == 15 => new(Damage: 0.15f),
             1457 when param is 17 or 19 or 21 => new(ShieldHp: param / 100f),
             1174 when param == 20 => new(Damage: 0.20f),

@@ -42,6 +42,8 @@ internal static class JobPresetHelp
         StartingResource.Aetherflow => "Aetherflow stacks available for healing abilities and Energy Drain.",
         StartingResource.FaerieGauge => "Faerie Gauge available for Fey Union.",
         StartingResource.FaerieSummoned => "Starts with a simulated Eos summoned. Uncheck to practise summoning it yourself.",
+        StartingResource.AstNextDraw => "Select the next draw; any held cards belong to the opposite hand.",
+        StartingResource.AstCardMask => "Add the values of held card slots: Play I=1, II=2, III=4, Minor Arcana=8. Zero is empty; fifteen is full.",
         StartingResource.Mp => "MP available when the scenario starts.",
         StartingResource.Beast => "Beast Gauge available for Warrior gauge spenders.",
         StartingResource.Oath => "Oath Gauge available for Sheltron, Intervention or Cover.",
