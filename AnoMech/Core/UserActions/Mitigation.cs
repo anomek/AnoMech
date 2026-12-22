@@ -74,6 +74,14 @@ public readonly record struct Mitigation(
         [2619] = new(Damage: 0.10f),
         [3003] = new(Damage: 0.10f),
         [3365] = new(ShieldPotency: 300f),
+        [297] = new(ShieldPotency: 540f), // Galvanize
+        [1918] = new(ShieldPotency: 540f), // Catalyze
+        [1917] = new(ShieldPotency: 250f), // Consolation
+        [299] = new(Damage: 0.10f), // Sacred Soil
+        [317] = new(Magic: 0.05f), // Fey Illumination
+        [1875] = new(Magic: 0.05f), // Seraphic Illumination
+        [2711] = new(Damage: 0.10f), // Desperate Measures
+        [2710] = new(MaxHp: 0.10f), // Protraction
         [168] = new(ShieldHp: 0.30f), // Manaward
         [2596] = new(ShieldHp: 0.10f), // Crest of Time Borrowed
 
@@ -121,6 +129,7 @@ public readonly record struct Mitigation(
     internal static Mitigation ForStatus(ushort id, ushort param)
         => id switch
         {
+            297 or 1918 or 1917 when param > 0 => new(ShieldPotency: param),
             1934 when param == 15 => new(Damage: 0.15f),
             1457 when param is 17 or 19 or 21 => new(ShieldHp: param / 100f),
             1174 when param == 20 => new(Damage: 0.20f),

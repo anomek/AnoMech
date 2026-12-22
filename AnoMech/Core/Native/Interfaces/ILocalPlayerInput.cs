@@ -40,4 +40,6 @@ public interface ILocalPlayerInput : IDisposable
     Func<uint, uint?>? AdjustActionId { get; set; }
     Func<ActionType, uint, int?>? AdjustCastTime { get; set; }
     Func<ActionType, uint, bool, uint?>? AdjustActionStatus { get; set; }
+    Func<ActionType, uint, bool, uint, uint?>? AdjustStatefulActionStatus { get; set; }
+    Func<uint, System.Numerics.Vector3?, bool>? HandlePetOrder { get; set; }
 }

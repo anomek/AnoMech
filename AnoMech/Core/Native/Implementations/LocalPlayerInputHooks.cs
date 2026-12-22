@@ -127,6 +127,11 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     public Func<uint, uint?>? AdjustActionId { get; set; }
     public Func<ActionType, uint, int?>? AdjustCastTime { get; set; }
     public Func<ActionType, uint, bool, uint?>? AdjustActionStatus { get; set; }
+    public Func<ActionType, uint, bool, uint, uint?>? AdjustStatefulActionStatus { get; set; }
+    public Func<uint, System.Numerics.Vector3?, bool>? HandlePetOrder { get; set; }
+
+    private delegate void GroundCommandDelegate(uint command, Vector3* position, uint param1, uint param2, uint param3, uint param4);
+    private readonly Hook<GroundCommandDelegate>? groundCommandHook;
 
     public LocalPlayerInputHooks(IGameInteropProvider hook)
     {
@@ -146,6 +151,13 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
             ActionManager.Addresses.GetAdjustedCastTime.Value, AdjustedCastTimeDetour);
         actionStatusHook = hook.HookFromAddress<ActionManager.Delegates.GetActionStatus>(
             ActionManager.Addresses.GetActionStatus.Value, ActionStatusDetour);
+
+        if (Plugin.SigScanner.TryScanText("E8 ?? ?? ?? ?? EB 3D 8B 93 ?? ?? ?? ??", out var groundCommand))
+        {
+            groundCommandHook = hook.HookFromAddress<GroundCommandDelegate>(groundCommand, GroundCommandDetour);
+            groundCommandHook.Enable();
+        }
+        else Plugin.Log.Warning("Could not locate the pet Place confirmation handler.");
 
         rmiWalkHook.Enable();
         updateHook.Enable();
@@ -167,6 +179,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         adjustedActionIdHook?.Dispose();
         adjustedCastTimeHook?.Dispose();
         actionStatusHook?.Dispose();
+        groundCommandHook?.Dispose();
     }
 
     // The three below run every frame for every hotbar slot: an override that throws must not take the
@@ -202,9 +215,10 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     private uint ActionStatusDetour(ActionManager* self, ActionType actionType, uint actionId, ulong targetId, bool checkRecastActive, bool checkCastingActive, uint* outOptExtraInfo)
     {
         var native = actionStatusHook.Original(self, actionType, actionId, targetId, checkRecastActive, checkCastingActive, outOptExtraInfo);
-        if (native == 0) return native;
         try
         {
+            if (AdjustStatefulActionStatus?.Invoke(actionType, actionId, checkRecastActive, native) is { } stateful) return stateful;
+            if (native == 0) return native;
             return AdjustActionStatus?.Invoke(actionType, actionId, checkRecastActive) ?? native;
         }
         catch (Exception e)
@@ -265,6 +279,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     private bool UseActionDetour(ActionManager* self, ActionType actionType, uint actionId, ulong targetId, uint extraParam, ActionManager.UseActionMode mode, uint comboRouteId, bool* outOptAreaTargeted)
     {
         RecordRecentAction(actionId, actionType);
+        if (actionType == ActionType.PetAction && actionId == 2 && TryPetOrder(actionId, null)) return true;
         // The hotbar presses the button's own id; what runs is what the button is adjusted to, which
         // the action itself can change (enchanted melee spending the mana its swap depends on).
         var ran = actionType == ActionType.Action ? self->GetAdjustedActionId(actionId) : actionId;
@@ -279,6 +294,22 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
             if (!Queued(self, actionId, ran, sequence)) NotifyExecuted(actionType, ran, targetId, origin);
         }
         return result;
+    }
+
+    private void GroundCommandDetour(uint command, Vector3* position, uint param1, uint param2, uint param3, uint param4)
+    {
+        if (command == 1800 && param1 == 3 && position != null && TryPetOrder(param1, *position)) return;
+        groundCommandHook!.Original(command, position, param1, param2, param3, param4);
+    }
+
+    private bool TryPetOrder(uint action, Vector3? position)
+    {
+        try { return HandlePetOrder?.Invoke(action, position) == true; }
+        catch (Exception e)
+        {
+            Plugin.Log.Error($"[LocalPlayerInputHooks] Pet order: {e.Message}");
+            return false;
+        }
     }
 
     private static bool Queued(ActionManager* self, uint actionId, uint ran, uint sequence)

@@ -9,7 +9,7 @@ internal sealed class ManaHandler : IUserActionHandler
 {
     private const ushort ThinAir = 1217, Freecure = 155;
     private float tick;
-    private static bool UsesMana(JobId job) => job is JobId.Paladin or JobId.WhiteMage or JobId.Sage;
+    private static bool UsesMana(JobId job) => job is JobId.Paladin or JobId.WhiteMage or JobId.Sage or JobId.Scholar or JobId.Astrologian;
     public void OnScenarioStart() => tick = 0f;
     public void OnSessionEnd() => tick = 0f;
 
@@ -31,6 +31,7 @@ internal sealed class ManaHandler : IUserActionHandler
                 cost = 0;
             }
         }
+        if (Jobs.ScholarStateHandler.UsesRecitation(player, actionId)) cost = 0;
         var max = (int)Natives.BattleCharas.LocalPlayer.MaxMana;
         var restore = actionId switch
         {
@@ -38,6 +39,8 @@ internal sealed class ManaHandler : IUserActionHandler
             16457 when job == JobId.Paladin && PlayerJob.Level >= 72 && PlayerCombo.IsActiveContinuation(actionId) => 1000,
             29 when job == JobId.Paladin && PlayerJob.Level >= 58 => 500,
             16460 or 36918 or 36919 or 25747 when job == JobId.Paladin => 500,
+            166 when job == JobId.Scholar => max / 5,
+            37017 or 37018 when job == JobId.Astrologian => max / 5,
             3571 when job == JobId.WhiteMage => max / 20,
             24296 or 24298 or 24299 or 24303 when job == JobId.Sage => max * 7 / 100,
             _ => 0,

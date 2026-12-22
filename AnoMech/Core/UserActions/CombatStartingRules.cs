@@ -81,6 +81,17 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
 
     private static readonly Dictionary<JobId, CombatStartingRules> Rules = new()
     {
+        [JobId.Scholar] = new(
+            [new(Mp, "MP", 1, 10000), new(Aetherflow, "Aetherflow", 45, 3), new(FaerieGauge, "Faerie Gauge", 70, 100),
+             new(FaerieSummoned, "Faerie summoned", 4, 1, 1)],
+            [new(166, "Aetherflow", 45, 60), new(3587, "Dissipation", 60, 180), new(188, "Sacred Soil", 50, 30),
+             new(3585, "Deployment Tactics", 56, 120, Trait: 88, TraitRecharge: 90), new(3586, "Emergency Tactics", 58, 15),
+             new(16542, "Recitation", 74, 90, Trait: 98, TraitRecharge: 60), new(16545, "Summon Seraph", 80, 120),
+             new(7436, "Chain Stratagem", 66, 120), new(7434, "Excogitation", 62, 45), new(16537, "Whispering Dawn", 20, 60),
+             new(16538, "Fey Illumination", 40, 120), new(16543, "Fey Blessing", 76, 60),
+             new(25867, "Protraction", 86, 60), new(25868, "Expedient", 90, 120), new(37014, "Seraphism", 100, 180), ..HealerRole],
+            [new(1896, "Recitation", 74, 15), new(792, "Emergency Tactics", 58, 15), new(3882, "Impact Imminent", 92, 30)]),
+
         [JobId.Bard] = new(
             [new(BardSong, "Song (0=none, 1=Ballad, 2=Paeon, 3=Minuet)", 30, 3),
              new(BardSongSeconds, "Song seconds remaining", 30, 45), new(BardRepertoire, "Repertoire", 40, 4),

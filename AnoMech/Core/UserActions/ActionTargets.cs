@@ -60,6 +60,14 @@ internal static class ActionTargets
     internal static IReadOnlyList<SimCharacter> FriendlyWithin(SimCharacter caster, float range)
         => Plugin.Game?.World.Party.ActiveMembers().Where(member => InRange(caster, member, range)).ToList() ?? [];
 
+    internal static SimCharacter? LivingPartyTarget(SimPlayer player, ulong id)
+        => id is 0 or 0xE0000000 || id == (ulong)player.GameObjectId ? player
+            : Plugin.Game?.World.Party.ActiveMembers().FirstOrDefault(member => !member.Dead && (ulong)member.GameObjectId == id);
+
+    internal static IReadOnlyList<SimCharacter> FriendlyAt(System.Numerics.Vector3 position, float range)
+        => Plugin.Game?.World.Party.ActiveMembers().Where(member => !member.Dead &&
+            new Placement(position, 0f).DistanceSq(member) <= (range + member.HitboxRadius) * (range + member.HitboxRadius)).ToList() ?? [];
+
     private static bool TryGetAction(uint actionId, [NotNullWhen(true)] out ActionRow? action)
         => (action = Natives.Data.Action(actionId)) != null;
 

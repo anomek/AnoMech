@@ -30,6 +30,7 @@ public sealed unsafe class UserActions : IUserActions
         new ManaHandler(),
         new MachinistStateHandler(), // Capture summon Battery before the generic cost pass.
         new BlackMageStateHandler(),
+        new ScholarStateHandler(),
         new JobActionHandler(),
         new PaladinStateHandler(),
         new ReaperStateHandler(),
@@ -86,6 +87,9 @@ public sealed unsafe class UserActions : IUserActions
         hooks.AdjustActionId = AdjustActionId;
         hooks.AdjustCastTime = AdjustCastTime;
         hooks.AdjustActionStatus = AdjustActionStatus;
+        hooks.AdjustStatefulActionStatus = (type, id, recast, native) => Enabled && SimActive
+            ? handlers.OfType<ScholarStateHandler>().Single().AdjustStatus(type, id, recast, native) : null;
+        hooks.HandlePetOrder = (id, position) => Enabled && SimActive && handlers.OfType<ScholarStateHandler>().Single().HandlePetOrder(id, position);
         // The server shows a swing to the party as it would any action.
         foreach (var autoAttacks in handlers.OfType<AutoAttackHandler>())
             autoAttacks.Swung += (actionId, targetId) => Acted?.Invoke(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, actionId, targetId));
@@ -126,6 +130,7 @@ public sealed unsafe class UserActions : IUserActions
         handlers.OfType<HasteHandler>().Single().OnSessionEnd();
         handlers.OfType<BlackMageStateHandler>().Single().OnSessionEnd();
         handlers.OfType<WhiteMageStateHandler>().Single().OnSessionEnd();
+        handlers.OfType<ScholarStateHandler>().Single().OnSessionEnd();
     }
 
     // Called by Game at scenario start.
@@ -134,7 +139,7 @@ public sealed unsafe class UserActions : IUserActions
         pendingResolve = false;
         if (!SimActive) return;
         foreach (var handler in handlers) if (Runs(handler)) handler.OnScenarioStart();
-        if (Enabled) JobStartingState.Apply(handlers.OfType<TimedGaugeHandler>().Single(), handlers.OfType<BlackMageStateHandler>().Single(), handlers.OfType<BardStateHandler>().Single());
+        if (Enabled) JobStartingState.Apply(handlers.OfType<TimedGaugeHandler>().Single(), handlers.OfType<BlackMageStateHandler>().Single(), handlers.OfType<BardStateHandler>().Single(), handlers.OfType<ScholarStateHandler>().Single());
     }
 
     // Called by Game when the sim zone first loads (a true session start, not a restart within
@@ -234,6 +239,8 @@ public sealed unsafe class UserActions : IUserActions
         hooks.AdjustActionId = null;
         hooks.AdjustCastTime = null;
         hooks.AdjustActionStatus = null;
+        hooks.AdjustStatefulActionStatus = null;
+        hooks.HandlePetOrder = null;
     }
 
     // Each takes the first handler's answer, and none outside the sim.

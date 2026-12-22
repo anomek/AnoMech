@@ -503,7 +503,11 @@ internal static unsafe class JobActions
         // SCH — Aetherflow only; the fairy gauge fills passively (not modelled)
         [166]  = [Gauge(SchAetherflow, 3)],   // Aetherflow
         [3587] = [Gauge(SchAetherflow, 3)],   // Dissipation
-        [7436]  = [Status(3882, 30f)],        // Chain Stratagem → Impact Imminent
+        [7436]  = [new DamageOverTimeEffect(1221, 20f), AtLevel(92, Status(3882, 30f))],        // Chain Stratagem → Impact Imminent
+        [17864] = [new DamageOverTimeEffect(179, 30f, 189, 1895)],
+        [17865] = [new DamageOverTimeEffect(189, 30f, 179, 1895)],
+        [16540] = [new DamageOverTimeEffect(1895, 30f, 179, 189)],
+        [37012] = [new DamageOverTimeEffect(3883, 15f)],
         [16542] = [Status(1896, 15f)],        // Recitation
         [37014] = [Status(3884, 20f), Status(4327, 20f)],   // Seraphism → self-status (Manifestation/Accession/Seraphic Halo swaps)
 
@@ -766,7 +770,7 @@ internal static unsafe class JobActions
         [3881] = [ActionId(37011)],   // Divine Grace: consumed by Divine Caress
         [155]  = [ActionId(135)],     // Freecure: consumed by Cure II
 
-        [3882] = [ActionId(37012)], [1896] = [ActionId(185), ActionId(37013), ActionId(3583), ActionId(7434), ActionId(37015), ActionId(37016)],
+        [3882] = [ActionId(37012)], [1896] = [ActionId(185), ActionId(186), ActionId(37013), ActionId(3583), ActionId(7434)],
         [2611] = [ActionId(24284), ActionId(24286), ActionId(24291), ActionId(24292), ActionId(24318), ActionId(37034)],
         // VPR
         [3772] = [ActionId(34607), ActionId(34615)], [3672] = [ActionId(34606), ActionId(34614)],
@@ -835,6 +839,7 @@ internal static unsafe class JobActions
                 StartingResource.RattlingCoils => VprRattlingCoil,
                 StartingResource.SerpentOffering => VprSerpentOffering,
                 StartingResource.AnguineTribute => VprAnguineTribute,
+                StartingResource.Aetherflow => SchAetherflow,
                 StartingResource.Addersgall => SgeAddersgall,
                 StartingResource.Addersting => SgeAddersting,
                 StartingResource.Lilies => WhmLily,
@@ -887,6 +892,7 @@ internal static unsafe class JobActions
         foreach (var (statusId, predicates) in StatusClearedOnAction)
         {
             if (statusId == 1368 && usesDivineMight) continue;
+            if (statusId == 1896 && !Jobs.ScholarStateHandler.RecitationApplies(actionId, player.HasStatus(3884))) continue;
             foreach (var predicate in predicates)
                 if (predicate.Matches(actionId)) { player.RemoveStatus(statusId, stacks: 1); break; }
         }
@@ -928,7 +934,8 @@ internal static unsafe class JobActions
     };
 
     public static bool IsFree(SimPlayer player, uint actionId)
-        => (PlayerJob.Current == JobId.Sage && PlayerJob.Level >= 66 && Plugin.Config.UnlimitedToxikon && Jobs.SageStateHandler.IsToxikon(actionId)) ||
+        => Jobs.ScholarStateHandler.UsesRecitation(player, actionId) ||
+           (PlayerJob.Current == JobId.Sage && PlayerJob.Level >= 66 && Plugin.Config.UnlimitedToxikon && Jobs.SageStateHandler.IsToxikon(actionId)) ||
            (FreeUnder.TryGetValue(actionId, out var status) && player.HasStatus(status));
 
     public static void ApplyCost(uint actionId)
