@@ -6,47 +6,34 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Map;
 using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
-using AnoMech.Multiplayer;
 using static AnoMech.Scenarios.Top.TopConstants;
 using Actions = AnoMech.Scenarios.Top.TopActions;
 
 namespace AnoMech.Scenarios.Top.P2PartySynergy;
 
-public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
+public sealed class TopP2PartySynergyScenario : IScenario<TopP2PartySynergyRolls>
 {
     public string Name => "Party Synergy";
     public IPhase Phase => TopZone.P2;
     public bool SupportsSolo => true;
-    public bool SupportsMultiplayer => true;
-
-    public void DrawSettings() => settingsWindow.Draw();
-    public bool HasPerPlayerSettings => true;
-    public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
-    private readonly TopP2PartySynergySettingsWindow settingsWindow = new();
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new TopP2PartySynergyAi(), new TopP2PartySynergyLpduAi()];
 
     private SimWorld world = null!;
     private SimParty party = null!;
-    private TopP2PartySynergyState state = null!;
+    private Rolls<TopP2PartySynergyRolls> rolls = null!;
     private SimEnemy? omegaM, omegaF, omegaFClone;
 
-    // Exposed so MultiplayerManager can read the AI-relevant subset after a host Start and
-    // broadcast it -- see UmadP3BlackHoleScenario.LastState for the pattern.
-    public TopP2PartySynergyState? LastState { get; private set; }
-
-    public void Run(SimWorld worldParam, int? selectedAi)
+    public void Run(SimWorld worldParam, Rolls<TopP2PartySynergyRolls> rollsParam, int? selectedAi)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new TopP2PartySynergyState(world.Rng, world.Party, settingsWindow.Overrides);
-        LastState = state;
+        rolls = rollsParam;
         var solo = selectedAi is null;
         if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<TopP2PartySynergyState>)AiStrats[idx]).Run(state, world);
+            ((IScenarioAi<Rolls<TopP2PartySynergyRolls>>)AiStrats[idx]).Run(rolls, world);
 
         Run_Omega_4000A4E9(solo);
         Run_Omega_4000A4E8(solo);
@@ -60,12 +47,12 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
         if (!solo) Run_OptimizedFire();
         Run_InstanceEvents(solo);
         Run_PlayerTethers(solo);
-        Run_PlayerLockons(solo);
+        Run_PlayerLockons();
     }
 
     private void Run_InstanceEvents(bool solo)
     {
-        var index = (byte)(state.NewNorthA.Index() + 1);
+        var index = (byte)(rolls.NewNorthA.Index() + 1);
         world.Events.Add(7.93f, () => world.Map.AddEffect(packetFlags: 0x00020001U, index: index));
         world.Events.Add(17.95f, () => world.Map.AddEffect(packetFlags: 0x00800040U, index: index));
         if (solo) return;
@@ -77,31 +64,30 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
     {
         if (solo)
         {
-            world.Events.Add(7.93f, () => state.Order.ForEach(p => p.AddStatus(state.Glitch.StatusId, duration: 27f)));
+            world.Events.Add(7.93f, () => party.ForEachActive(p => p.AddStatus(rolls.Glitch.StatusId, duration: 27f)));
             return;
         }
         world.Events.Add(7.93f, () =>
         {
-            state.Order.ForEachPair((p1, p2) => world.Tether(
-                                                         p1, p2,
-                                                         TetherId.Glitch , duration: 27.000f,
-                                                         debuffStatusId: state.Glitch.StatusId)
-                                                     .SetConditionalStatus(StatusId.VulnerabilityUp, state.Glitch.Condition));
+            foreach (var marker in PlaystationMarker.All)
+                if (rolls.Symbols.Holders(marker) is [var a, var b])
+                    world.Tether(party.Living(a), party.Living(b), TetherId.Glitch, duration: 27.000f, debuffStatusId: rolls.Glitch.StatusId)
+                         .SetConditionalStatus(StatusId.VulnerabilityUp, rolls.Glitch.Condition);
         });
     }
 
-    private void Run_PlayerLockons(bool solo)
+    private void Run_PlayerLockons()
     {
-        if(solo)
+        world.Events.Add(7.93f, () =>
         {
-            world.Events.Add(7.93f, () => state.Order.ForEach(p => p.AttachLockonVfx(LockonId.Playstation[world.Rng.Next(4)])));
-            return;
-        }
-        world.Events.Add(7.93f, () => state.Order.ForEach((i, p) =>
+            foreach (var (role, marker) in rolls.Symbols)
+                party.Living(role)?.AttachLockonVfx(marker.Lockon(LockonId.PlaystationO));
+        });
+        world.Events.Add(22.63f, () =>
         {
-            p.AttachLockonVfx(LockonId.Playstation[i/2]); 
-        }));
-        world.Events.Add(22.63f, () => state.Stacks.ForEach(p => p.AttachLockonVfx(LockonId.Stack)));
+            foreach (var role in rolls.Stacks.Holders()) 
+                party.Living(role)?.AttachLockonVfx(LockonId.Stack);
+        });
     }
 
     public void Tick(float delta, float elapsed) { }
@@ -132,7 +118,7 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
         world.Events.Add(1.92f, () => omegaF?.Cast(ActionId.PartySynergyF, animationLock: 3.1f));
         world.Events.Add(7.98f, () => omegaF?.SetTargetable(false));
         world.Events.Add(8.02f, () => omegaF?.PlayActionTimeline(ActionTimelineId.WarpStart));
-        world.Events.Add(10.07f, () => omegaF?.SetPosition(state.NewNorthB.Apply(new Placement(new Vector3(0f, -0.000f, -13.000f), 0f))));
+        world.Events.Add(10.07f, () => omegaF?.SetPosition(rolls.NewNorthB.Apply(new Placement(new Vector3(0f, -0.000f, -13.000f), 0f))));
         world.Events.Add(10.16f, () => omegaF?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(14.48f, () => omegaF?.Cast(Actions.SubjectSimulationM));
         world.Events.Add(16.61f, () => omegaF?.Cast(Actions.Unknown7b17));
@@ -146,10 +132,10 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
     private void Run_Omega_F_4000A4FD()
     {
         world.Events.Add(2.23f, () => omegaFClone = world.SpawnEnemy(new EnemySpawnConfig(InitialModeAttributeFlags: OmegaAttack.SpawnAttributeFlags, BNpcBaseId: BNpcBaseId.OmegaFClone, NameId: BNpcNameId.OmegaF, Level: 90, Targetable: false, EnemyList: EnemyListMode.OnlyWhenVisible, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.OmegaFClone, Placement: new Placement(new Vector3(0.000f, -0.000f, 0.000f), 3.140f))));
-        world.Events.Add(10.07f, () => state.AttackF.Reshape(omegaFClone));
-        world.Events.Add(10.07f, () => omegaFClone?.SetPosition(state.AttackDir.Apply(new Placement(new Vector3(0f, 0f, -10f), 0))));
+        world.Events.Add(10.07f, () => rolls.AttackF.Reshape(omegaFClone));
+        world.Events.Add(10.07f, () => omegaFClone?.SetPosition(rolls.CloneDirection.Apply(new Placement(new Vector3(0f, 0f, -10f), 0))));
         world.Events.Add(10.16f, () => omegaFClone?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(13.81f, () => omegaFClone?.Cast(state.AttackF.Action));
+        world.Events.Add(13.81f, () => omegaFClone?.Cast(rolls.AttackF.Action));
         world.Events.Add(18.44f, () => omegaFClone?.PlayActionTimeline(ActionTimelineId.WarpStart));
         world.Events.Add(20.66f, () => omegaFClone?.Despawn());
     }
@@ -158,10 +144,10 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
     {
         SimEnemy? omega_M_4000A4FE = null;
         world.Events.Add(2.23f, () => omega_M_4000A4FE = world.SpawnEnemy(new EnemySpawnConfig(InitialModeAttributeFlags: OmegaAttack.SpawnAttributeFlags, BNpcBaseId: BNpcBaseId.OmegaMClone, NameId: BNpcNameId.OmegaM, Level: 90, Targetable: false, EnemyList: EnemyListMode.OnlyWhenVisible, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.OmegaMClone, Placement: new Placement(new Vector3(0.000f, -0.000f, 0.000f), 3.140f))));
-        world.Events.Add(10.07f, () => state.AttackM.Reshape(omega_M_4000A4FE));
-        world.Events.Add(10.07f, () => omega_M_4000A4FE?.SetPosition(state.AttackDir.Flip().Apply(new Placement(new Vector3(0, 0, -10f), 0f))));
+        world.Events.Add(10.07f, () => rolls.AttackM.Reshape(omega_M_4000A4FE));
+        world.Events.Add(10.07f, () => omega_M_4000A4FE?.SetPosition(rolls.CloneDirection.Flip().Apply(new Placement(new Vector3(0, 0, -10f), 0f))));
         world.Events.Add(10.16f, () => omega_M_4000A4FE?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(13.81f, () => omega_M_4000A4FE?.Cast(state.AttackM.Action));
+        world.Events.Add(13.81f, () => omega_M_4000A4FE?.Cast(rolls.AttackM.Action));
         world.Events.Add(18.44f, () => omega_M_4000A4FE?.PlayActionTimeline(ActionTimelineId.WarpStart));
         world.Events.Add(20.66f, () => omega_M_4000A4FE?.Despawn());
     }
@@ -170,7 +156,7 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
     {
         for (int i = 0; i < 4; i++) {
             SimEnemy? omega_M_4000A4FF = null;
-            var position = state.NewNorthB.Rotate(1 + i * 2).Apply(new Placement(new Vector3(0, 0, -13), 0));
+            var position = rolls.NewNorthB.Rotate(1 + i * 2).Apply(new Placement(new Vector3(0, 0, -13), 0));
             world.Events.Add(2.23f, () => omega_M_4000A4FF = world.SpawnEnemy(new EnemySpawnConfig(InitialModeAttributeFlags: OmegaAttack.SpawnAttributeFlags, BNpcBaseId: BNpcBaseId.OmegaMClone, NameId: BNpcNameId.OmegaM, Level: 90, Targetable: false, EnemyList: EnemyListMode.OnlyWhenVisible, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.OmegaMClone, Placement: new Placement(new Vector3(0.000f, -0.000f, 0.000f), 3.140f))));
             world.Events.Add(10.07f, () => omega_M_4000A4FF?.SetPosition(position));
             world.Events.Add(16.17f, () => omega_M_4000A4FF?.PlayActionTimeline(ActionTimelineId.WarpEnd));
@@ -184,18 +170,18 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
     {
         SimEnemy? optical_Unit_4000A3E7 = null;
         world.Events.Add(0f, () => optical_Unit_4000A3E7 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.OpticalUnit, NameId: BNpcNameId.OpticalUnit, Level: 90, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.OpticalUnit, Placement: new Placement(new Vector3(0.150f, 0.000f, -0.600f), -0.000f))));
-        world.Events.Add(7.93f, () => optical_Unit_4000A3E7?.SetPosition(state.NewNorthA.Apply(new Placement(new Vector3(0f, 0f, 45f), MathF.PI))));
+        world.Events.Add(7.93f, () => optical_Unit_4000A3E7?.SetPosition(rolls.NewNorthA.Apply(new Placement(new Vector3(0f, 0f, 45f), MathF.PI))));
         world.Events.Add(20.76f, () => optical_Unit_4000A3E7?.Cast(Actions.OpticalLaser));
         
     }
 
     private void Run_SuperliminalSteel()
     {
-        if (state.AttackF != OmegaAttack.Legs) return;
-        world.Events.Add(13.81f, () => omegaFClone?.CastFromHelper(Actions.SuperliminalSteelR, state.AttackDir.Apply(Geometry.SuperliminalSteelOmenTargetR),
-            at: state.AttackDir.Apply(Geometry.SuperliminalSteelOmenPlacement)));
-        world.Events.Add(13.81f, () => omegaFClone?.CastFromHelper(Actions.SuperliminalSteelL, state.AttackDir.Apply(Geometry.SuperliminalSteelOmenTargetL),
-            at: state.AttackDir.Apply(Geometry.SuperliminalSteelOmenPlacement)));
+        if (rolls.AttackF != OmegaAttack.Legs) return;
+        world.Events.Add(13.81f, () => omegaFClone?.CastFromHelper(Actions.SuperliminalSteelR, rolls.CloneDirection.Apply(Geometry.SuperliminalSteelOmenTargetR),
+            at: rolls.CloneDirection.Apply(Geometry.SuperliminalSteelOmenPlacement)));
+        world.Events.Add(13.81f, () => omegaFClone?.CastFromHelper(Actions.SuperliminalSteelL, rolls.CloneDirection.Apply(Geometry.SuperliminalSteelOmenTargetL),
+            at: rolls.CloneDirection.Apply(Geometry.SuperliminalSteelOmenPlacement)));
     }
 
     private void Run_Superfluid(bool solo)
@@ -209,34 +195,13 @@ public sealed class TopP2PartySynergyScenario : IMultiplayerReplayable
 
     private void Run_Spotlight()
     {
-        if (state.Stacks.Get(0) is { } first)
-            world.Events.Add(33.25f, () => omegaF?.CastFromHelper(Actions.Spotlight, first));
-        if (state.Stacks.Get(1) is { } second)
-            world.Events.Add(33.25f, () => omegaF?.CastFromHelper(Actions.Spotlight, second));
+        foreach (var role in rolls.Stacks.Holders())
+            world.Events.Add(33.25f, () => omegaF?.CastFromHelper(Actions.Spotlight, role));
     }
 
     private void Run_OptimizedFire()
     {
-        for (int i = 0; i < 8; i++)
-        {
-            if (state.Order.Get(i) is not {} character) continue;
-            world.Events.Add(21.74f, () => omegaM?.CastFromHelper(Actions.OptimizedFireIII, character, at: new Placement(new Vector3(0f, 0f, -10f), 0f)));
-        }
-    }
-
-    public MpMessage? BuildReplayStateMessage()
-        => LastState is { } s ? new TopP2PartySynergyAiReplayStateMessage(
-            s.Order.List, s.Stacks.List, s.NewNorthA.RadiansFromNorth, s.NewNorthB.RadiansFromNorth,
-            s.AttackDir.RadiansFromNorth, s.Glitch == GlitchType.Far, s.AttackM == OmegaAttack.Sword, s.AttackF == OmegaAttack.Staff)
-        : null;
-
-    public object? StartReplay(MpMessage message, int aiIndex, PartyRole myRole, SimWorld replayWorld)
-    {
-        if (message is not TopP2PartySynergyAiReplayStateMessage msg) return null;
-        var shadowState = TopP2PartySynergyState.FromNetworkReplay(
-            replayWorld.Party, msg.Order, msg.Stacks, msg.NewNorthARadians, msg.NewNorthBRadians,
-            msg.AttackDirRadians, msg.GlitchIsFar, msg.AttackMIsSword, msg.AttackFIsStaff);
-        ((IScenarioAi<TopP2PartySynergyState>)AiStrats[aiIndex]).Run(shadowState, replayWorld);
-        return shadowState;
+        foreach (var role in PerRole.All)
+            world.Events.Add(21.74f, () => omegaM?.CastFromHelper(Actions.OptimizedFireIII, role, at: new Placement(new Vector3(0f, 0f, -10f), 0f)));
     }
 }

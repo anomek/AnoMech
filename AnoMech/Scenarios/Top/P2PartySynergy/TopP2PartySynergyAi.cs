@@ -1,19 +1,20 @@
 using System;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Top.P2PartySynergy;
 
-public class TopP2PartySynergyAi : IScenarioAi<TopP2PartySynergyState>
+public class TopP2PartySynergyAi : IScenarioAi<Rolls<TopP2PartySynergyRolls>>
 {
     public string Name => "NA pf";
 
-    private TopP2PartySynergyState state = null!;
+    private Rolls<TopP2PartySynergyRolls> rolls = null!;
 
-    public void Run(TopP2PartySynergyState s, SimWorld world)
+    public void Run(Rolls<TopP2PartySynergyRolls> rollsParam, SimWorld world)
     {
-        state = s;
+        rolls = rollsParam;
         var ai = new AiManager(world);
         ai.Move(1f, CongaLine, jitter: 0.7f);
         ai.Move(11f, AttackDodge, arrivalTime: 14.8f);
@@ -58,9 +59,9 @@ public class TopP2PartySynergyAi : IScenarioAi<TopP2PartySynergyState>
                          new(-11, 16),
                          new(11, 16)
                      )
-                     .Assignments(state.Order.List)
+                     .Assignments(rolls.SymbolOrder)
                      .ApplySwaps(SwapForCongaOrder, GlitchSwap)
-                     .ApplyPositions(GlitchGeometry, state.NewNorthA.Apply);
+                     .ApplyPositions(GlitchGeometry, rolls.NewNorthA.Apply);
     }
 
     private IAiMove KnockbackPositions()
@@ -75,9 +76,9 @@ public class TopP2PartySynergyAi : IScenarioAi<TopP2PartySynergyState>
                          new(-2, 0),
                          new(2, 0)
                      )
-                     .Assignments(state.Order.List)
+                     .Assignments(rolls.SymbolOrder)
                      .ApplySwaps(SwapForCongaOrder, GlitchSwap, AdjustForStacks)
-                     .ApplyPositions(AdjustKbForFarGlitch, state.NewNorthB.Apply);
+                     .ApplyPositions(AdjustKbForFarGlitch, rolls.NewNorthB.Apply);
     }
 
     private IAiMove StackPositions()
@@ -92,24 +93,24 @@ public class TopP2PartySynergyAi : IScenarioAi<TopP2PartySynergyState>
                          new(-15, 0),
                          new(15, 0)
                      )
-                     .Assignments(state.Order.List)
+                     .Assignments(rolls.SymbolOrder)
                      .ApplySwaps(SwapForCongaOrder, GlitchSwap, AdjustForStacks)
-                     .ApplyPositions(AdjustKbForFarGlitch, state.NewNorthB.Apply);
+                     .ApplyPositions(AdjustKbForFarGlitch, rolls.NewNorthB.Apply);
     }
 
 
     private void AttackSafeCardinal(IAiPositions move)
     {
-        state.AttackDir.Rotate(1).Apply(move);
+        rolls.CloneDirection.Rotate(1).Apply(move);
     }
 
     private void AttackSafeSpot(IAiPositions move)
     {
         float mul;
-        if (state.AttackF == OmegaAttack.Legs)
-            mul = state.AttackM == OmegaAttack.Sword ? 2.5f : -2.5f;
+        if (rolls.AttackF == OmegaAttack.Legs)
+            mul = rolls.AttackM == OmegaAttack.Sword ? 2.5f : -2.5f;
         else
-            mul = state.AttackM == OmegaAttack.Sword ? -17f : -10f;
+            mul = rolls.AttackM == OmegaAttack.Sword ? -17f : -10f;
         move.Multiply(mul);
     }
 
@@ -126,13 +127,13 @@ public class TopP2PartySynergyAi : IScenarioAi<TopP2PartySynergyState>
 
     private void GlitchSwap(IAiRoles s)
     {
-        if (state.Glitch == GlitchType.Far)
+        if (rolls.Glitch == GlitchType.Far)
             s.ByPosition(1, 7);
     }
 
     private void GlitchGeometry(IAiPositions move)
     {
-        if (state.Glitch == GlitchType.Far)
+        if (rolls.Glitch == GlitchType.Far)
         {
             var mul = 18f / 11;
             move.MultiplyX(2, mul);
@@ -145,15 +146,15 @@ public class TopP2PartySynergyAi : IScenarioAi<TopP2PartySynergyState>
 
     private void AdjustForStacks(IAiRoles s)
     {
-        var pos0 = s.PositionOf(state.Stacks[0]);
-        var pos1 = s.PositionOf(state.Stacks[1]);
+        var pos0 = s.PositionOf(rolls.Stacks.Holders()[0]);
+        var pos1 = s.PositionOf(rolls.Stacks.Holders()[1]);
         Plugin.Log.Info($"Stack adjustments positions {pos0} {pos1}");
         if ((pos0 + pos1) % 2 == 0)
         {
             if (pos0 > pos1)
                 pos0 = pos1;
             var partner = pos0 % 2 == 0 ? pos0 + 1 : pos0 - 1;
-            if (state.Glitch == GlitchType.Far && pos0 is < 2 or > 5)
+            if (rolls.Glitch == GlitchType.Far && pos0 is < 2 or > 5)
                 partner = pos0 < 2 ? partner + 6 : partner - 6;
             Plugin.Log.Info($"Stack adjustments partners {pos0} {partner}");
             s.ByPosition(pos0, partner);
@@ -162,7 +163,7 @@ public class TopP2PartySynergyAi : IScenarioAi<TopP2PartySynergyState>
 
     private void AdjustKbForFarGlitch(IAiPositions move)
     {
-        if (state.Glitch == GlitchType.Mid)
+        if (rolls.Glitch == GlitchType.Mid)
             for (var i = 0; i < 4; i++)
                 move.Rotate(i * 2 + 1, MathF.PI / 2);
         else

@@ -37,14 +37,10 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         var sheetRow = Natives.Data.Action(id);
         var sheetCastTime = sheetRow?.CastSeconds ?? 0f;
         var castTime = action.Cast.CastSecondsOverride ?? MathF.Max(0f, sheetCastTime - CastSpec.ActionEffectOffset);
-        // Only a ground-target action goes out without a target; any other action aimed at a point
-        // still targets its caster, or the client never applies the effect (no flytext until despawn).
-        // A ground-target action is always aimed at a point: cast at a character or at nothing, it
-        // takes where that character, or the caster, stands as it starts. The character stays the
-        // action's target for its effects.
+        // location default to (target ?? caster) if spell is area targetted
         if (location is null && sheetRow?.TargetArea == true) location = (target ?? caster).Position;
         GameObjectId? castTarget = location is not null && sheetRow?.TargetArea == true ? null : (target ?? caster).GameObjectId;
-        // Cast at no one and nowhere, it's aimed at its caster, which a single-target action then hits.
+        // target defaults to caster if no location or target is provided
         if (location is null) target ??= caster;
         DiagnosticLog.Info(
             $"[EnemyAction] Cast: {Natives.Data.ActionName(id)} ({id}) by {CasterName} from ({caster.Position.X:F1},{caster.Position.Z:F1}) castSeconds={castTime:F2}.");

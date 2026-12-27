@@ -48,7 +48,6 @@ namespace AnoMech.Multiplayer;
 [JsonDerivedType(typeof(AnnouncementMessage), "announcement")]
 [JsonDerivedType(typeof(P4AiReplayStateMessage), "p4AiReplayState")]
 [JsonDerivedType(typeof(P5AiReplayStateMessage), "p5AiReplayState")]
-[JsonDerivedType(typeof(TopP2PartySynergyAiReplayStateMessage), "topP2PsAiReplayState")]
 [JsonDerivedType(typeof(TopP5SigmaAiReplayStateMessage), "topP5SigmaAiReplayState")]
 [JsonDerivedType(typeof(TopP5OmegaAiReplayStateMessage), "topP5OmegaAiReplayState")]
 [JsonDerivedType(typeof(UltimatePredationAiReplayStateMessage), "ultimatePredationAiReplayState")]
@@ -306,12 +305,6 @@ public sealed record TeaI1LimitCutAiReplayStateMessage(PartyRole[] Numbers, int 
 public sealed record TeaP3WormholeAiReplayStateMessage(
     bool BruteJusticeNorthWest, bool PuddlesMirrored, PartyRole[] Numbers, PartyRole[] Enumerations) : MpMessage, IScenarioReplayStateMessage;
 
-
-// The whole state surface. GlitchType holds a Predicate (not JSON-friendly); it and
-// OmegaAttack travel as a bool naming the static instance.
-public sealed record TopP2PartySynergyAiReplayStateMessage(
-    PartyRole[] Order, PartyRole[] Stacks, float NewNorthARadians, float NewNorthBRadians,
-    float AttackDirRadians, bool GlitchIsFar, bool AttackMIsSword, bool AttackFIsStaff) : MpMessage, IScenarioReplayStateMessage;
 
 // The subset TopP5SigmaAi reads; GlitchType/OmegaAttack/Rotation travel as bools naming the
 // static instance (see TopP5SigmaState.FromNetworkReplay).

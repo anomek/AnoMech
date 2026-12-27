@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
@@ -64,10 +63,7 @@ public static class DsrP5DeathOfTheHeavensRollsExtensions
         // `circles` are the two Dooms the markers find farthest apart.
         public IReadOnlyDictionary<PartyRole, PlaystationMarker> Markers(IReadOnlyCollection<PartyRole> circles)
         {
-            var markers = new Dictionary<PartyRole, PlaystationMarker>();
-            foreach (var role in Enum.GetValues<PartyRole>())
-                if (rolls.NonDoomMarkers.TryGet(role, out var marker))
-                    markers[role] = marker;
+            var markers = rolls.NonDoomMarkers.ToDictionary(held => held.Role, held => held.Card);
             foreach (var (role, marker) in rolls.Doom.Holders().Except(circles).Zip(DoomedMarkers)) markers[role] = marker;
             foreach (var role in circles) markers[role] = PlaystationMarker.Circle;
             return markers;
