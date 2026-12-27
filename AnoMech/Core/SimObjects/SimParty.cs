@@ -57,6 +57,8 @@ public sealed class SimParty : ISimObject
 
     public SimCharacter? Get(PartyRole role) => Get((int)role);
 
+    public SimCharacter? Living(PartyRole role) => Get(role) is { } member && member.IsAlive() ? member : null;
+
     // The role of the slot currently holding the SimPlayer — set by SetSlot
     // when it receives one. Falls back to MainTank if no SimPlayer has been
     // placed (no scenario hits this today).

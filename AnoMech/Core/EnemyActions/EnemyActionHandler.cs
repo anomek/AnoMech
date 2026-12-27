@@ -30,10 +30,9 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
 
     public void Start(EnemyAction action, CastTarget at, byte animationVariation)
     {
-        if (caster.Dead) return;
+        if (caster.Dead || !at.TryAim(world.Party, out var target)) return;
         var handle = new EnemyActionCast();
         var id = action.ActionId;
-        var target = at.Character;
         var location = at.Location;
         var sheetRow = Natives.Data.Action(id);
         var sheetCastTime = sheetRow?.CastSeconds ?? 0f;

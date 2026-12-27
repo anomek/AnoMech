@@ -99,10 +99,6 @@ public sealed class DsrP3NidhoggState
             outFirst.ToList(), counterTowerSoakers.ToList(), tetherTower);
     }
 
-    // The rolled player, or whoever stands closest to Nidhogg if they're dead.
-    public SimCharacter? FirstDrachenlanceTargetIn(SimParty party, Vector3 nidhogg) =>
-        party.Get(FirstDrachenlanceTarget) is { } rolled && rolled.IsAlive() ? rolled : party.Find.Closest(nidhogg);
-
     public static int OrderSize(int order) => order == 2 ? 2 : 3;
 
     // Whether some roll gives every picked seat its number and jump, under the forced arrows if any.

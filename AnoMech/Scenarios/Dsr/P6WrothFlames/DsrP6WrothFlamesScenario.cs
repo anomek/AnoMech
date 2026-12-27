@@ -61,17 +61,17 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
         world.Events.Add(6.10f, HraesvelgrToItsDive);
         world.Events.Add(6.17f, () => hraesvelgr?.PlayActionTimeline(TimelineId.HraesvelgrLands));
         world.Events.Add(6.63f, () => SpawnOrbs(0));
-        world.Events.Add(7.27f, () => nidhogg?.Cast(Actions.AkhMorn, AkhMornTarget(0)));
+        world.Events.Add(7.27f, () => nidhogg?.Cast(Actions.AkhMorn, state.AkhMornTargets[0]));
         world.Events.Add(8.65f, () => SpawnOrbs(1));
         world.Events.Add(10.35f, () => hraesvelgr?.Cast(Actions.HraesvelgrCauterize));
         world.Events.Add(11.83f, () => SpawnOrbs(2));
         world.Events.Add(13.55f, () => FlameBlast(0));
         world.Events.Add(15.35f, () => hraesvelgr?.SetTargetable(false));
         world.Events.Add(15.53f, () => FlameBlast(1));
-        world.Events.Add(16.91f, () => nidhogg?.Cast(Actions.AkhMornFollowUp, AkhMornTarget(1)));
-        world.Events.Add(18.48f, () => nidhogg?.Cast(Actions.AkhMornFollowUp, AkhMornTarget(2)));
+        world.Events.Add(16.91f, () => nidhogg?.Cast(Actions.AkhMornFollowUp, state.AkhMornTargets[1]));
+        world.Events.Add(18.48f, () => nidhogg?.Cast(Actions.AkhMornFollowUp, state.AkhMornTargets[2]));
         world.Events.Add(18.54f, () => FlameBlast(2));
-        world.Events.Add(20.01f, () => nidhogg?.Cast(Actions.AkhMornFollowUp, AkhMornTarget(3)));
+        world.Events.Add(20.01f, () => nidhogg?.Cast(Actions.AkhMornFollowUp, state.AkhMornTargets[3]));
         world.Events.Add(20.51f, HraesvelgrBackToItsSpot);
         world.Events.Add(20.56f, () => hraesvelgr?.PlayActionTimeline(TimelineId.HraesvelgrLands));
         world.Events.Add(21.64f, state.HotWing ? HotWing : HotTail);
@@ -138,11 +138,6 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
         hraesvelgr?.TeleportTo(new Placement(new Vector3(22f, 0f, 0f), -MathF.PI / 2f));
         hraesvelgr?.SetTargetable(true);
     }
-
-    private SimCharacter? AkhMornTarget(int hit) =>
-        world.Party.Get(state.AkhMornTargets[hit]) is { } target && target.IsAlive()
-            ? target
-            : world.Party.ActiveMembers().FirstOrDefault(m => m.IsAlive());
 
     private void SpawnOrbs(int wave)
     {

@@ -1,27 +1,25 @@
 using System;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Top.P6WaveCannon2;
 
-// Party-member movement choreography for TOP P6 Wave Cannon 2. Reads the shared
-// TopP6WaveCannon2State so movement stays in sync with the randomized layout, and
-// schedules moves through the AiManager. See TopP5DeltaAi for the canonical shape.
-public sealed class TopP6WaveCannon2Ai : IScenarioAi<TopP6WaveCannon2State>
+public sealed class TopP6WaveCannon2Ai : IScenarioAi<Rolls<TopP6WaveCannon2Rolls>>
 {
     public string Name => "Standard";
 
-    private TopP6WaveCannon2State state = null!;
+    private Rolls<TopP6WaveCannon2Rolls> rolls = null!;
 
-    public void Run(TopP6WaveCannon2State s, SimWorld world)
+    public void Run(Rolls<TopP6WaveCannon2Rolls> rollsParam, SimWorld world)
     {
-        state = s;
+        rolls = rollsParam;
         var ai = new AiManager(world);
 
         ai.Move(2f, Corners(6, 9));
         ai.Move(10.5f, Corners(4, 11));
 
-        if (state.InFirst)
+        if (rolls.InFirst)
         {
             ai.Move(14.5f, Split(11, -5, -11));
             ai.Move(18.5f, Support(1, -10));
@@ -122,6 +120,6 @@ public sealed class TopP6WaveCannon2Ai : IScenarioAi<TopP6WaveCannon2State>
 
     private Action<IAiPositions> Position(float inFirst, float outFirst)
     {
-        return p => p.Multiply(state.InFirst ? inFirst : outFirst);
+        return p => p.Multiply(rolls.InFirst ? inFirst : outFirst);
     }
 }
