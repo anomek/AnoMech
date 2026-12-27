@@ -48,7 +48,6 @@ namespace AnoMech.Multiplayer;
 [JsonDerivedType(typeof(AnnouncementMessage), "announcement")]
 [JsonDerivedType(typeof(P4AiReplayStateMessage), "p4AiReplayState")]
 [JsonDerivedType(typeof(P5AiReplayStateMessage), "p5AiReplayState")]
-[JsonDerivedType(typeof(TopP5SigmaAiReplayStateMessage), "topP5SigmaAiReplayState")]
 [JsonDerivedType(typeof(UltimatePredationAiReplayStateMessage), "ultimatePredationAiReplayState")]
 [JsonDerivedType(typeof(UmadP3LimitCutAiReplayStateMessage), "umadP3LimitCutAiReplayState")]
 [JsonDerivedType(typeof(UmadP1TeleTrouncingAiReplayStateMessage), "umadP1TeleTrouncingAiReplayState")]
@@ -303,14 +302,6 @@ public sealed record TeaI1LimitCutAiReplayStateMessage(PartyRole[] Numbers, int 
 public sealed record TeaP3WormholeAiReplayStateMessage(
     bool BruteJusticeNorthWest, bool PuddlesMirrored, PartyRole[] Numbers, PartyRole[] Enumerations) : MpMessage, IScenarioReplayStateMessage;
 
-
-// The subset TopP5SigmaAi reads; GlitchType/OmegaAttack/Rotation travel as bools naming the
-// static instance (see TopP5SigmaState.FromNetworkReplay).
-public sealed record TopP5SigmaAiReplayStateMessage(
-    PartyRole[] Order, PartyRole[] DynamisTargets, PartyRole[] HelloWorldTargets, PartyRole[] HandBait,
-    PartyRole[] HelloWorldJumpOrder,
-    float NewNorthARadians, float NewNorthBRadians, bool TowerNorthFlipped, bool GlitchIsFar,
-    bool SpinnerIsClockwise, bool OmegaFIsStaff, int FirstMissing, int SecondMissing) : MpMessage, IScenarioReplayStateMessage;
 
 // The four boss placements plus the three positions the Ai's live tie-break RNG resolved on
 // the host, so a replayed Ai can't land on a different-but-valid safe spot.

@@ -24,6 +24,7 @@ public sealed class TopP2PartySynergyScenario : IScenario<TopP2PartySynergyRolls
     private SimWorld world = null!;
     private SimParty party = null!;
     private Rolls<TopP2PartySynergyRolls> rolls = null!;
+    private GlitchPairs glitchPairs = null!;
     private SimEnemy? omegaM, omegaF, omegaFClone;
 
     public void Run(SimWorld worldParam, Rolls<TopP2PartySynergyRolls> rollsParam, int? selectedAi)
@@ -31,6 +32,7 @@ public sealed class TopP2PartySynergyScenario : IScenario<TopP2PartySynergyRolls
         world = worldParam;
         party = worldParam.Party;
         rolls = rollsParam;
+        glitchPairs = new GlitchPairs(world, rolls.Symbols, rolls.Glitch);
         var solo = selectedAi is null;
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<Rolls<TopP2PartySynergyRolls>>)AiStrats[idx]).Run(rolls, world);
@@ -67,22 +69,12 @@ public sealed class TopP2PartySynergyScenario : IScenario<TopP2PartySynergyRolls
             world.Events.Add(7.93f, () => party.ForEachActive(p => p.AddStatus(rolls.Glitch.StatusId, duration: 27f)));
             return;
         }
-        world.Events.Add(7.93f, () =>
-        {
-            foreach (var marker in PlaystationMarker.All)
-                if (rolls.Symbols.Holders(marker) is [var a, var b])
-                    world.Tether(party.Living(a), party.Living(b), TetherId.Glitch, duration: 27.000f, debuffStatusId: rolls.Glitch.StatusId)
-                         .SetConditionalStatus(StatusId.VulnerabilityUp, rolls.Glitch.Condition);
-        });
+        world.Events.Add(7.93f, () => glitchPairs.Tether(duration: 27.000f));
     }
 
     private void Run_PlayerLockons()
     {
-        world.Events.Add(7.93f, () =>
-        {
-            foreach (var (role, marker) in rolls.Symbols)
-                party.Living(role)?.AttachLockonVfx(marker.Lockon(LockonId.PlaystationO));
-        });
+        world.Events.Add(7.93f, glitchPairs.MarkSymbols);
         world.Events.Add(22.63f, () =>
         {
             foreach (var role in rolls.Stacks.Holders()) 

@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using AnoMech.Core;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.TopConstants;
 
@@ -38,6 +39,18 @@ public sealed record OmegaAttack(byte AttributeFlags, uint ActionId)
         TopConstants.ActionId.BeyondStrength => TopActions.BeyondStrength,
         _ => throw new InvalidOperationException($"No EnemyAction for omega attack {ActionId}"),
     };
+}
+
+public sealed record HelloWorldDebuff(string Label) : IRollValue
+{
+    public static readonly HelloWorldDebuff NearWorld = new("Near");
+    public static readonly HelloWorldDebuff DistantWorld = new("Far");
+}
+
+public sealed record Rotation(int Mul, uint LockonId)
+{
+    public static readonly Rotation Clockwise = new(-1, TopConstants.LockonId.RotateCw);
+    public static readonly Rotation CounterClockwise = new(1, TopConstants.LockonId.RotateCcw);
 }
 
 public sealed record GlitchType(ushort StatusId, Predicate<SimTether> Condition)
@@ -342,13 +355,8 @@ public static class TopConstants
         public const uint RotateCcw = 157;                          // vfx/lockon/eff/m0515_turning_left01c.avfx
         public const uint X_157 = 343;
         public const uint Stack = 100;
-        public const uint PlaystationX = 419;
-        public const uint PlaystationSq = 418;
         public const uint PlaystationO = 416;
-        public const uint PlaystationTr = 417;
         public const uint WaveCannon = 244;
-
-        public static readonly IReadOnlyList<uint> Playstation = [PlaystationX, PlaystationSq, PlaystationO, PlaystationTr];
     }
 
     public static class KnockbackId

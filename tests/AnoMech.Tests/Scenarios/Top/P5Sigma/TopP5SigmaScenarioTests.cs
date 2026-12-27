@@ -1,10 +1,12 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Top;
 using AnoMech.Scenarios.Top.P5Sigma;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Top.P5Sigma.TopP5SigmaRolls;
 using static AnoMech.Scenarios.Top.TopConstants;
 using static AnoMech.Tests.NegativeRun;
 
@@ -27,24 +29,26 @@ public class TopP5SigmaScenarioTests
 {
     private static readonly Vector2 OutsideArena = new(0, 20.5f);
 
-    private static NegativeRun<TopP5SigmaScenario> Sigma(PartyRole player, Action<TopP5SigmaStateOverrides>? tweak = null)
+    private static NegativeRun<TopP5SigmaScenario> Sigma(PartyRole player, Action<RollPins>? tweak = null)
         => Negative<TopP5SigmaScenario>(player)
-            .Overrides<TopP5SigmaStateOverrides>(o =>
+            .Overrides<RollPins>(o =>
             {
-                o.NewNorthA = Direction.N;
-                o.NewNorthB = Direction.N;
-                o.TowerNorthFlip = false;
-                o.CloseFarTether = GlitchType.Mid;
-                o.SpinnerRotation = Rotation.Clockwise;
-                o.OmegaFForm = OmegaAttack.Staff;
-                o.Order = [MainTank, OffTank, RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
-                o.WaveCannonSkips = (0, 2);
-                o.HelloWorld[OffTank] = HelloWorldOption.Near;
-                o.HelloWorld[ShieldHealer] = HelloWorldOption.Far;
-                o.Dynamis[MeleeDpsA] = false;
-                o.Dynamis[MeleeDpsB] = false;
-                o.HandBait = [MainTank, RegenHealer];
-                o.HelloWorldJumpOrder = [MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
+                o.Pin(NewNorthA, Direction.N);
+                o.Pin(NewNorthB, Direction.N);
+                o.Pin(Towers, TowerNorth.AsNewNorth);
+                o.Pin(Glitch, GlitchType.Mid);
+                o.Pin(Spinner, Rotation.Clockwise);
+                o.Pin(OmegaF, OmegaAttack.Staff);
+                PartyRole[] order = [MainTank, OffTank, RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
+                for (var slot = 0; slot < order.Length; slot++)
+                    o.Pin(Symbols, order[slot], GlitchPairs.Rows[slot / 2], index: slot % 2);
+                o.Pin(WaveCannonSkips, MainTank, true);
+                o.Pin(WaveCannonSkips, RegenHealer, true);
+                o.Pin(HelloWorlds, OffTank, HelloWorldDebuff.NearWorld);
+                o.Pin(HelloWorlds, ShieldHealer, HelloWorldDebuff.DistantWorld);
+                o.Pin(Dynamis, MeleeDpsA, false);
+                o.Pin(Dynamis, MeleeDpsB, false);
+                o.Pin(HW, PerRole.All);
                 tweak?.Invoke(o);
             });
 
@@ -90,7 +94,7 @@ public class TopP5SigmaScenarioTests
     // The spread goes to the wall, M1 at (0,-18.75); 30.75 is under Far Glitch's 34.
     [Test]
     public void FarGlitchTetherTooShortKillsBothInWaveCannon()
-        => Sigma(MeleeDpsB, o => o.CloseFarTether = GlitchType.Far)
+        => Sigma(MeleeDpsB, o => o.Pin(Glitch, GlitchType.Far))
             .TeleportAt(30.5f, to: new(0, 12))
             .ShouldKill(ActionId.WaveCannonAoe, MeleeDpsA, MeleeDpsB);
 
@@ -110,7 +114,7 @@ public class TopP5SigmaScenarioTests
     public void OverlappingWaveCannonTargetsKillEachOther(int northA)
     {
         var north = Direction.All[northA];
-        Sigma(CasterDps, o => o.NewNorthA = north)
+        Sigma(CasterDps, o => o.Pin(NewNorthA, north))
             .TeleportAt(30.5f, to: Rotated(north, new(10, 5)))
             .ShouldKill(ActionId.WaveCannonAoe, CasterDps, OffTank);
     }
@@ -134,7 +138,7 @@ public class TopP5SigmaScenarioTests
     public void PairTowerWithOneWipes(bool towerNorthFlip)
     {
         var north = towerNorthFlip ? Direction.S : Direction.N;
-        Sigma(PhysRangedDps, o => o.TowerNorthFlip = towerNorthFlip)
+        Sigma(PhysRangedDps, o => o.Pin(Towers, towerNorthFlip ? TowerNorth.Opposite : TowerNorth.AsNewNorth))
             .TeleportAt(42f, to: Rotated(north, new(5, -5)))
             .ShouldKill(ActionId.StorageViolationObliteration, PerRole.All);
     }
@@ -163,7 +167,7 @@ public class TopP5SigmaScenarioTests
     public void DiesToRearLaserSweep(bool clockwise, bool behind)
     {
         var rotation = clockwise ? Rotation.Clockwise : Rotation.CounterClockwise;
-        Sigma(CasterDps, o => o.SpinnerRotation = rotation)
+        Sigma(CasterDps, o => o.Pin(Spinner, rotation))
             .TeleportAt(58f, to: new Vector2(15 * rotation.Mul, 4) * (behind ? -1 : 1))
             .ShouldKill(ActionId.RearLasersShoot, CasterDps);
     }
@@ -176,7 +180,7 @@ public class TopP5SigmaScenarioTests
     public void DiesToOptimizedBlizzard(int northB)
     {
         var north = Direction.All[northB];
-        Sigma(MainTank, o => o.NewNorthB = north)
+        Sigma(MainTank, o => o.Pin(NewNorthB, north))
             .TeleportAt(60f, to: Rotated(north, new(0, -17)))
             .ShouldKill(ActionId.OptimizedBlizzardIII, MainTank);
     }
@@ -184,7 +188,7 @@ public class TopP5SigmaScenarioTests
     // Stays on the Rear Lasers spot instead of stepping into Omega F's line.
     [Test]
     public void DiesToSuperliminalSteel()
-        => Sigma(MainTank, o => o.OmegaFForm = OmegaAttack.Legs)
+        => Sigma(MainTank, o => o.Pin(OmegaF, OmegaAttack.Legs))
             .TeleportAt(58.5f, to: new(-6.5f, -17))
             .ShouldKill(ActionId.SuperliminalSteelOmenL, MainTank);
 

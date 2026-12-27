@@ -22,9 +22,6 @@ public class TopP2PartySynergyScenarioTests
     private static readonly (PartyRole Left, PartyRole Right)[] Pairs =
         [(RegenHealer, OffTank), (CasterDps, MeleeDpsB), (MeleeDpsA, PhysRangedDps), (MainTank, ShieldHealer)];
 
-    private static readonly PlaystationMarker[] SymbolRows =
-        [PlaystationMarker.Cross, PlaystationMarker.Square, PlaystationMarker.Circle, PlaystationMarker.Triangle];
-
     // Omega-F's clone 22.5° east of north, Omega-M's opposite, both facing the center.
     private static readonly Direction CloneNorth = Direction.N.RotateRad(MathF.Tau / 16);
 
@@ -46,10 +43,10 @@ public class TopP2PartySynergyScenarioTests
                 if (f is not null) o.Pin(AttackF, f);
                 if (m is not null) o.Pin(AttackM, m);
                 if (f is not null || m is not null) o.Pin(CloneDirection, CloneNorth);
-                var first = Array.IndexOf(SymbolRows, symbol);
+                var first = Array.IndexOf(GlitchPairs.Rows, symbol);
                 for (var k = 0; k < Pairs.Length; k++)
                 {
-                    var pairSymbol = SymbolRows[(first + k) % 4];
+                    var pairSymbol = GlitchPairs.Rows[(first + k) % 4];
                     o.Pin(Symbols, Pairs[k].Left, pairSymbol);
                     o.Pin(Symbols, Pairs[k].Right, pairSymbol);
                 }

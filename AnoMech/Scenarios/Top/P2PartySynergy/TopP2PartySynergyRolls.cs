@@ -45,8 +45,7 @@ public static class TopP2PartySynergyRollsExtensions
         public Assigned<PlaystationMarker> Symbols => rolls.Get(Symbols);
         public Assigned<Picked> Stacks => rolls.Get(Stacks);
 
-        // Symbol pairs: 0-1 cross, 2-3 square, 4-5 circle, 6-7 triangle.
         public IReadOnlyList<PartyRole> SymbolOrder
-            => new[] { Cross, Square, Circle, Triangle }.SelectMany(rolls.Symbols.Holders).ToList();
+            => GlitchPairs.Order(rolls.Symbols);
     }
 }

@@ -4,26 +4,22 @@ using AnoMech.Core;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.Native.Interfaces;
 
 namespace AnoMech.Scenarios.Top.P5Sigma;
 
-// First-pass AI for TOP P5 Sigma. The auto-generated beats below come from
-// the cast timeline at major resolve points; the user replaces the bare
-// positions with state-aware ones (NewNorthA / SpinnerRotation / etc.) as
-// they harden the choreography. See TopP5DeltaAi for the canonical shape
-// once choreography matures (named methods, Apply-chained transforms).
-public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
+public class TopP5SigmaAi : IScenarioAi<Rolls<TopP5SigmaRolls>>
 {
     public virtual string Name => "Standard";
 
-    protected TopP5SigmaState state = null!;
+    protected Rolls<TopP5SigmaRolls> rolls = null!;
     protected RoleList markingsOrder = null!;
 
-    public void Run(TopP5SigmaState s, SimWorld world)
+    public void Run(Rolls<TopP5SigmaRolls> rollsParam, SimWorld world)
     {
-        state = s;
+        rolls = rollsParam;
         var ai = new AiManager(world);
 
         markingsOrder = BuildMarkingsOrder(world.Party);
@@ -44,10 +40,34 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
 
     protected virtual RoleList BuildMarkingsOrder(SimParty party)
     {
-        var handBait = state.HandBait;
-        var hWJumpsOrder = state.HelloWorldJumpOrder;
+        var hellos = HelloWorldTargets;
+        var handBait = rolls.HW.Where(role => rolls.Dynamis.Holds(role) && !hellos.Contains(role)).Take(2).ToList();
+        var hWJumpsOrder = rolls.HW.Except(hellos).Except(handBait).ToList();
         return new(party, [handBait[0], hWJumpsOrder[0], handBait[1], hWJumpsOrder[1],
-                        hWJumpsOrder[2], hWJumpsOrder[3], state.HelloWorldTargets[0], state.HelloWorldTargets[1]]);
+                        hWJumpsOrder[2], hWJumpsOrder[3], hellos[0], hellos[1]]);
+    }
+
+    protected IReadOnlyList<PartyRole> HelloWorldTargets
+        => [rolls.HelloWorlds.Holder(HelloWorldDebuff.NearWorld), rolls.HelloWorlds.Holder(HelloWorldDebuff.DistantWorld)];
+
+    private (PartyRole left, PartyRole right) FullPair(int index)
+    {
+        int i;
+        for (i = 0; i < 4; i++)
+        {
+            if (i == rolls.FirstMissing / 2 || i == rolls.SecondMissing / 2) continue;
+            else if (index == 0) break;
+            else index--;
+        }
+
+        return (rolls.SymbolOrder[2 * i], rolls.SymbolOrder[2 * i + 1]);
+    }
+
+    private (PartyRole baiting, PartyRole marked) HalfPair(int index)
+    {
+        var missing = index == 0 ? rolls.FirstMissing : rolls.SecondMissing;
+        var other = missing % 2 == 0 ? missing + 1 : missing - 1;
+        return (rolls.SymbolOrder[missing], rolls.SymbolOrder[other]);
     }
 
     protected virtual IReadOnlyList<PartyRole> OmegaFOrder() => markingsOrder.List;
@@ -74,8 +94,8 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
             new(-2, -13), new(2, -13),
             new(-2, -11), new(2, -11)
         )
-        .Assignments(state.Order.List)
-        .ApplyPositions(state.NewNorthA.Apply);
+        .Assignments(rolls.SymbolOrder)
+        .ApplyPositions(rolls.NewNorthA.Apply);
     }
 
     private IAiMove WaveCannonSpread()
@@ -91,20 +111,20 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
             new(-8.8f, -8.8f) // NW
         )
         .Assignments(WaveCannonAssignments())
-        .ApplyPositions(FarGlitchWaveCannonAdjustment, state.NewNorthA.Apply);
+        .ApplyPositions(FarGlitchWaveCannonAdjustment, rolls.NewNorthA.Apply);
     }
     
     protected virtual IReadOnlyList<PartyRole> WaveCannonAssignments()
     {
         return [
-            state.FullPair(0).left,
-            state.HalfPair(1).baiting,
-            state.FullPair(1).right,
-            state.HalfPair(0).marked,
-            state.FullPair(0).right,
-            state.HalfPair(1).marked,
-            state.FullPair(1).left,
-            state.HalfPair(0).baiting,
+            FullPair(0).left,
+            HalfPair(1).baiting,
+            FullPair(1).right,
+            HalfPair(0).marked,
+            FullPair(0).right,
+            HalfPair(1).marked,
+            FullPair(1).left,
+            HalfPair(0).baiting,
         ];
     }
 
@@ -127,7 +147,7 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
 
     private IAiMove KnockbackPosition()
     {
-        return (state.GlitchType == GlitchType.Mid
+        return (rolls.Glitch == GlitchType.Mid
                     ? AiMove.Create(
                         new(-1.5f, 0.7f),  // A
                         new(-0.7f, -1.5f), // 1
@@ -151,12 +171,12 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
                )
                .Assignments(WaveCannonAssignments())
                .ApplySwaps(AbsoluteToRelativeClockSpot)
-               .ApplyPositions(state.AdjustedNorthA.Apply);
+               .ApplyPositions(rolls.AdjustedNorthA.Apply);
     }
 
     private IAiMove TowerPositions()
     {
-        return (state.GlitchType == GlitchType.Mid
+        return (rolls.Glitch == GlitchType.Mid
                     ? AiMove.Create(
                         new(-15.7f, 6.5f),  // A
                         new(-6.5f, -15.7f), // 1
@@ -180,7 +200,7 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
                )
                .Assignments(WaveCannonAssignments())
                .ApplySwaps(AbsoluteToRelativeClockSpot)
-               .ApplyPositions(state.AdjustedNorthA.Apply);
+               .ApplyPositions(rolls.AdjustedNorthA.Apply);
     }
 
     protected virtual Dictionary<PartyRole, Sign> MarkerMapping()
@@ -211,12 +231,12 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
             new(-6.5f, 17)
         )
         .Assignments(OmegaFOrder())
-        .ApplyPositions(SpinnerRotation, state.NewNorthB.Apply);
+        .ApplyPositions(SpinnerRotation, rolls.NewNorthB.Apply);
     }
 
     private IAiMove AdjustForLegs()
     {
-        return state.OmegaFAttack == OmegaAttack.Staff
+        return rolls.OmegaF == OmegaAttack.Staff
             ? AiMove.Create().NaturalOrder()
             : AiMove.Create(
                 new(2f, -18f),
@@ -229,7 +249,7 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
                 new (-2f, 18f)
             )
             .Assignments(OmegaFOrder())
-            .ApplyPositions(SpinnerRotation, state.NewNorthB.Apply);
+            .ApplyPositions(SpinnerRotation, rolls.NewNorthB.Apply);
     }
 
 
@@ -246,17 +266,17 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
             new(0f, 10f)
         )
         .Assignments(markingsOrder.List)
-        .ApplyPositions(SpinnerRotation, state.NewNorthB.Apply);
+        .ApplyPositions(SpinnerRotation, rolls.NewNorthB.Apply);
     }
 
     private void AbsoluteToRelativeClockSpot(IAiRoles s)
     {
-        s.Offset(-state.NewNorthA.Index());
+        s.Offset(-rolls.NewNorthA.Index());
     }
 
     private void FarGlitchWaveCannonAdjustment(IAiPositions move)
     {
-        if (state.GlitchType == GlitchType.Far)
+        if (rolls.Glitch == GlitchType.Far)
         {
             move.Multiply(1.5f); // goes to wall
         }
@@ -264,6 +284,6 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
 
     private void SpinnerRotation(IAiPositions move)
     {
-        move.MultiplyX(state.SpinnerRotation.Mul);
+        move.MultiplyX(rolls.Spinner.Mul);
     }
 }

@@ -185,6 +185,9 @@ public sealed class Assigned<TCard> : IAssigned, IEnumerable<(PartyRole Role, TC
 
     public IReadOnlyList<PartyRole> Holders(TCard card) => order.Where(role => Holds(role, card)).ToList();
 
+    // Every holder, card by card in `cards`' order.
+    public IReadOnlyList<PartyRole> HoldersInOrder(params TCard[] cards) => cards.SelectMany(Holders).ToList();
+
     public PartyRole Holder(TCard card)
         => Holders(card) is [var only] ? only : throw new InvalidOperationException($"{card} is dealt more than once.");
 

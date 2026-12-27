@@ -33,34 +33,34 @@ public sealed class TopP5SigmaTuuflessAi : TopP5SigmaAi
             new(-2, armsLineZ - 4), new(2, armsLineZ - 4),
             new(-2, armsLineZ), new(2, armsLineZ)
         )
-        .Assignments(state.Order.List)
-        .ApplyPositions(state.NewNorthA.Apply);
+        .Assignments(rolls.SymbolOrder)
+        .ApplyPositions(rolls.NewNorthA.Apply);
     }
 
     protected override IReadOnlyList<PartyRole> WaveCannonAssignments()
     {
-        var fullPairs = LineupPairs.Where(p => p != state.FirstMissing / 2 && p != state.SecondMissing / 2).ToList();
-        var halfMissing = new[] { state.FirstMissing, state.SecondMissing }
+        var fullPairs = LineupPairs.Where(p => p != rolls.FirstMissing / 2 && p != rolls.SecondMissing / 2).ToList();
+        var halfMissing = new[] { rolls.FirstMissing, rolls.SecondMissing }
             .OrderBy(m => Array.IndexOf(LineupPairs, m / 2)).ToList();
-        PartyRole Partner(int slot) => state.Order[slot % 2 == 0 ? slot + 1 : slot - 1];
+        PartyRole Partner(int slot) => rolls.SymbolOrder[slot % 2 == 0 ? slot + 1 : slot - 1];
         return
         [
-            state.Order[2 * fullPairs[0]],
-            state.Order[halfMissing[1]],
-            state.Order[2 * fullPairs[1] + 1],
+            rolls.SymbolOrder[2 * fullPairs[0]],
+            rolls.SymbolOrder[halfMissing[1]],
+            rolls.SymbolOrder[2 * fullPairs[1] + 1],
             Partner(halfMissing[0]),
-            state.Order[2 * fullPairs[0] + 1],
+            rolls.SymbolOrder[2 * fullPairs[0] + 1],
             Partner(halfMissing[1]),
-            state.Order[2 * fullPairs[1]],
-            state.Order[halfMissing[0]],
+            rolls.SymbolOrder[2 * fullPairs[1]],
+            rolls.SymbolOrder[halfMissing[0]],
         ];
     }
 
     protected override RoleList BuildMarkingsOrder(SimParty party)
     {
-        var hellos = state.HelloWorldTargets.List;
+        var hellos = HelloWorldTargets;
         var candidates = Priority.Where(r => !hellos.Contains(r)).ToList();
-        var withDynamis = candidates.Where(r => state.DynamisTargets.Contains(r)).Take(2).ToList();
+        var withDynamis = candidates.Where(r => rolls.Dynamis.Holds(r)).Take(2).ToList();
         omegaFGroup = withDynamis.Concat(candidates.Except(withDynamis)).Take(3).ToList();
 
         var armBaits = omegaFGroup.Where(r => r.IsTank())
