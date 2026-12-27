@@ -80,9 +80,10 @@ public abstract class Roll
     public static Assignment<TCard> Assign<TCard>(params TCard[] cards) where TCard : notnull
         => new(cards.Select(card => (card, (Relation?)null)).ToList());
 
-    // Cards whose holders each answer to their own relation.
-    public static Assignment<TCard> Assign<TCard>(params (TCard Card, Relation Relation)[] cards) where TCard : notnull
-        => new(cards.Select(entry => (entry.Card, (Relation?)entry.Relation)).ToList());
+    // Cards whose holders each answer to their own relation; null leaves a card free. Put the
+    // constrained copies first: dealt after the free ones, they can find their holders taken.
+    public static Assignment<TCard> Assign<TCard>(params (TCard Card, Relation? Relation)[] cards) where TCard : notnull
+        => new(cards.ToList());
 
     public static Repeated<T> Repeat<T>(int count, Choice<T> each) where T : notnull => new(count, each);
 

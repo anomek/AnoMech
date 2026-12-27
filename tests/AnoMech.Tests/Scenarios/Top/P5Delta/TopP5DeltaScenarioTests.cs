@@ -3,6 +3,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.Scenarios;
 using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Top;
 using AnoMech.Scenarios.Top.P5Delta;
 using static AnoMech.Scenarios.Top.P5Delta.TopP5DeltaRolls;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -66,7 +67,7 @@ public class TopP5DeltaScenarioTests
                 o.Pin(PlayerMonitorSide, Side.Left);
                 PinTetherOrder(o, Order);
                 PinFists(o, Yellow, Blue, Blue, Yellow, Yellow, Blue, Blue, Yellow);
-                o.Pin(ArmRotations, [ArmRotation.CounterClockwise, ArmRotation.CounterClockwise, ArmRotation.CounterClockwise, ArmRotation.Clockwise, ArmRotation.Clockwise, ArmRotation.Clockwise]);
+                o.Pin(ArmRotations, [Rotation.CounterClockwise, Rotation.CounterClockwise, Rotation.CounterClockwise, Rotation.Clockwise, Rotation.Clockwise, Rotation.Clockwise]);
                 o.Pin(HelloWorlds, MainTank, HelloWorldDebuff.DistantWorld);
                 o.Pin(HelloWorlds, OffTank, HelloWorldDebuff.NearWorld);
                 o.Pin(TopP5DeltaRolls.Monitor, ShieldHealer, true);

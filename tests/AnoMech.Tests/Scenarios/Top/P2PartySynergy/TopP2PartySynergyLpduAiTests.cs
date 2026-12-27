@@ -1,11 +1,13 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Top;
 using AnoMech.Scenarios.Top.P2PartySynergy;
 using static AnoMech.Core.Game.Party.PartyRole;
-using static AnoMech.Scenarios.Top.P2PartySynergy.PlaystationSymbol;
+using static AnoMech.Core.Scenarios.PlaystationMarker;
+using static AnoMech.Scenarios.Top.P2PartySynergy.TopP2PartySynergyRolls;
 
 namespace AnoMech.Tests;
 
@@ -24,7 +26,7 @@ public class TopP2PartySynergyLpduAiTests
         .Single(s => s.ai is TopP2PartySynergyLpduAi)
         .index;
 
-    private static readonly Dictionary<PartyRole, PlaystationSymbol> ToolboxExample = new()
+    private static readonly Dictionary<PartyRole, PlaystationMarker> ToolboxExample = new()
     {
         [MainTank] = Cross,
         [OffTank] = Square,
@@ -104,12 +106,12 @@ public class TopP2PartySynergyLpduAiTests
             PlayerRole = MainTank,
             Overrides = o =>
             {
-                var overrides = (TopP2PartySynergyStateOverrides)o;
-                overrides.NewNorthA = Direction.N;
-                overrides.NewNorthB = Direction.N;
-                overrides.Glitch = glitch;
-                foreach (var (role, symbol) in ToolboxExample) overrides.Symbol[role] = symbol;
-                foreach (var role in stacks) overrides.Stack[role] = true;
+                var pins = (RollPins)o;
+                pins.Pin(NewNorthA, Direction.N);
+                pins.Pin(NewNorthB, Direction.N);
+                pins.Pin(Glitch, glitch);
+                foreach (var (role, symbol) in ToolboxExample) pins.Pin(Symbols, role, symbol);
+                foreach (var role in stacks) pins.Pin(Stacks, role, true);
             },
             Probe = p =>
             {

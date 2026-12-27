@@ -308,7 +308,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable
 
     private void FaceFirstDrachenlanceTarget()
     {
-        if (nidhogg is { } boss && state.FirstDrachenlanceTargetIn(world.Party, boss.Position) is { } target) boss.Face(target);
+        if (world.Party.Living(state.FirstDrachenlanceTarget) is { } target) nidhogg?.Face(target);
     }
 
     private void Drachenlance()

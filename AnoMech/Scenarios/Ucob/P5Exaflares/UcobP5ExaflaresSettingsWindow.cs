@@ -5,7 +5,6 @@ using Dalamud.Bindings.ImGui;
 namespace AnoMech.Scenarios.Ucob.P5Exaflares;
 
 // Settings panel for the P5 exaflares scenario: pin or randomize the direction the lanes roll.
-// Mirrors TopP2PartySynergySettingsWindow's direction rows.
 public sealed class UcobP5ExaflaresSettingsWindow
 {
     public UcobP5ExaflaresStateOverrides Overrides { get; } = new();

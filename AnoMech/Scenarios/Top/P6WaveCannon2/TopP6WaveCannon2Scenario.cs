@@ -7,46 +7,36 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Map;
 using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
-using AnoMech.Multiplayer;
 using static AnoMech.Scenarios.Top.TopConstants;
 using Actions = AnoMech.Scenarios.Top.TopActions;
 
 namespace AnoMech.Scenarios.Top.P6WaveCannon2;
 
-public sealed class TopP6WaveCannon2Scenario : IMultiplayerReplayable
+public sealed class TopP6WaveCannon2Scenario : IScenario<TopP6WaveCannon2Rolls>
 {
     public string Name => "Exasquares/WC2";
     public IPhase Phase => TopZone.P6;
     public bool SupportsSolo => true;
-    public bool SupportsMultiplayer => true;
-
-    public void DrawSettings() => settingsWindow.Draw();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    private readonly TopP6WaveCannon2SettingsWindow settingsWindow = new();
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new TopP6WaveCannon2Ai()];
 
 
-    private TopP6WaveCannon2State state = null!;
+    private Rolls<TopP6WaveCannon2Rolls> rolls = null!;
     private SimWorld world = null!;
     private SimParty party = null!;
     private SimEnemy? alphaOmega;
 
-    // Exposed so MultiplayerManager can read the AI-relevant subset (InFirst) after a host
-    // Start and broadcast it -- see UmadP3BlackHoleScenario.LastState for the pattern.
-    public TopP6WaveCannon2State? LastState { get; private set; }
-
-    public void Run(SimWorld worldParam, int? selectedAi)
+    public void Run(SimWorld worldParam, Rolls<TopP6WaveCannon2Rolls> rollsParam, int? selectedAi)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new TopP6WaveCannon2State(world.Rng, party, settingsWindow.Overrides);
-        LastState = state;
+        rolls = rollsParam;
         var solo = selectedAi is null;
         if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<TopP6WaveCannon2State>)AiStrats[idx]).Run(state, world);
-        world.Events.Add(1f, () => state.ProteanOrder.ForEach(c => c.AddStatus(StatusId.BrilliantDynamis)));
+            ((IScenarioAi<Rolls<TopP6WaveCannon2Rolls>>)AiStrats[idx]).Run(rolls, world);
+        world.Events.Add(1f, () => party.ForEachActive(c => c.AddStatus(StatusId.BrilliantDynamis)));
         Run_Alpha_Omega_4000A771(solo);
         Run_Alpha_Omega_4000A40B();
         if (!solo) Run_Alpha_Omega_4000A40C();
@@ -61,11 +51,7 @@ public sealed class TopP6WaveCannon2Scenario : IMultiplayerReplayable
         world.Events.Add(1.90f, () => alphaOmega?.Cast(Actions.CosmoArrow, new Vector3(-0.008f, -0.015f, -0.008f)));
         if (solo) return;
         world.Events.Add(16.03f, () => alphaOmega?.Cast(Actions.AlphaOmegaWaveCannon, new Vector3(-0.008f, -0.015f, -0.008f)));
-        world.Events.Add(27.40f, () =>
-        {
-            if (party.Get(state.WildChargeTarget) is { } target)
-                alphaOmega?.Cast(Actions.WaveCannonWildCharge, target);
-        });
+        world.Events.Add(27.40f, () => alphaOmega?.Cast(Actions.WaveCannonWildCharge, rolls.WildCharge.Holder()));
     }
     
     
@@ -95,8 +81,8 @@ public sealed class TopP6WaveCannon2Scenario : IMultiplayerReplayable
     
     private void Run_Alpha_Omega_4000A40B()
     {
-        bool[] early =  [false, !state.InFirst, true];
-        float[] initial = [state.InFirst ? -15 : 0, 15, state.InFirst ? 0 : -15];
+        bool[] early =  [false, !rolls.InFirst, true];
+        float[] initial = [rolls.InFirst ? -15 : 0, 15, rolls.InFirst ? 0 : -15];
         
         for (int i = 0; i < 12; i++)
         {
@@ -126,27 +112,13 @@ public sealed class TopP6WaveCannon2Scenario : IMultiplayerReplayable
 
     private void Run_Alpha_Omega_4000A40C()
     {
-        for (int index = 0; index < 4; index++)
-        {
-            var i = index;
-            world.Events.Add(19.07f, () => CastProtean(state.ProteanOrder.Get(i)));
-            world.Events.Add(21.00f, () => CastProtean(state.ProteanOrder.Get(i + 4)));
-        }
+        world.Events.Add(19.07f, () => CastProteans(ProteanWave.First));
+        world.Events.Add(21.00f, () => CastProteans(ProteanWave.Second));
     }
 
-    private void CastProtean(SimCharacter? target)
+    private void CastProteans(ProteanWave wave)
     {
-        if (target is not null) alphaOmega?.CastFromHelper(Actions.WaveCannonProtean, target);
-    }
-
-    public MpMessage? BuildReplayStateMessage()
-        => LastState is { } s ? new TopP6WaveCannon2AiReplayStateMessage(s.InFirst) : null;
-
-    public object? StartReplay(MpMessage message, int aiIndex, PartyRole myRole, SimWorld replayWorld)
-    {
-        if (message is not TopP6WaveCannon2AiReplayStateMessage msg) return null;
-        var shadowState = TopP6WaveCannon2State.FromNetworkReplay(msg.InFirst);
-        ((IScenarioAi<TopP6WaveCannon2State>)AiStrats[aiIndex]).Run(shadowState, replayWorld);
-        return shadowState;
+        foreach (var role in rolls.Proteans.Holders(wave))
+            alphaOmega?.CastFromHelper(Actions.WaveCannonProtean, role);
     }
 }

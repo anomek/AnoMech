@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
@@ -151,8 +152,9 @@ internal interface IAssigned
     object? CardOf(PartyRole role);
 }
 
-// Who got which card. Holders come in a random order of their own, for a mechanic that ranks them.
-public sealed class Assigned<TCard> : IAssigned where TCard : notnull
+// Who got which card. Holders come in a random order of their own, for a mechanic that ranks them;
+// enumerating gives each holder with their card in that order.
+public sealed class Assigned<TCard> : IAssigned, IEnumerable<(PartyRole Role, TCard Card)> where TCard : notnull
 {
     private readonly IReadOnlyList<PartyRole> order;
     private readonly IReadOnlyDictionary<PartyRole, TCard> cards;
@@ -173,10 +175,18 @@ public sealed class Assigned<TCard> : IAssigned where TCard : notnull
 
     public IReadOnlyList<PartyRole> Holders() => order.Where(cards.ContainsKey).ToList();
 
+    public IEnumerator<(PartyRole Role, TCard Card)> GetEnumerator()
+        => Holders().Select(role => (role, cards[role])).GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
     public override string ToString()
         => string.Join(", ", Holders().Select(role => $"{role} {RollLabels.Of(cards[role])}"));
 
     public IReadOnlyList<PartyRole> Holders(TCard card) => order.Where(role => Holds(role, card)).ToList();
+
+    // Every holder, card by card in `cards`' order.
+    public IReadOnlyList<PartyRole> HoldersInOrder(params TCard[] cards) => cards.SelectMany(Holders).ToList();
 
     public PartyRole Holder(TCard card)
         => Holders(card) is [var only] ? only : throw new InvalidOperationException($"{card} is dealt more than once.");

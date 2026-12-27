@@ -1,37 +1,44 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AnoMech.Core;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.Native.Interfaces;
 
+using static AnoMech.Scenarios.Top.P5Omega.HelloWorldSlot;
+using static AnoMech.Scenarios.Top.TopConstants;
+
 namespace AnoMech.Scenarios.Top.P5Omega;
 
-public class TopP5OmegaAi : IScenarioAi<TopP5OmegaState>
+public class TopP5OmegaAi : IScenarioAi<Rolls<TopP5OmegaRolls>>
 {
     public string Name => "Standard";
 
-    private TopP5OmegaState state = null!;
+    private Rolls<TopP5OmegaRolls> rolls = null!;
+    private SimWorld world = null!;
 
-    private RoleList? helloWorld1;
+    private IReadOnlyList<PartyRole> helloWorld1 = [];
+    private IReadOnlyList<PartyRole>? helloWorld2;
 
-    public void Run(TopP5OmegaState s, SimWorld world)
+    private IReadOnlyList<PartyRole> HelloWorld2 => helloWorld2 ??= LineUpHelloWorld2();
+
+    public void Run(Rolls<TopP5OmegaRolls> rollsParam, SimWorld worldParam)
     {
-        state = s;
-        helloWorld1 = solveHelloWorld1(world.Party);
+        rolls = rollsParam;
+        world = worldParam;
+        helloWorld1 = LineUpHelloWorld1();
+        helloWorld2 = null;
         var ai = new AiManager(world);
         ai.Move(0f, InitialPositions);
         ai.Move(20f, Dodge(0), arrivalTime: 24f);
         ai.Move(24f, Dodge(1), arrivalTime: 28f);
-        ai.Automarker(28f, () => HelloWorldMarkers(helloWorld1?.List));
+        ai.Automarker(28f, () => HelloWorldMarkers(helloWorld1));
         ai.Move(32f, HelloWorld1Pos, jitter: 0.1f, arrivalTime: 41f);
-        // state.HelloWorld2 is resolved host-only by TopP5OmegaScenario (see its own doc
-        // comment) and broadcast, not rolled here -- this Ai runs identically for the host's
-        // bots and a peer's own replay, and a live status read + shuffle would let the two
-        // diverge on who stands where.
-        ai.Automarker(47f, () => HelloWorldMarkers(state.HelloWorld2));
+        ai.Automarker(47f, () => HelloWorldMarkers(HelloWorld2));
         ai.Move(48f, GatherMiddle, jitter: 0f);
         ai.Move(53f, HelloWorld2Pos, arrivalTime: 57f);
         ai.Move(62f, InitialPositions);
@@ -61,9 +68,8 @@ public class TopP5OmegaAi : IScenarioAi<TopP5OmegaState>
                            );
     }
 
-    private Dictionary<PartyRole, Sign> HelloWorldMarkers(IReadOnlyList<PartyRole>? list)
+    private Dictionary<PartyRole, Sign> HelloWorldMarkers(IReadOnlyList<PartyRole> list)
     {
-        if (list == null) return [];
         return new Dictionary<PartyRole, Sign>() {
             [list[0]] = Sign.Triangle,
             [list[1]] = Sign.Cross,
@@ -88,7 +94,7 @@ public class TopP5OmegaAi : IScenarioAi<TopP5OmegaState>
             new(19, 4),
             new (0.2f, 19)
         )
-        .Assignments(helloWorld1?.List)
+        .Assignments(helloWorld1)
         .ApplyPositions(AdjustForSafeMonitorSide);
     }
 
@@ -104,8 +110,8 @@ public class TopP5OmegaAi : IScenarioAi<TopP5OmegaState>
             new (0, 0),
             new (0, 0)
         )
-        .Assignments(state.HelloWorld2)
-        .ApplyPositions(state.BettleSpawnDirection.Apply);
+        .Assignments(HelloWorld2)
+        .ApplyPositions(rolls.BeetleSpawn.Apply);
     }
 
     private IAiMove HelloWorld2Pos()
@@ -120,15 +126,15 @@ public class TopP5OmegaAi : IScenarioAi<TopP5OmegaState>
             new (4, 19f),
             new (19f, 0)
         )
-        .Assignments(state.HelloWorld2)
-        .ApplyPositions(state.BettleSpawnDirection.Apply);
+        .Assignments(HelloWorld2)
+        .ApplyPositions(rolls.BeetleSpawn.Apply);
     }
 
     Action<IAiPositions> AdjustSafeCardinal(int attack)
     {
-        var startDirection = state.AttackDirections[attack * 2];
+        var startDirection = rolls.AttackDirections[attack * 2];
         var adjustmentToSafeVertical = startDirection.Index() % 4 == 1 ? -1 : +1;
-        var safeAdjustment = state.FirstWaveCannonFront ? -1 : +1;
+        var safeAdjustment = rolls.WaveCannon.FrontFirst ? -1 : +1;
         var doubleAdjustment = attack == 0 ? 1 : -1;
         var safe = startDirection.Rotate(adjustmentToSafeVertical * safeAdjustment * doubleAdjustment);
         return safe.Apply;
@@ -136,8 +142,8 @@ public class TopP5OmegaAi : IScenarioAi<TopP5OmegaState>
 
     Action<IAiPositions> AdjustSafeSpot(int attack)
     {
-        var attackf = state.OmegaAttacks[attack * 2];
-        var attackm = state.OmegaAttacks[attack * 2 + 1];
+        var attackf = rolls.OmegaAttacks[attack * 2];
+        var attackm = rolls.OmegaAttacks[attack * 2 + 1];
         float mul;
         if (attackf == OmegaAttack.Legs)
             mul = attackm == OmegaAttack.Sword ? 2.5f : -2.5f;
@@ -148,17 +154,46 @@ public class TopP5OmegaAi : IScenarioAi<TopP5OmegaState>
 
     private void AdjustForSafeMonitorSide(IAiPositions move)
     {
-        move.MultiplyX(state.MonitorSide.Mul);
+        move.MultiplyX(rolls.Monitors.Mul);
     }
 
-    private RoleList solveHelloWorld1(SimParty party)
+    private IReadOnlyList<PartyRole> LineUpHelloWorld1()
     {
-        var jumpTargets = state.HelloWorld1JumpOrder;
-        return new RoleList(party,
-            [
-                state.HelloWorldTargets[0], state.HelloWorldTargets[1], state.MonitorTargets[0], state.MonitorTargets[1],
-                jumpTargets[0], jumpTargets[1], jumpTargets[2], jumpTargets[3]
-            ]
-        );
+        var first = new[] { rolls.HelloWorlds.Holder(FirstNear), rolls.HelloWorlds.Holder(FirstFar) };
+        var monitors = MonitorBaiters();
+        var jumpers = rolls.FirstHW.Except(first).Except(monitors);
+        return [.. first, .. monitors, .. jumpers];
+    }
+
+    private IReadOnlyList<PartyRole> MonitorBaiters()
+    {
+        var candidates = rolls.FirstHW.Where(role => rolls.ExtraDynamis.Holds(role) && !IsFirstInLine(role)).ToList();
+        var baiters = candidates.Where(IsSecondInLine).Concat(candidates.Where(role => !IsSecondInLine(role))).Take(2);
+        return candidates.Intersect(baiters).ToList();
+    }
+
+    private bool IsFirstInLine(PartyRole role) => rolls.HelloWorlds.TryGet(role, out var slot) && slot.First;
+
+    private bool IsSecondInLine(PartyRole role) => rolls.HelloWorlds.TryGet(role, out var slot) && !slot.First;
+
+    private IReadOnlyList<PartyRole> LineUpHelloWorld2()
+    {
+        var second = new[] { rolls.HelloWorlds.Holder(SecondNear), rolls.HelloWorlds.Holder(SecondFar) };
+        var others = rolls.SecondHW.Except(second).ToList();
+        var tethers = others.Where(HasThreeDynamisStacks).ToList();
+        var freeAgents = others.Where(role => !HasThreeDynamisStacks(role)).ToList();
+        while (tethers.Count < 2) tethers.Add(Pop(freeAgents));
+        while (freeAgents.Count < 4) freeAgents.Add(Pop(tethers));
+        return [.. second, tethers[0], tethers[1], .. freeAgents.Take(4)];
+    }
+
+    private bool HasThreeDynamisStacks(PartyRole role)
+        => world.Party.Get(role)?.FindStatus(StatusId.QuickeningDynamis) is { Stacks: 3 };
+
+    private static PartyRole Pop(List<PartyRole> list)
+    {
+        var last = list[^1];
+        list.RemoveAt(list.Count - 1);
+        return last;
     }
 }

@@ -1,14 +1,15 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
-using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Scenarios.Top.P6WaveCannon2;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Top.P6WaveCannon2.TopP6WaveCannon2Rolls;
 using static AnoMech.Scenarios.Top.TopConstants;
 using static AnoMech.Tests.NegativeRun;
 
 namespace AnoMech.Tests;
 
-// Every roll is pinned: In first, protean order MT OT RH SH then M1 M2 R C, Wild Charge on MT.
+// Every roll is pinned: In first, first proteans on MT OT RH SH and second on M1 M2 R C, Wild Charge on MT.
 // Cosmo Arrow lines run the full arena both ways, at x = c and z = c.
 //
 //    9.90 first set: In first the cross |c| < 5, Out first the bands 10 < |c| < 20; 11.91 the other set.
@@ -21,18 +22,21 @@ public class TopP6WaveCannon2ScenarioTests
 {
     private const float WildChargeLinedUp = 27.1f;
 
-    private static NegativeRun<TopP6WaveCannon2Scenario> WaveCannon2(PartyRole player, Action<TopP6WaveCannon2StateOverrides>? tweak = null)
+    private static NegativeRun<TopP6WaveCannon2Scenario> WaveCannon2(PartyRole player, Action<RollPins>? tweak = null)
         => Negative<TopP6WaveCannon2Scenario>(player)
-            .Overrides<TopP6WaveCannon2StateOverrides>(o =>
+            .Overrides<RollPins>(o =>
             {
-                o.InFirst = true;
-                o.ProteanOrder = [MainTank, OffTank, RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
-                o.WildChargeTarget = MainTank;
+                o.Pin(CosmoArrow, CosmoArrowOrder.InFirst);
+                foreach (var role in new[] { MainTank, OffTank, RegenHealer, ShieldHealer })
+                    o.Pin(Proteans, role, ProteanWave.First);
+                foreach (var role in new[] { MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps })
+                    o.Pin(Proteans, role, ProteanWave.Second);
+                o.Pin(WildCharge, MainTank, true);
                 tweak?.Invoke(o);
             });
 
     private static NegativeRun<TopP6WaveCannon2Scenario> WaveCannon2(PartyRole player, bool inFirst)
-        => WaveCannon2(player, o => o.InFirst = inFirst);
+        => WaveCannon2(player, o => o.Pin(CosmoArrow, inFirst ? CosmoArrowOrder.InFirst : CosmoArrowOrder.OutFirst));
 
     [Test]
     public void DiesWalkingIntoWall()
@@ -107,7 +111,11 @@ public class TopP6WaveCannon2ScenarioTests
 
     [Test]
     public void WildChargeFollowsItsTarget()
-        => WaveCannon2(CasterDps, o => o.WildChargeTarget = CasterDps)
+        => WaveCannon2(CasterDps, o =>
+            {
+                o.Unpin(WildCharge, MainTank);
+                o.Pin(WildCharge, CasterDps, true);
+            })
             .TeleportAt(26f, to: new(-10, 0))
             .ShouldKill(ActionId.WaveCannonWildCharge, CasterDps);
 

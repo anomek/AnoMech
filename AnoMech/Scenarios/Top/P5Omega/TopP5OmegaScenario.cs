@@ -6,55 +6,43 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Map;
 using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
 using AnoMech.Core.SimObjects;
-using AnoMech.Multiplayer;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using static AnoMech.Scenarios.Top.P5Omega.HelloWorldSlot;
 using static AnoMech.Scenarios.Top.TopConstants;
 using Actions = AnoMech.Scenarios.Top.TopActions;
 
 namespace AnoMech.Scenarios.Top.P5Omega;
 
-public sealed class TopP5OmegaScenario : IMultiplayerReplayable
+public sealed class TopP5OmegaScenario : IScenario<TopP5OmegaRolls>
 {
     public string Name => "Omega";
     public IPhase Phase => TopZone.P5;
     public bool SupportsSolo => true;
-    public bool SupportsMultiplayer => true;
 
     private SimWorld world = null!;
     private SimParty party = null!;
 
-    TopP5OmegaState state = null!;
+    private Rolls<TopP5OmegaRolls> rolls = null!;
     private HelloWorldFailures helloWorldFailures = null!;
     private SimEnemy? omegaM, finalOmega;
     private readonly SimEnemy?[] omegaClones = new SimEnemy?[4];
-    public void DrawSettings() => settingsWindow.Draw();
-    public bool HasPerPlayerSettings => true;
-    public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
-    public object SettingsOverrides => settingsWindow.Overrides;
-    public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
-    private readonly TopP5OmegaSettingsWindow settingsWindow = new();
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new TopP5OmegaAi()];
 
-    // Exposed so MultiplayerManager can read the AI-relevant subset after a host Start and
-    // broadcast it -- see UmadP3BlackHoleScenario.LastState for the pattern.
-    public TopP5OmegaState? LastState { get; private set; }
-
-    public void Run(SimWorld worldParam, int? selectedAi)
+    public void Run(SimWorld worldParam, Rolls<TopP5OmegaRolls> rollsParam, int? selectedAi)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new TopP5OmegaState(world.Rng, world.Party, settingsWindow.Overrides);
-        LastState = state;
-        helloWorld2Broadcast = false;
+        rolls = rollsParam;
         helloWorldFailures = new HelloWorldFailures(world, () => omegaM);
         var solo = selectedAi is null;
         if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<TopP5OmegaState>)AiStrats[idx]).Run(state, world);
+            ((IScenarioAi<Rolls<TopP5OmegaRolls>>)AiStrats[idx]).Run(rolls, world);
 
 
         Run_Omega_M_4000A63C();
@@ -78,65 +66,23 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
         world.Events.Add(0.5f, () =>
         {
             party.ForEachActive(member => member.AddStatus(StatusId.QuickeningDynamis));
-            state.DoubleDynamicTargets.ForEach(member => member.AddStatus(StatusId.QuickeningDynamis));
+            foreach (var role in rolls.ExtraDynamis.Holders()) party.Living(role)?.AddStatus(StatusId.QuickeningDynamis);
         });
         world.Events.Add(9.21f, () =>
         {
-            ushort[] statuses1 = [StatusId.HelloNearWorld, StatusId.HelloDistantWorld, StatusId.HelloNearWorld, StatusId.HelloDistantWorld];
-            float[] durations = [32f, 32f, 50f, 50f];
-            ushort[] statuses2 = [StatusId.FirstInLine, StatusId.FirstInLine, StatusId.SecondInLine, StatusId.SecondInLine];
-            state.HelloWorldTargets.ForEach((i, member) =>
+            foreach (var (role, slot) in rolls.HelloWorlds)
             {
-               member.AddStatus(statuses1[i], durations[i]);
-               member.AddStatus(statuses2[i]);
-            });
+                party.Living(role)?.AddStatus(slot.WorldStatus, slot.First ? 32f : 50f);
+                party.Living(role)?.AddStatus(slot.LineStatus);
+            }
         });
-        world.Events.Add(41.16f, () =>
-        {
-            state.HelloWorldTargets.Get(0)?.RemoveStatus(StatusId.FirstInLine);
-            state.HelloWorldTargets.Get(1)?.RemoveStatus(StatusId.FirstInLine);
-        });
-        world.Events.Add(59.18f, () =>
-        {
-            state.HelloWorldTargets.Get(2)?.RemoveStatus(StatusId.SecondInLine);
-            state.HelloWorldTargets.Get(3)?.RemoveStatus(StatusId.SecondInLine);
-        });
-        // Host-only, resolved here (not in TopP5OmegaAi, which also runs for a peer's own
-        // replay) and broadcast via BuildMidRunUpdateMessage below -- a live status read +
-        // shuffle run independently on both sides could disagree on who stands where.
-        world.Events.Add(46f, () => state.HelloWorld2 ??= ResolveHelloWorld2());
+        world.Events.Add(41.16f, () => RemoveInLine(FirstNear, FirstFar));
+        world.Events.Add(59.18f, () => RemoveInLine(SecondNear, SecondFar));
     }
 
-    private PartyRole[] ResolveHelloWorld2()
+    private void RemoveInLine(params HelloWorldSlot[] slots)
     {
-        List<PartyRole> freeAgents = [];
-        List<PartyRole> tethers = [];
-        foreach (var role in Enum.GetValues<PartyRole>())
-        {
-            if (role == state.HelloWorldTargets[2] || role == state.HelloWorldTargets[3]) continue;
-            if (party.Get(role)?.FindStatus(StatusId.QuickeningDynamis) is { Stacks: 3 })
-                tethers.Add(role);
-            else
-                freeAgents.Add(role);
-        }
-        freeAgents = world.Rng.Shuffle(freeAgents).ToList();
-        tethers = world.Rng.Shuffle(tethers).ToList();
-        // Live soak count can land short of (or over) 2 by t=46s -- borrow from the other
-        // pool instead of assuming an exact 2/4 split.
-        while (tethers.Count < 2) tethers.Add(Pop(freeAgents));
-        while (freeAgents.Count < 4) freeAgents.Add(Pop(tethers));
-        return
-        [
-            state.HelloWorldTargets[2], state.HelloWorldTargets[3], tethers[0], tethers[1],
-            freeAgents[0], freeAgents[1], freeAgents[2], freeAgents[3]
-        ];
-    }
-
-    private static PartyRole Pop(List<PartyRole> list)
-    {
-        var last = list[^1];
-        list.RemoveAt(list.Count - 1);
-        return last;
+        foreach (var slot in slots) party.Living(rolls.HelloWorlds.Holder(slot))?.RemoveStatus(slot.LineStatus);
     }
 
     public void OnActionResolved(ActionResolved resolved) => helloWorldFailures.OnActionResolved(resolved);
@@ -182,8 +128,8 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
             var baseId = bNpcBaseIds[i];
             var nameId = bNpcNameIds[i];
             var layoutId = layoutIds[i];
-            var attack = state.OmegaAttacks[i];
-            var direction = state.AttackDirections[i];
+            var attack = rolls.OmegaAttacks[i];
+            var direction = rolls.AttackDirections[i];
             var offset = timeOffset[i];
             var clone = i;
             world.Events.Add(1.39f, () => omegaClones[clone] = world.SpawnEnemy(new EnemySpawnConfig(InitialModeAttributeFlags: 0x10, BNpcBaseId: baseId, NameId: nameId, Level: 90, Targetable: false, EnemyList: EnemyListMode.OnlyWhenVisible, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: layoutId, Placement: direction.Apply(new Placement(new Vector3(0,  0, -10f), 0)))));
@@ -207,11 +153,11 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
         SimEnemy? omega_4000A72E = null;
         SimTether? tether1 = null;
         SimTether? tether2 = null;
-        var placement =state.BettleSpawnDirection.Apply(new Placement(new Vector3(0.000f, 0.000f, -20.000f), 0));
+        var placement = rolls.BeetleSpawn.Apply(new Placement(new Vector3(0.000f, 0.000f, -20.000f), 0));
         world.Events.Add(1.39f, () => omega_4000A72E = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BeetleHelper, NameId: BNpcNameId.OmegaBeetle, Level: 90, Targetable: false, EnemyList: EnemyListMode.OnlyWhenVisible, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.BeetleHelper, Placement: placement)));
         world.Events.Add(41.29f, () => omega_4000A72E?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(45.35f, () => tether1 = world.Tether(End.Passable(state.BlasterTetherTargets.Get(0)), omega_4000A72E, TetherId.PassableTether));
-        world.Events.Add(45.35f, () => tether2 = world.Tether(End.Passable(state.BlasterTetherTargets.Get(1)), omega_4000A72E, TetherId.PassableTether));
+        world.Events.Add(45.35f, () => tether1 = world.Tether(End.Passable(party.Living(rolls.BlasterTethers.Holders()[0])), omega_4000A72E, TetherId.PassableTether));
+        world.Events.Add(45.35f, () => tether2 = world.Tether(End.Passable(party.Living(rolls.BlasterTethers.Holders()[1])), omega_4000A72E, TetherId.PassableTether));
         world.Events.Add(45.43f, () => omega_4000A72E?.Cast(ActionId.Blaster, animationLock: 0.2f));
         world.Events.Add(57.53f, () => omega_4000A72E?.Cast(ActionId.BlasterEffect, animationLock: 3.1f));
         world.Events.Add(60.65f, () => omega_4000A72E?.PlayActionTimeline(ActionTimelineId.WarpStart));
@@ -232,14 +178,12 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
 
     private void Run_Omega_4000A72F(bool solo)
     {
-        var waveCannonId = state.FirstWaveCannonFront ? ActionId.OmegaDiffuseWaveCannonFront : ActionId.OmegaDiffuseWaveCannonSides;
-        var repCannonId = state.FirstWaveCannonFront ? ActionId.OmegaDiffuseWaveCannonRepeatSides : ActionId.OmegaDiffuseWaveCannonRepeatFront;
         world.Events.Add(1.39f, () => finalOmega = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.FinalHelper, NameId: BNpcNameId.OmegaFinal, Level: 90, Targetable: false, EnemyList: EnemyListMode.OnlyWhenVisible, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.FinalHelper, Placement: new Placement(new Vector3(0.000f, -0.000f, 0.000f), 3.140f))));
         world.Events.Add(11.34f, () => finalOmega?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(15.48f, () => finalOmega?.Cast(waveCannonId, animationLock: 4.1f));
-        world.Events.Add(27.54f, () => finalOmega?.Cast(repCannonId, animationLock: 3.1f));
+        world.Events.Add(15.48f, () => finalOmega?.Cast(rolls.WaveCannon.FirstActionId, animationLock: 4.1f));
+        world.Events.Add(27.54f, () => finalOmega?.Cast(rolls.WaveCannon.RepeatActionId, animationLock: 3.1f));
         if (solo) return;
-        world.Events.Add(31.68f, () => finalOmega?.Cast(state.MonitorSide.ActionId, animationLock: 3.1f));
+        world.Events.Add(31.68f, () => finalOmega?.Cast(rolls.Monitors.ActionId, animationLock: 3.1f));
         world.Events.Add(44.81f, () => finalOmega?.PlayActionTimeline(ActionTimelineId.WarpStart));
         world.Events.Add(47.13f, () => finalOmega?.Despawn());
     }
@@ -247,7 +191,7 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
     private void Run_Omega_4000A40B_1()
     {
         float[] timeOffset = [0f, 0f, 4f, 4f];
-        float[] orientations = state.FirstWaveCannonFront
+        float[] orientations = rolls.WaveCannon.FrontFirst
             ? [0, MathF.PI, MathF.PI / 2, -MathF.PI / 2]
             : [MathF.PI / 2, -MathF.PI / 2, 0, MathF.PI];
         
@@ -264,7 +208,7 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
         world.Events.Add(41.74f, () =>
         {
             // Both picked before the first circle lands, so a death can't change the second pick.
-            var targets = party.Find.OnSideN(world.Rng, new Placement(new(0, 0, 0), MathF.PI), state.MonitorSide.Mul, 2);
+            var targets = party.Find.OnSideN(world.Rng, new Placement(new(0, 0, 0), MathF.PI), rolls.Monitors.Mul, 2);
             if (targets.Count > 0)
                 finalOmega?.CastFromHelper(Actions.OversampledWaveCannon, targets[0], at: new Placement(Vector3.Zero, 0f));
             if (targets.Count > 1)
@@ -275,8 +219,8 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
 
     private void Run_Omega_F_4000A40B_2(bool solo)
     {
-        var firstLegs = state.OmegaAttacks[0] == OmegaAttack.Legs;
-        var secondLegs = state.OmegaAttacks[2] == OmegaAttack.Legs;
+        var firstLegs = rolls.OmegaAttacks[0] == OmegaAttack.Legs;
+        var secondLegs = rolls.OmegaAttacks[2] == OmegaAttack.Legs;
         EnemyAction?[] superliminalSteel =
         [
             firstLegs ? Actions.SuperliminalSteelR : null, firstLegs ? Actions.SuperliminalSteelL : null,
@@ -284,13 +228,13 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
             null, null,
         ];
         Vector3[] superliminalTargets = [Geometry.SuperliminalSteelOmenTargetR, Geometry.SuperliminalSteelOmenTargetL, Geometry.SuperliminalSteelOmenTargetR, Geometry.SuperliminalSteelOmenTargetL, default, default];
-        Direction[] superliminalDirections = [state.AttackDirections[0], state.AttackDirections[0], state.AttackDirections[3], state.AttackDirections[3], Direction.N, Direction.N];
+        Direction[] superliminalDirections = [rolls.AttackDirections[0], rolls.AttackDirections[0], rolls.AttackDirections[3], rolls.AttackDirections[3], Direction.N, Direction.N];
         float[] superliminalOffset = [-4f, -4f, 0, 0, 0, 0];
         float[] dynamisOffsets = [0, 0, 1, 1, 2, 2, 3, 3];
-        var near1 = helloWorldFailures.Chain(state.HelloWorldTargets[0], true);
-        var far1 = helloWorldFailures.Chain(state.HelloWorldTargets[1], false);
-        var near2 = helloWorldFailures.Chain(state.HelloWorldTargets[2], true);
-        var far2 = helloWorldFailures.Chain(state.HelloWorldTargets[3], false);
+        var near1 = helloWorldFailures.Chain(rolls.HelloWorlds.Holder(FirstNear), true);
+        var far1 = helloWorldFailures.Chain(rolls.HelloWorlds.Holder(FirstFar), false);
+        var near2 = helloWorldFailures.Chain(rolls.HelloWorlds.Holder(SecondNear), true);
+        var far2 = helloWorldFailures.Chain(rolls.HelloWorlds.Holder(SecondFar), false);
 
         for (int i = 0; i < 6; i++)
         {
@@ -310,40 +254,5 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
             world.Events.Add(41.25f + dynamisOffset, () => chain1.CastSpell(omegaM));
             world.Events.Add(59.27f + dynamisOffset, () => chain2.CastSpell(omegaM));
         }
-    }
-
-    public MpMessage? BuildReplayStateMessage()
-        => LastState is { } s ? new TopP5OmegaAiReplayStateMessage(
-            s.HelloWorldTargets.List, s.DoubleDynamicTargets.List, s.MonitorTargets.List, s.HelloWorld1JumpOrder.List,
-            s.AttackDirections.Select(d => d.RadiansFromNorth).ToArray(), s.OmegaAttacks.ToArray(),
-            s.BettleSpawnDirection.RadiansFromNorth, s.FirstWaveCannonFront, s.MonitorSide == MonitorSide.Left)
-        : null;
-
-    public object? StartReplay(MpMessage message, int aiIndex, PartyRole myRole, SimWorld replayWorld)
-    {
-        if (message is not TopP5OmegaAiReplayStateMessage msg) return null;
-        var shadowState = TopP5OmegaState.FromNetworkReplay(
-            replayWorld.Party, msg.HelloWorldTargets, msg.DoubleDynamicTargets, msg.MonitorTargets, msg.HelloWorld1JumpOrder,
-            msg.AttackDirectionsRadians,
-            msg.OmegaAttacks, msg.BettleSpawnDirectionRadians, msg.FirstWaveCannonFront, msg.MonitorIsLeft);
-        ((IScenarioAi<TopP5OmegaState>)AiStrats[aiIndex]).Run(shadowState, replayWorld);
-        return shadowState;
-    }
-
-    // Edge-triggers BuildMidRunUpdateMessage -- see IMultiplayerReplayable.BuildMidRunUpdateMessage.
-    private bool helloWorld2Broadcast;
-
-    public MpMessage? BuildMidRunUpdateMessage()
-    {
-        if (helloWorld2Broadcast || LastState?.HelloWorld2 is not { } roles) return null;
-        helloWorld2Broadcast = true;
-        DiagnosticLog.Info($"[Multiplayer] Host: broadcasting P5 Omega HelloWorld2 update -- [{string.Join(",", roles)}].");
-        return new TopP5OmegaHelloWorld2UpdateMessage(roles);
-    }
-
-    public void ApplyMidRunUpdate(object shadowStateObj, MpMessage message)
-    {
-        if (shadowStateObj is TopP5OmegaState shadowState && message is TopP5OmegaHelloWorld2UpdateMessage update)
-            shadowState.HelloWorld2 = update.Roles;
     }
 }

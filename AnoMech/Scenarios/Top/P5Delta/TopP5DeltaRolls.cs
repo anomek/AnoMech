@@ -5,7 +5,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.Scenarios.Rolls;
 using static AnoMech.Core.Scenarios.Rolls.Relation;
 using static AnoMech.Scenarios.Top.P5Delta.DeltaTether;
-using static AnoMech.Scenarios.Top.P5Delta.HelloWorldDebuff;
+using static AnoMech.Scenarios.Top.HelloWorldDebuff;
 using static AnoMech.Scenarios.Top.P5Delta.RocketPunchColor;
 using static AnoMech.Scenarios.Top.P5Delta.TopP5DeltaRolls;
 using static AnoMech.Scenarios.Top.TopConstants;
@@ -27,13 +27,6 @@ public sealed record Side(
     public static readonly Side Left = new(ActionId.OversampledWaveCannonLeft, ActionId.SwivelCannonL, StatusId.PlayerMonitorLeft, 1, BNpcBaseId.LeftArmUnit, BNpcNameId.LeftArmUnit, BNpcLayoutId.LeftArmUnit, ActionTimelineId.WarpStart2, ActionTimelineId.WarpEnd2);
 }
 
-// Which way an arm unit's Hyper Pulse turns; independent of whether it is a Left or Right Arm Unit.
-public sealed record ArmRotation(int Mul, uint LockonId)
-{
-    public static readonly ArmRotation Clockwise = new(-1, TopConstants.LockonId.RotateCw);
-    public static readonly ArmRotation CounterClockwise = new(1, TopConstants.LockonId.RotateCcw);
-}
-
 public sealed record NorthSouth(float Mul, byte EffectIndex)
 {
     public static readonly NorthSouth North = new(1, 1);
@@ -47,12 +40,6 @@ public sealed record DeltaTether(string Label) : IRollValue
     public static readonly DeltaTether CloseOuter = new("Close outer");
     public static readonly DeltaTether FarInner = new("Far inner");
     public static readonly DeltaTether FarOuter = new("Far outer");
-}
-
-public sealed record HelloWorldDebuff(string Label) : IRollValue
-{
-    public static readonly HelloWorldDebuff NearWorld = new("Near");
-    public static readonly HelloWorldDebuff DistantWorld = new("Far");
 }
 
 public sealed record RocketPunchColor(uint BNpcBaseId, uint LayoutId)
@@ -80,7 +67,8 @@ public sealed class TopP5DeltaRolls : RollsDefinition<TopP5DeltaRolls>
 
     public static readonly Roll<Side> PlayerMonitorSide = Roll.AnyOf<Side>();
 
-    public static readonly Roll<IReadOnlyList<ArmRotation>> ArmRotations = Roll.Repeat(6, Roll.AnyOf<ArmRotation>());
+    // Which way each arm unit's Hyper Pulse turns; independent of whether it is a Left or Right Arm Unit.
+    public static readonly Roll<IReadOnlyList<Rotation>> ArmRotations = Roll.Repeat(6, Roll.AnyOf<Rotation>());
 
     public static readonly Roll<IReadOnlyList<Side>> ArmHandedness =
         Roll.Shuffle(Side.Left, Side.Left, Side.Left, Side.Right, Side.Right, Side.Right);
@@ -123,7 +111,7 @@ public static class TopP5DeltaRollsExtensions
         public Side SwivelCannonSide => rolls.Get(SwivelCannonSide);
         public Side OmegaMonitorSide => rolls.Get(OmegaMonitorSide);
         public Side PlayerMonitorSide => rolls.Get(PlayerMonitorSide);
-        public IReadOnlyList<ArmRotation> ArmRotations => rolls.Get(ArmRotations);
+        public IReadOnlyList<Rotation> ArmRotations => rolls.Get(ArmRotations);
         public IReadOnlyList<Side> ArmHandedness => rolls.Get(ArmHandedness);
         public Assigned<DeltaTether> Tethers => rolls.Get(Tethers);
         public Assigned<Picked> Monitor => rolls.Get(Monitor);
@@ -133,8 +121,7 @@ public static class TopP5DeltaRollsExtensions
 
         // Tether slots in pairs: 0-1 close inner, 2-3 close outer, 4-5 far inner, 6-7 far outer.
         public IReadOnlyList<PartyRole> TetherOrder
-            => new[] { DeltaTether.CloseInner, DeltaTether.CloseOuter, DeltaTether.FarInner, DeltaTether.FarOuter }
-               .SelectMany(rolls.Tethers.Holders).ToList();
+            => rolls.Tethers.HoldersInOrder(DeltaTether.CloseInner, DeltaTether.CloseOuter, DeltaTether.FarInner, DeltaTether.FarOuter);
 
         public IReadOnlyList<RocketPunchColor> FistColors
             => rolls.TetherOrder.Select(role => rolls.Fists.TryGet(role, out var color) ? color : RocketPunchColor.Yellow).ToList();

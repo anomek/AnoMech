@@ -67,7 +67,7 @@ public sealed class LimitCut(
         }, file, line);
 
     private SimCharacter? Numbered(int number)
-        => world.Party.Get(numbers[number - 1]) is { } member && member.IsAlive() ? member : null;
+        => world.Party.Living(numbers[number - 1]);
 
     private void MoveBehind(int number)
     {

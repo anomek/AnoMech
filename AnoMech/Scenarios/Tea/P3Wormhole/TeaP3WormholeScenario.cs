@@ -244,7 +244,6 @@ public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
         boss.PlayActionTimeline(ActionTimelineId.WarpStart);
     }
 
-    private SimCharacter? Living(PartyRole role) => party.Get(role) is { } member && member.IsAlive() ? member : null;
 
     // -- Wormhole -------------------------------------------------------------------------
 
@@ -352,12 +351,12 @@ public sealed class TeaP3WormholeScenario : IMultiplayerReplayable
 
     private void MarkEnumerations()
     {
-        foreach (var role in state.Enumerations) Living(role)?.AttachLockonVfx(LockonId.Enumeration);
+        foreach (var role in state.Enumerations) party.Living(role)?.AttachLockonVfx(LockonId.Enumeration);
     }
 
     private void ResolveEnumerations()
     {
-        foreach (var member in state.Enumerations.Select(Living).OfType<SimCharacter>())
+        foreach (var member in state.Enumerations.Select(party.Living).OfType<SimCharacter>())
             bruteJustice?.CastFromHelper(TeaActions.Enumeration, member.Position, at: new Placement(member.Position, 0f));
     }
 }

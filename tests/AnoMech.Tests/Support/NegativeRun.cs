@@ -11,7 +11,7 @@ namespace AnoMech.Tests;
 // mechanic must kill exactly the expected roles:
 //
 //     Negative<TopP2PartySynergyScenario>(PartyRole.MeleeDpsA)
-//         .Overrides<TopP2PartySynergyStateOverrides>(o => o.AttackM = OmegaAttack.Shield)
+//         .Overrides<RollPins>(o => o.Pin(TopP2PartySynergyRolls.AttackM, OmegaAttack.Shield))
 //         .TeleportAt(12f, to: new(0, 0))
 //         .ShouldKill(ActionId.BeyondStrength, PartyRole.MeleeDpsA);
 internal static class NegativeRun

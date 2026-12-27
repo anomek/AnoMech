@@ -199,35 +199,33 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario<DsrP5WrathOfTheHe
         charibert?.TeleportTo(rolls.Vedrfolnir.Apply(rolls.GrinnauxSide.WithVedrfolnir ? south : north));
     }
 
-    private SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
-
     private void TetherSpiralPierces()
     {
-        if (Living(rolls.IgnasseTether) is { } ignasseTarget) world.Tether(ignasse, ignasseTarget, TetherId.SpiralPierce, duration: 6f);
-        if (Living(rolls.VellguineTether) is { } vellguineTarget) world.Tether(vellguine, vellguineTarget, TetherId.SpiralPierce, duration: 6f);
+        if (world.Party.Living(rolls.IgnasseTether) is { } ignasseTarget) world.Tether(ignasse, ignasseTarget, TetherId.SpiralPierce, duration: 6f);
+        if (world.Party.Living(rolls.VellguineTether) is { } vellguineTarget) world.Tether(vellguine, vellguineTarget, TetherId.SpiralPierce, duration: 6f);
     }
 
     private void SpiralPierce()
     {
-        if (Living(rolls.IgnasseTether) is { } ignasseTarget) ignasse?.Cast(Actions.SpiralPierce, ignasseTarget);
-        if (Living(rolls.VellguineTether) is { } vellguineTarget) vellguine?.Cast(Actions.SpiralPierce, vellguineTarget);
+        ignasse?.Cast(Actions.SpiralPierce, rolls.IgnasseTether);
+        vellguine?.Cast(Actions.SpiralPierce, rolls.VellguineTether);
     }
 
     private void PaulecrainOntoTheBlueMarker()
     {
-        if (Living(rolls.SkywardLeap) is not { } marked) return;
+        if (world.Party.Living(rolls.SkywardLeap) is not { } marked) return;
         var spot = marked.Position with { Y = 0f };
         paulecrain?.TeleportTo(new Placement(spot, MathF.Atan2(spot.X, spot.Z)));
     }
 
     private void SkywardLeap()
     {
-        if (Living(rolls.SkywardLeap) is { } marked) paulecrain?.Cast(Actions.SkywardLeap, marked);
+        paulecrain?.Cast(Actions.SkywardLeap, rolls.SkywardLeap);
     }
 
     private void DragonsTurnToTheMarkedPlayer()
     {
-        if (Living(rolls.Cauterize) is not { } marked) return;
+        if (world.Party.Living(rolls.Cauterize) is not { } marked) return;
         darkscale?.Face(marked.Position);
         vidofnir?.Face(marked.Position);
     }
@@ -241,13 +239,13 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario<DsrP5WrathOfTheHe
 
     private void AltarFlare()
     {
-        if (Living(rolls.AltarFlare.Holder()) is { } chased)
+        if (world.Party.Living(rolls.AltarFlare.Holder()) is { } chased)
             charibert?.CastFromHelper(Actions.AltarFlareHit, chased.Position, at: new Placement(chased.Position, 0f));
     }
 
     private void LiquidHeaven()
     {
-        if (Living(rolls.LiquidHeaven) is { } target) vedrfolnir?.Cast(Actions.LiquidHeaven, target);
+        vedrfolnir?.Cast(Actions.LiquidHeaven, rolls.LiquidHeaven);
     }
 
     private void LeavePuddleWhereLiquidHeavenLanded(ActionResolved resolved)
@@ -290,7 +288,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario<DsrP5WrathOfTheHe
     private void ThunderstruckRunsOut()
     {
         foreach (var role in rolls.Thunderstruck)
-            if (Living(role) is { } holder)
+            if (world.Party.Living(role) is { } holder)
                 darkscale?.CastFromHelper(Actions.ChainLightningHit, originator: holder);
     }
 }

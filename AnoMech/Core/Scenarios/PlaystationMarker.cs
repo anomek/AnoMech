@@ -1,7 +1,7 @@
 namespace AnoMech.Core.Scenarios;
 
-// The head markers DSR and TOP chain into pairs. Each fight has its own four Lockon rows, always
-// circle, triangle, square, cross in that order.
+// Each fight has its own four Lockon rows, always circle, triangle, square, cross in that order.
+// That's probably because they have different timing
 public sealed record PlaystationMarker(uint LockonOffset)
 {
     public static readonly PlaystationMarker Circle = new(0);

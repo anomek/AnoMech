@@ -5,9 +5,9 @@ using AnoMech.Core.Game.Party;
 
 namespace AnoMech.Core.Scenarios.Rolls;
 
-// The values forced for the next run, set from the settings panel or a test; everything unpinned
-// is rolled. Methods only: ScenarioSettingsSummary and ScenarioSettingsSync reflect over public
-// properties, and have nothing to say about these yet.
+// The values forced for the next run, from the settings panel or a test; anything unpinned is rolled.
+// Methods only: ScenarioSettingsSummary and ScenarioSettingsSync reflect over public properties.
+// Only a value the roll offers pins: a test turns its spots with a real value, never widens the roll.
 public sealed class RollPins
 {
     // An assignment pinned to give a party member no card.
