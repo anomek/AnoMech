@@ -34,11 +34,16 @@ public static class Targets
 
     public static ITargetAdjustment Designated(Designation designation) => Where((_, h) => h.IsDesignated(designation));
 
-    // The first `count` in the area's order: nearest the origin, or furthest up a line (the front of
-    // a wild charge).
-    public static ITargetAdjustment Front(int count) => new Pick((_, hits) => hits.Take(count));
+    // Ranks count from 1 in the area's order: nearest the origin, or furthest up a line (the front of
+    // a wild charge). `last` is inclusive.
+    public static ITargetAdjustment ByRank(int rank) => ByRank(rank, rank);
 
-    public static ITargetAdjustment BehindFront(int count) => new Pick((_, hits) => hits.Skip(count));
+    public static ITargetAdjustment ByRank(int first, int last)
+        => new Pick((_, hits) => hits.Skip(first - 1).Take(last - first + 1));
+
+    public static ITargetAdjustment Front(int count) => ByRank(1, count);
+
+    public static ITargetAdjustment BehindFront(int count) => ByRank(count + 1, int.MaxValue);
 
     // An area that has to hold exactly `count` players, none of them standing in another one (TEA's
     // Enumeration): spares them all when it does. With the wrong count it hits everyone in it; with

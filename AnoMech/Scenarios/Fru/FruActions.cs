@@ -14,7 +14,7 @@ public static class FruActions
 {
     private static readonly VulnSpec VulnToMagic = VulnerableTo(StatusId.MagicVulnerabilityUp);
     private static readonly VulnSpec VulnToMagicFire = VulnToMagic.VulnerableTo(StatusId.FireResistanceDownII);
-    private static readonly Hit HallowedWingsTankBuster = new(VulnerableTo(StatusId.MagicVulnerabilityUp, requiredMitigation: 0.4f), TankBuster);
+    private static readonly VulnSpec VulnToMagicTankBuster = VulnerableTo(StatusId.MagicVulnerabilityUp, requiredMitigation: 0.4f);
 
     public static readonly EnemyAction Lightsteep = new(ActionId.Lightsteep)
     {
@@ -519,12 +519,12 @@ public static class FruActions
         Cast = new() { AnimationLock = 2.1f },
         Effects =
         [
-            On(Front(4),
-                    Damage(split: ByPlace((place, target) =>
-                        place == 0 || (place == 1 && target.HasStatus(StatusId.MagicVulnerabilityUp)) ? HallowedWingsTankBuster : null)),
-                    ApplyMagicVuln(6f, atImpact: true, inActionEffect: false)
-            ),
-            On(BehindFront(4), Damage()),
+            On(ByRank(1), Damage(VulnToMagicTankBuster, TankBuster)),
+            On(ByRank(2),
+                On(HavingStatus(StatusId.MagicVulnerabilityUp), Damage(VulnToMagicTankBuster, TankBuster)),
+                On(NotHavingStatus(StatusId.MagicVulnerabilityUp), Damage())),
+            On(BehindFront(2), Damage()),
+            On(Front(4), ApplyMagicVuln(6f, atImpact: true, inActionEffect: false)),
             Knockback(KnockbackId.HallowedWings, 1.36f, ignoresKbi: false),
             DamageFragment,
         ],
