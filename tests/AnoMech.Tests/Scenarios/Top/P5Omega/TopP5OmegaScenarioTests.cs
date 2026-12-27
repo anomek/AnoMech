@@ -1,10 +1,13 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Scenarios;
+using AnoMech.Core.Scenarios.Rolls;
+using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Top;
 using AnoMech.Scenarios.Top.P5Omega;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Top.P5Omega.TopP5OmegaRolls;
 using static AnoMech.Scenarios.Top.TopConstants;
 using static AnoMech.Tests.NegativeRun;
 
@@ -27,37 +30,33 @@ public class TopP5OmegaScenarioTests
 {
     private static readonly Vector2 OutsideArena = new(0, 20.5f);
 
-    private static NegativeRun<TopP5OmegaScenario> Omega(PartyRole player, Action<TopP5OmegaStateOverrides>? tweak = null)
+    private static NegativeRun<TopP5OmegaScenario> Omega(PartyRole player, Action<RollPins>? tweak = null)
         => Negative<TopP5OmegaScenario>(player)
-            .Overrides<TopP5OmegaStateOverrides>(o =>
+            .Overrides<RollPins>(o =>
             {
-                o.FirstAttackDirection = Direction.NE;
-                o.SecondAttackDirection = Direction.SE;
-                o.FirstFAttack = OmegaAttack.Staff;
-                o.FirstMAttack = OmegaAttack.Sword;
-                o.SecondFAttack = OmegaAttack.Legs;
-                o.SecondMAttack = OmegaAttack.Shield;
-                o.FirstWaveCannonFront = true;
-                o.MonitorSide = MonitorSide.Left;
-                o.BettleSpawnDirection = Direction.N;
-                HelloWorld(o, OffTank, HelloWorldOrderOption.First, HelloWorldTypeOption.Near);
-                HelloWorld(o, ShieldHealer, HelloWorldOrderOption.First, HelloWorldTypeOption.Far);
-                HelloWorld(o, MeleeDpsA, HelloWorldOrderOption.Second, HelloWorldTypeOption.Near);
-                HelloWorld(o, MeleeDpsB, HelloWorldOrderOption.Second, HelloWorldTypeOption.Far);
+                o.Pin(FirstClones, Direction.NE);
+                o.Pin(SecondClonesTurn, CloneTurn.Clockwise);
+                o.Pin(FirstF, OmegaAttack.Staff);
+                o.Pin(FirstM, OmegaAttack.Sword);
+                o.Pin(SecondForms, FormChange.Both);
+                o.Pin(WaveCannon, DiffuseWaveCannonOrder.Vertical);
+                o.Pin(Monitors, MonitorSide.Left);
+                o.Pin(BeetleSpawn, Direction.N);
+                o.Pin(HelloWorlds, OffTank, HelloWorldSlot.FirstNear);
+                o.Pin(HelloWorlds, ShieldHealer, HelloWorldSlot.FirstFar);
+                o.Pin(HelloWorlds, MeleeDpsA, HelloWorldSlot.SecondNear);
+                o.Pin(HelloWorlds, MeleeDpsB, HelloWorldSlot.SecondFar);
                 foreach (var role in new[] { OffTank, ShieldHealer, MeleeDpsA, MeleeDpsB })
-                    o.ExtraDynamis[role] = true;
-                o.MonitorTargets = [MeleeDpsA, MeleeDpsB];
-                o.HelloWorld1JumpOrder = [MainTank, RegenHealer, PhysRangedDps, CasterDps];
-                o.BlasterTethers = [OffTank, ShieldHealer];
-                o.HelloWorld2 = [MeleeDpsA, MeleeDpsB, OffTank, ShieldHealer, MainTank, RegenHealer, PhysRangedDps, CasterDps];
+                    o.Pin(ExtraDynamis, role, true);
+                o.Pin(BlasterTethers, OffTank, true);
+                o.Pin(BlasterTethers, ShieldHealer, true);
+                o.Pin(FirstHW, PerRole.All);
+                o.Pin(SecondHW, PerRole.All);
                 tweak?.Invoke(o);
             });
 
-    private static void HelloWorld(TopP5OmegaStateOverrides o, PartyRole role, HelloWorldOrderOption order, HelloWorldTypeOption type)
-    {
-        o.HelloWorldOrder[role] = order;
-        o.HelloWorldType[role] = type;
-    }
+    private static DiffuseWaveCannonOrder FirstWaveCannon(bool front)
+        => front ? DiffuseWaveCannonOrder.Vertical : DiffuseWaveCannonOrder.Horizontal;
 
     // In the frame of an attack pair: F at (0,-9.8), M at (0,9.8), turned to `direction`.
     private static Vector2 Around(Direction direction, float x, float y)
@@ -97,11 +96,7 @@ public class TopP5OmegaScenarioTests
     public void DiesToOptimizedBlizzard(int first, float x, float z)
     {
         var direction = Direction.All[first];
-        Omega(MainTank, o =>
-            {
-                o.FirstAttackDirection = direction;
-                o.SecondAttackDirection = direction.Rotate(2);
-            })
+        Omega(MainTank, o => o.Pin(FirstClones, direction))
             .TeleportAt(23.5f, to: new(x, z))
             .ShouldKill(ActionId.OptimizedBlizzardIII, MainTank);
     }
@@ -131,7 +126,7 @@ public class TopP5OmegaScenarioTests
     [TestCase(true)]
     [TestCase(false)]
     public void DiesToFirstDiffuseWaveCannon(bool front)
-        => Omega(MainTank, o => o.FirstWaveCannonFront = front)
+        => Omega(MainTank, o => o.Pin(WaveCannon, FirstWaveCannon(front)))
             .TeleportAt(23.5f, to: front ? new(-6, -12) : new(-12, -6))
             .ShouldKill(ActionId.OmegaDiffuseWaveCannonAOE, MainTank);
 
@@ -139,7 +134,7 @@ public class TopP5OmegaScenarioTests
     [TestCase(true)]
     [TestCase(false)]
     public void DiesToSecondDiffuseWaveCannon(bool firstFront)
-        => Omega(MainTank, o => o.FirstWaveCannonFront = firstFront)
+        => Omega(MainTank, o => o.Pin(WaveCannon, FirstWaveCannon(firstFront)))
             .TeleportAt(27.5f, to: firstFront ? new(-8, -6) : new(-6, -8))
             .ShouldKill(ActionId.OmegaDiffuseWaveCannonAOE, MainTank);
 
@@ -212,13 +207,13 @@ public class TopP5OmegaScenarioTests
             .ShouldKill(ActionId.HelloNearWorldJump, OffTank)
             .ShouldKill(ActionId.HelloWorldFail, AllBut(OffTank));
 
-    // MT and OT swap places in the second Hello World: MT takes the tether, and OT, at 3 stacks, the far jump.
+    // MT, the second Far World's jump target, already at 3 stacks when the jump lands.
     [Test]
     public void HelloWorldOnThreeDynamisStacksWipes()
-        => Omega(OffTank, o =>
-            {
-                o.BlasterTethers = [MainTank, ShieldHealer];
-                o.HelloWorld2 = [MeleeDpsA, MeleeDpsB, MainTank, ShieldHealer, OffTank, RegenHealer, PhysRangedDps, CasterDps];
-            })
+        => Omega(MainTank)
+            .At(58f, p => TopUpDynamis(p.Member(MainTank)!, 3))
             .ShouldKill(ActionId.HelloWorldFail, PerRole.All);
+
+    private static void TopUpDynamis(SimCharacter member, int stacks)
+        => member.AddStatus(StatusId.QuickeningDynamis, statusParam: (ushort)(stacks - (member.FindStatus(StatusId.QuickeningDynamis)?.Stacks ?? 0)));
 }
