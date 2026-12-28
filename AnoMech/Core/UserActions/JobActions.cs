@@ -618,7 +618,7 @@ internal static unsafe class JobActions
         [7407]  = [new DamageOverTimeEffect(1201, 45f), Random(0.35f, Status(3861, 30f))],   // Stormbite (+ Hawk's Eye 35%)
         [100]   = [new DamageOverTimeEffect(124, 45f)], [113] = [new DamageOverTimeEffect(129, 45f)],      // Venomous Bite / Windbite
         [25783] = [Random(0.35f, Status(3861, 30f))],                            // Ladonsbite → Hawk's Eye (35%)
-        [107]   = [Status(1407, 10f), AtLevel(96, Status(3862, 30f))], // Barrage → Barrage + Resonant Arrow Ready
+        [107]   = [Status(128, 10f), AtLevel(96, Status(3862, 30f))], // Barrage → Barrage + Resonant Arrow Ready
         [101]   = [Status(125, 20f)],                     // Raging Strikes
         [118]   = [new PartyBuffEffect(141, 20f, 30f)],                     // Battle Voice
         [114]   = [new PartyBuffEffect(2217, 45f, 50f)],                    // Mage's Ballad
@@ -766,7 +766,7 @@ internal static unsafe class JobActions
         [851] = [new AnyWeaponskillPredicate(36982)], [2688] = [ActionId(7410), ActionId(36978), ActionId(16497)],
         [3864] = [ActionId(17209)], [3866] = [ActionId(36982)], [3865] = [ActionId(36981)], [1946] = [ActionId(16766)], // Wildfire consumed by Detonator
         // BRD
-        [3861] = [ActionId(7409), ActionId(16494), ActionId(36974)], [1407] = [ActionId(7409), ActionId(16494), ActionId(36974)],
+        [3861] = [ActionId(7409), ActionId(16494), ActionId(36974)], [128] = [ActionId(7409), ActionId(16494), ActionId(36974)],
         [3862] = [ActionId(36976)], [2692] = [ActionId(25784)], [3863] = [ActionId(36977)],
         // One song at a time: starting another ends the one playing.
         [2216] = [ActionId(114), ActionId(116)], [2217] = [ActionId(3559), ActionId(116)], [2218] = [ActionId(3559), ActionId(114)],
@@ -910,11 +910,9 @@ internal static unsafe class JobActions
     public static void ClearStatuses(SimPlayer player, uint actionId)
     {
         var usesDivineMight = actionId is 7384 or 16458 && player.HasStatus(2673);
-        var usesBarrage = Jobs.BardStateHandler.ConsumesBarrage(actionId) && player.HasStatus(Jobs.BardStateHandler.BarrageStatus);
         foreach (var (statusId, predicates) in StatusClearedOnAction)
         {
             if (statusId == 1368 && usesDivineMight) continue;
-            if (statusId == 3861 && usesBarrage) continue;
             if ((statusId == 2718 && actionId == 25875 || statusId == 1224 && actionId == 8324) && Jobs.AstrologianStateHandler.OwnsWorld) continue;
             if (statusId == 1896 && !Jobs.ScholarStateHandler.RecitationApplies(actionId, player.HasStatus(3884))) continue;
             foreach (var predicate in predicates)

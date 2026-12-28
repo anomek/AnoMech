@@ -54,11 +54,3 @@ Leg Graze, Second Wind, Foot Graze, Peloton, Head Graze, Arm's Length â€” all âž
 ## Not simulated
 - **Apex Arrow spends 20 Soul Voice, not all of it**, and grants Blast Arrow Ready whatever the Soul Voice (retail: 80+).
 - **Codas** (Radiant Finale's gate) are not written.
-
-## Barrage
-
-Barrage enables the synced Hawk's Eye weaponskill independently of Hawk's Eye itself.
-A qualifying action consumes Barrage first, preserving an existing Hawk's Eye proc.
-The synthetic Refulgent Arrow reply carries three zero-damage hit entries in one action
-sequence; the exact native triple-hit animation is unverified. Shadowbite / Wide Volley
-consume Barrage in one action; outgoing potency is not numerically simulated.

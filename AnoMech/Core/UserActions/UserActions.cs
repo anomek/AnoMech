@@ -202,20 +202,8 @@ public sealed unsafe class UserActions : IUserActions
         else
         {
             Acted?.Invoke(new PlayerAction(PlayerActionStep.Resolved, actionType, actionId, targetId));
-            ResolveAction(actionType, actionId, targetId);
+            foreach (var handler in handlers) if (Runs(handler)) handler.OnAction(actionType, actionId, targetId);
         }
-    }
-
-    private void ResolveAction(ActionType type, uint action, ulong target)
-    {
-        var barrage = Enabled && type == ActionType.Action && PlayerJob.Current == JobId.Bard &&
-            Plugin.Game?.Player?.HasStatus(BardStateHandler.BarrageStatus) == true;
-        foreach (var handler in handlers)
-            if (Runs(handler))
-            {
-                if (handler is ActionEffectHandler reply) reply.Resolve(type, action, barrage);
-                else handler.OnAction(type, action, target);
-            }
     }
 
     // Fires the deferred hard-cast effects once the cast completes; drops them if it was interrupted.
@@ -237,7 +225,7 @@ public sealed unsafe class UserActions : IUserActions
             var am = ActionManager.Instance();
             if (am != null) processedSeq = am->LastUsedActionSequence; // dedup any re-entrant combo fire during dispatch
             Acted?.Invoke(new PlayerAction(PlayerActionStep.Resolved, pendingType, pendingAction, pendingTarget));
-            ResolveAction(pendingType, pendingAction, pendingTarget);
+            foreach (var handler in handlers) if (Runs(handler)) handler.OnAction(pendingType, pendingAction, pendingTarget);
         }
         else
         {
