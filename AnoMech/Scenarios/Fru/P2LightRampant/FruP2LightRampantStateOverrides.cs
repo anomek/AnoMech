@@ -22,11 +22,23 @@ public sealed class FruP2LightRampantStateOverrides
     // Bait = one of the two Luminous Hammer baiters; Tether = one of the six chained.
     public PerRoleSetting<LightRampantDuty> Duty { get; set; } = new();
 
+    // Up to two seats forced onto the Luminous Hammer baits; any left open are rolled. Wins over a
+    // solo player's own Duty, whose seat isn't known until the run starts.
+    public PartyRole[]? HammerBaits { get; set; }
+
     public SettingsConflicts Validate()
     {
         var conflicts = new SettingsConflicts();
-        if (!PerRole.SeatsActive) return conflicts;
-        conflicts.AtMost(2, PerRole.All.Where(r => Duty[r] == LightRampantDuty.Bait).ToList(), "a Luminous Hammer bait");
+        var forced = HammerBaits ?? [];
+        if (!PerRole.SeatsActive)
+        {
+            conflicts.AtMost(2, forced.Distinct().ToList(), "a Luminous Hammer bait");
+            return conflicts;
+        }
+        conflicts.AtMost(2, PerRole.All.Where(r => Duty[r] == LightRampantDuty.Bait || forced.Contains(r)).ToList(), "a Luminous Hammer bait");
+        var tetheredButPicked = PerRole.All.Where(r => Duty[r] == LightRampantDuty.Tether && forced.Contains(r)).ToList();
+        if (tetheredButPicked.Count > 0)
+            conflicts.Add($"{SettingsConflicts.Seats(tetheredButPicked)} set to Tether but picked as a Luminous Hammer bait.");
         conflicts.AtMost(6, PerRole.All.Where(r => Duty[r] == LightRampantDuty.Tether).ToList(), "a tether");
         return conflicts;
     }

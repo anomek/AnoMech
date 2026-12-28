@@ -50,6 +50,7 @@ public static class ScenarioSettingsSummary
         {
             case bool b: return b ? "Yes" : "No";
             case PartyRole role: return SettingsGrid.RoleLabel(role);
+            case IEnumerable<PartyRole> roles: return string.Join(", ", roles.Select(SettingsGrid.RoleLabel));
             case Enum e: return e.ToString();
             case string s: return s;
             case uint u: return $"0x{u:X}";

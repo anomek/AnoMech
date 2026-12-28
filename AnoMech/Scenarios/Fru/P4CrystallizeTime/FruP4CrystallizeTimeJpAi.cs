@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Fru.FruConstants;
 using static AnoMech.Scenarios.Fru.P4CrystallizeTime.FruP4CrystallizeTimeRoutes;
@@ -13,17 +14,35 @@ namespace AnoMech.Scenarios.Fru.P4CrystallizeTime;
 
 public sealed class FruP4CrystallizeTimeJpAi : IScenarioAi<FruP4CrystallizeTimeState>
 {
-    public string Name => "JP · Mana";
+    public string Name => "Nukemaru";
     public string Group => "JP";
 
     private const float RunSpeed = 6f;
-    private const float ReferenceScale = 10f / 23.74f;
+    private const float StackTowardSecondLine = 4f;
+    private const float KbiForTheFirstHallowedWingsAt = 50f;
     private const float AeroKnockbackEndsAt = 27.45f;
     private const float StopCleansingAt = 41.1f;
     private const float ArrivalMargin = 0.25f;
     private const float SpiritTakerSpreadAt = 44.9f;
     private const float SpiritTakerLandsAt = 48.3f;
     private const float MarkerRadius = 10f;
+    private const float FirstPressEarliest = 1f;
+    private const float FirstPressLatest = 2f;
+    private const float GapBetweenPressesShortest = 0.3f;
+    private const float GapBetweenPressesLongest = 1f;
+
+    private static readonly Sign[] EastToWestPuddleMarks = [Sign.Attack1, Sign.Attack2, Sign.Attack3, Sign.Attack4];
+
+    private static readonly CrystallizeTimeAssignment[] EastToWestPuddles =
+        [CrystallizeTimeAssignment.IceEast, CrystallizeTimeAssignment.AeroEast, CrystallizeTimeAssignment.AeroWest, CrystallizeTimeAssignment.IceWest];
+
+    private static readonly Dictionary<CrystallizeTimeAssignment, Sign> PuddleMacro = new()
+    {
+        [CrystallizeTimeAssignment.Darkness] = Sign.Attack1,
+        [CrystallizeTimeAssignment.Water] = Sign.Attack2,
+        [CrystallizeTimeAssignment.Ice] = Sign.Attack3,
+        [CrystallizeTimeAssignment.Eruption] = Sign.Attack4,
+    };
 
     private static readonly PartyRole[] WestToEast =
         [PartyRole.RegenHealer, PartyRole.MainTank, PartyRole.OffTank, PartyRole.MeleeDpsA,
@@ -50,6 +69,7 @@ public sealed class FruP4CrystallizeTimeJpAi : IScenarioAi<FruP4CrystallizeTimeS
         holdingFang.Clear();
         moveOrders.Clear();
         AssignSidesByPriority();
+        BluesSelfMarkTheirPuddleInTheOrderTheyPressTheirMacro();
 
         world.Events.Add(15.5f, () => FollowRoute(state.SlowNorthwest ? PRE_HG_1_NW : PRE_HG_1_NE, arriveBy: 22.7f));
         world.Events.Add(23.3f, () => FollowRoute(state.SlowNorthwest ? POST_HG_1_NW : POST_HG_1_NE, arriveBy: 25.9f));
@@ -75,8 +95,10 @@ public sealed class FruP4CrystallizeTimeJpAi : IScenarioAi<FruP4CrystallizeTimeS
             CrystallizeCorner.SE => POST_EXA_4_SE,
             _ => POST_EXA_4_SW,
         }, arriveBy: 40.5f));
-        world.Events.Add(StopCleansingAt, () => MoveEveryBot(RewindSpot, arriveBy: 42.5f));
+        world.Events.Add(StopCleansingAt, world.Party.ClearMarks);
+        world.Events.Add(StopCleansingAt, () => MoveEveryBot(TanksInTheirSpreadCornersOthersStackedJustTowardTheSecondLine, arriveBy: 42.5f));
         world.Events.Add(SpiritTakerSpreadAt, () => MoveEveryBot(SpiritTakerMarkerSpread, arriveBy: SpiritTakerLandsAt));
+        new AiManager(world).Kbi(KbiForTheFirstHallowedWingsAt);
         world.Events.Add(61.7f, () => MoveEveryBot(SevenToOneAkhMornWithTheOffTankSolo, arriveBy: 68.9f));
     }
 
@@ -106,6 +128,41 @@ public sealed class FruP4CrystallizeTimeJpAi : IScenarioAi<FruP4CrystallizeTimeS
                 _ => CrystallizeTimeAssignment.Water,
             };
     }
+
+    private void BluesSelfMarkTheirPuddleInTheOrderTheyPressTheirMacro()
+    {
+        var reactions = world.Stream("crystallize-self-marks");
+        var pressedAfter = Between(reactions, FirstPressEarliest, FirstPressLatest);
+        foreach (var role in reactions.Shuffle(Enum.GetValues<PartyRole>()).Where(r => !IsRed(state.Debuff(r))))
+        {
+            world.Events.Add(DebuffsAt + pressedAfter, () =>
+            {
+                if (world.Party.Get(role) is { } member && member.IsAlive() && world.Party.IsBotDriven(member))
+                    MarkSelfForPuddle(member, PuddleMacro[assignments[role]]);
+            });
+            pressedAfter += Between(reactions, GapBetweenPressesShortest, GapBetweenPressesLongest);
+        }
+    }
+
+    private static float Between(Rng rng, float shortest, float longest) => shortest + rng.NextSingle() * (longest - shortest);
+
+    private Sign? MarkSelfForPuddle(SimCharacter bot, Sign preferred)
+    {
+        var sign = world.Party.IsMarked(preferred) ? LowestFreePuddleMark() : preferred;
+        if (sign is { } claimed) world.Party.Mark(claimed, bot);
+        return sign;
+    }
+
+    private Sign? LowestFreePuddleMark() => EastToWestPuddleMarks.Where(s => !world.Party.IsMarked(s)).Cast<Sign?>().FirstOrDefault();
+
+    private CrystallizeTimeAssignment PuddleOfOwnMarkReclaimingOneIfBumped(SimCharacter bot, PartyRole role, CrystallizeTimeAssignment routed)
+    {
+        var mark = PuddleMarkOf(bot) ?? MarkSelfForPuddle(bot, PuddleMacro[assignments[role]]);
+        return mark is { } sign ? EastToWestPuddles[Array.IndexOf(EastToWestPuddleMarks, sign)] : routed;
+    }
+
+    private Sign? PuddleMarkOf(SimCharacter member)
+        => world.Party.MarkOf(member) is { } sign && EastToWestPuddleMarks.Contains(sign) ? sign : null;
 
     private bool IsWestOfPair(PartyRole role) => WestToEast.First(r => state.Debuff(r) == state.Debuff(role)) == role;
 
@@ -205,21 +262,12 @@ public sealed class FruP4CrystallizeTimeJpAi : IScenarioAi<FruP4CrystallizeTimeS
     {
         foreach (var (role, source) in puddleTargets)
             if (world.Party.Get(role) is { } bot && bot.IsAlive()
-                && state.DragonPuddles.TryGetValue(RoleOf(source), out var puddle))
+                && state.DragonPuddles.TryGetValue(RoleOf(PuddleOfOwnMarkReclaimingOneIfBumped(bot, role, source)), out var puddle))
                 bot.MoveTo(puddle, RunSpeed);
     }
 
-    private Vector3 RewindSpot(PartyRole role)
-    {
-        var groupOne = role is PartyRole.MainTank or PartyRole.RegenHealer or PartyRole.MeleeDpsA or PartyRole.PhysRangedDps;
-        var tank = role.IsTank();
-        var leadEast = state.Corner is CrystallizeCorner.NW or CrystallizeCorner.SE ? groupOne : !groupOne;
-        var front = tank ? 22.7f : 20.5f;
-        var back = tank ? 18.2f : 15.4f;
-        var north = (state.North ? 1 : -1) * (leadEast ? back : front);
-        var east = (state.East ? 1 : -1) * (leadEast ? front : back);
-        return new Vector3(east * ReferenceScale, 0, -north * ReferenceScale);
-    }
+    private Vector3 TanksInTheirSpreadCornersOthersStackedJustTowardTheSecondLine(PartyRole role)
+        => role.IsTank() ? SpiritTakerMarkerSpread(role) : new Vector3(0, 0, (state.North ? -1 : 1) * StackTowardSecondLine);
 
     private static Vector3 SevenToOneAkhMornWithTheOffTankSolo(PartyRole role) => role == PartyRole.OffTank ? new Vector3(9.3f, 0, 0) : Vector3.Zero;
 
