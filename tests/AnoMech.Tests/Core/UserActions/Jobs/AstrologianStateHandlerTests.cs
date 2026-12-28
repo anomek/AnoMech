@@ -87,4 +87,20 @@ public class AstrologianStateHandlerTests
     [TestCase(100, 3)]
     public void EssentialDignityChargesAreSynced(int level, int count)
         => Assert.That(CombatStartingRules.ForJob(JobId.Astrologian)!.Recasts.Single(r => r.Action == 3614).ChargesAt(level), Is.EqualTo(count));
+
+    [TestCase(70)]
+    [TestCase(80)]
+    [TestCase(90)]
+    [TestCase(100)]
+    public void DefaultPresetOpensWithAstralHandAndUmbralDrawReady(int level)
+    {
+        var rules = CombatStartingRules.ForJob(JobId.Astrologian)!;
+        var next = rules.Resources.Single(r => r.Key == StartingResource.AstNextDraw).Default;
+        var mask = rules.Resources.Single(r => r.Key == StartingResource.AstCardMask).Default;
+        Assert.That(next, Is.EqualTo(1));
+        Assert.That(AstrologianStateHandler.StartingCards(next == 0, mask, level), Is.EqualTo((short)0x7631));
+        Assert.That(AstrologianStateHandler.StartingCards(false, 0, level), Is.Zero);
+        var draw = rules.Recasts.Single(r => r.Action == 37017);
+        Assert.That(draw.Normalize(new(1, 0), level), Is.EqualTo(new StartingCharges(1, 0)));
+    }
 }

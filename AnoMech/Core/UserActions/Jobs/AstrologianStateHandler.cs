@@ -423,10 +423,15 @@ internal sealed unsafe class AstrologianStateHandler : IUserActionHandler
         var mask = resources.GetValueOrDefault(StartingResource.AstCardMask);
         ref var gauge = ref edit.Gauge->Astrologian;
         gauge.CurrentDraw = astralNext ? AstrologianDraw.Astral : AstrologianDraw.Umbral;
-        var cards = DrawCards(!astralNext, PlayerJob.Level >= 70);
+        gauge.Cards = StartingCards(astralNext, mask, PlayerJob.Level);
+    }
+
+    internal static short StartingCards(bool astralNext, int mask, int level)
+    {
+        var cards = DrawCards(!astralNext, level >= 70);
         for (var i = 0; i < 4; i++)
             if ((mask & (1 << i)) == 0) cards = ClearSlot(cards, i);
-        gauge.Cards = cards;
+        return cards;
     }
 
     internal static uint StarEffect(float elapsed) => elapsed >= StarMaturation ? 7441u : 7440u;

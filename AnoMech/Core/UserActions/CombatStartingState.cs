@@ -40,9 +40,13 @@ internal static class JobStartingState
         var job = PlayerJob.Current;
         var level = PlayerJob.Level;
         if (Plugin.Game?.Player is not { Dead: false } player ||
-            CombatStartingRules.ForJob(job) is not { } rules ||
-            Plugin.Config.CombatStartingPresets.GetValueOrDefault(job)?.GetValueOrDefault(level)?.Active is not { } preset)
-            return;
+            CombatStartingRules.ForJob(job) is not { } rules) return;
+        var preset = Plugin.Config.CombatStartingPresets.GetValueOrDefault(job)?.GetValueOrDefault(level)?.Active;
+        if (preset == null)
+        {
+            if (job != JobId.Astrologian || level < 30) return;
+            preset = new CombatStartingState();
+        }
         var maxMp = (int)Natives.BattleCharas.LocalPlayer.MaxMana;
         var resources = rules.Resources.Where(rule => level >= rule.Level).ToDictionary(rule => rule.Key,
             rule => Math.Clamp(preset.Resources.GetValueOrDefault(rule.Key, rule.Key == StartingResource.Mp ? maxMp : rule.Default),

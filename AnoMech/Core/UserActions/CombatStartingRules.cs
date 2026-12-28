@@ -82,8 +82,8 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
     private static readonly Dictionary<JobId, CombatStartingRules> Rules = new()
     {
         [JobId.Astrologian] = new(
-            [new(Mp, "MP", 1, 10000), new(AstNextDraw, "Next Draw (0=Astral, 1=Umbral)", 30, 1),
-             new(AstCardMask, "Card mask (1=Play I, 2=II, 4=III, 8=Arcana)", 70, 15)],
+            [new(Mp, "MP", 1, 10000), new(AstNextDraw, "Next Draw (0=Astral, 1=Umbral)", 30, 1, 1),
+             new(AstCardMask, "Card mask (1=Play I, 2=II, 4=III, 8=Arcana)", 30, 15, 15)],
             [new(37017, "Astral / Umbral Draw", 30, 55), new(3606, "Lightspeed", 6, 60, Trait: 68, TraitCharges: 2),
              new(3614, "Essential Dignity", 15, 40, Trait: 78, TraitCharges: 2, SecondTrait: 98, SecondTraitCharges: 3),
              new(16556, "Celestial Intersection", 74, 30, Trait: 88, TraitCharges: 2),

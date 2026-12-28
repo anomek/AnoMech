@@ -58,3 +58,9 @@ Repose, Esuna, Rescue, Surecast, Lucid Dreaming — ➖. Swiftcast ✅ (167 → 
 - **Earthly Star post-10s stage unverified** — Earthly Star grants Earthly Dominance (1224) to gate Stellar Detonation, but the Giant Dominance (1248) transition after 10s and the exact gating mechanic aren't verified in-game.
 - **Card deck encoding unconfirmed in-game** — the handler packs `AstrologianGauge.Cards` + `CurrentDraw`, but the exact card set each draw grants and the `CurrentDraw` direction are not verified against the live game.
 - **Minor self-buff icons** (no follow-up gate): Synastry (845), Collective Unconscious Wheel of Fortune (956/1206), Horoscope (1890/1891).
+
+## Starting draw
+
+At synced levels 70–100, the default hand contains the Astral cards and Lord of Crowns,
+with Umbral Draw ready. Explicit starting presets can still select either hand, an empty
+or partial card mask, and a starting draw recast.
