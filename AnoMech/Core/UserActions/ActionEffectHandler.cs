@@ -13,7 +13,9 @@ namespace AnoMech.Core.UserActions;
 // sees actual, once-per-execution calls.
 internal sealed unsafe class ActionEffectHandler : IUserActionHandler
 {
-    public void OnAction(ActionType actionType, uint actionId)
+    public void OnAction(ActionType actionType, uint actionId) => Resolve(actionType, actionId, false);
+
+    internal void Resolve(ActionType actionType, uint actionId, bool barrage)
     {
         if (actionType != ActionType.Action) return;
         var role = PlayerCombo.RoleOf(actionId);
@@ -44,7 +46,7 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
             AnimationTarget: target,
             // Every action lands so its hit plays on the target; a combo step also carries its marker.
             Targets: [role == ComboRole.None
-                ? new ActionEffectTarget(target)
+                ? new ActionEffectTarget(target, Jobs.BardStateHandler.BarrageHits(actionId, barrage))
                 : new ActionEffectTarget(target, [ActionEffectEntry.ActionMarker(actionId, role == ComboRole.Continuation)])],
             SourceSequence: am->LastUsedActionSequence));
         if (PlayerJob.Current == JobId.Viper && Jobs.ViperBasicCombo.NextState(actionId, role, previousCombo, comboRemaining) is { } viper)

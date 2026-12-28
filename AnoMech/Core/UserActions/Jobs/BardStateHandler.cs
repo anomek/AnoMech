@@ -31,6 +31,39 @@ internal sealed unsafe class BardStateHandler : IUserActionHandler
     private const SongFlags SongMask = (SongFlags)3;
     private const SongFlags CodaMask = (SongFlags)0x70;
 
+    internal const ushort BarrageStatus = 1407;
+    internal static bool ConsumesBarrage(uint action) => action is 7409 or 16494 or 36974;
+
+    // UNVERIFIED: the client's triple-hit animation may require a different reply variation.
+    internal static ActionEffectEntry[]? BarrageHits(uint action, bool barrage)
+        => barrage && action == 7409
+            ? [ActionEffectEntry.Damage(0, 7, 0), ActionEffectEntry.Damage(0, 7, 0), ActionEffectEntry.Damage(0, 7, 0)]
+            : null;
+
+    internal static uint? BarrageButton(uint action, int level) => action switch
+    {
+        97 or 16495 when level >= 70 => 7409u,
+        106 or 25783 when level >= 72 => 16494u,
+        106 when level >= 25 => 36974u,
+        _ => null,
+    };
+
+    public uint? AdjustActionId(uint action)
+        => PlayerJob.Current == JobId.Bard && Plugin.Game?.Player?.HasStatus(BarrageStatus) == true
+            ? BarrageButton(action, PlayerJob.Level) : null;
+
+    public uint? AdjustStatefulActionStatus(ActionType type, uint action, bool checkRecast, uint native)
+    {
+        if (type != ActionType.Action || PlayerJob.Current != JobId.Bard ||
+            Plugin.Game?.Player?.HasStatus(BarrageStatus) != true || native is not (572 or 579))
+            return null;
+        action = AdjustActionId(action) ?? action;
+        if (!ConsumesBarrage(action) || Natives.Data.Action(action) is not { ClassJobLevel: > 0 } row ||
+            row.ClassJobLevel > PlayerJob.Level) return null;
+        var manager = ActionManager.Instance();
+        return manager != null && (!checkRecast || !manager->IsRecastTimerActive(type, action)) ? 0u : null;
+    }
+
     private readonly Random rng = new();
     private float tickIn;
 

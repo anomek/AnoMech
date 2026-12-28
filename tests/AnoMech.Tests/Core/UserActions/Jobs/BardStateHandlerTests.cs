@@ -88,4 +88,40 @@ public class BardStateHandlerTests
         Assert.That(player.HasStatus(3863), Is.False);
         Assert.That(player.FindStatus(2722), Is.SameAs(finale));
     }
+
+    [TestCase(7409u, true, 3)]
+    [TestCase(16494u, true, 0)]
+    [TestCase(36974u, true, 0)]
+    [TestCase(7409u, false, 0)]
+    [TestCase(36976u, true, 0)]
+    public void BarrageOnlyTriplesRefulgent(uint action, bool empowered, int hits)
+        => Assert.That(BardStateHandler.BarrageHits(action, empowered)?.Length ?? 0, Is.EqualTo(hits));
+
+    [TestCase(7409u)]
+    [TestCase(16494u)]
+    [TestCase(36974u)]
+    public void BarrageIsConsumedBeforeAnExistingHawksEye(uint action)
+    {
+        FakeGame.Install();
+        using var world = new SimWorld(new EventScheduler());
+        world.SeatParty([new PlayerSlot(), null, null, null, null, null, null, null]);
+        var player = world.Party.Player!;
+        player.AddStatus(1407, 10f);
+        player.AddStatus(3861, 30f);
+        player.AddStatus(3862, 30f);
+        JobActions.ClearStatuses(player, action);
+        Assert.That(player.HasStatus(1407), Is.False);
+        Assert.That(player.HasStatus(3861), Is.True);
+        Assert.That(player.HasStatus(3862), Is.True);
+        JobActions.ClearStatuses(player, action);
+        Assert.That(player.HasStatus(3861), Is.False);
+    }
+
+    [TestCase(97u, 70, 7409u)]
+    [TestCase(16495u, 100, 7409u)]
+    [TestCase(106u, 70, 36974u)]
+    [TestCase(106u, 80, 16494u)]
+    [TestCase(25783u, 100, 16494u)]
+    public void BarrageEnablesTheSyncedProcAction(uint button, int level, uint expected)
+        => Assert.That(BardStateHandler.BarrageButton(button, level), Is.EqualTo(expected));
 }

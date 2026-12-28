@@ -910,9 +910,11 @@ internal static unsafe class JobActions
     public static void ClearStatuses(SimPlayer player, uint actionId)
     {
         var usesDivineMight = actionId is 7384 or 16458 && player.HasStatus(2673);
+        var usesBarrage = Jobs.BardStateHandler.ConsumesBarrage(actionId) && player.HasStatus(Jobs.BardStateHandler.BarrageStatus);
         foreach (var (statusId, predicates) in StatusClearedOnAction)
         {
             if (statusId == 1368 && usesDivineMight) continue;
+            if (statusId == 3861 && usesBarrage) continue;
             if ((statusId == 2718 && actionId == 25875 || statusId == 1224 && actionId == 8324) && Jobs.AstrologianStateHandler.OwnsWorld) continue;
             if (statusId == 1896 && !Jobs.ScholarStateHandler.RecitationApplies(actionId, player.HasStatus(3884))) continue;
             foreach (var predicate in predicates)
