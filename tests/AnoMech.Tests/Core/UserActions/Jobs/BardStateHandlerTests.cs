@@ -88,4 +88,35 @@ public class BardStateHandlerTests
         Assert.That(player.HasStatus(3863), Is.False);
         Assert.That(player.FindStatus(2722), Is.SameAs(finale));
     }
+
+    [TestCase(7409u)]
+    [TestCase(16494u)]
+    [TestCase(36974u)]
+    public void BarrageIsSpentBeforeHawksEye(uint action)
+    {
+        FakeGame.Install();
+        using var world = new SimWorld(new EventScheduler());
+        world.SeatParty([new PlayerSlot(), null, null, null, null, null, null, null]);
+        var player = world.Party.Player!;
+        player.AddStatus(128, 10f);
+        player.AddStatus(3861, 30f);
+        player.AddStatus(3862, 30f);
+
+        JobActions.ClearStatuses(player, 16495);
+        Assert.That(player.HasStatus(128), Is.True);
+        Assert.That(player.HasStatus(3861), Is.True);
+
+        JobActions.ClearStatuses(player, action);
+        Assert.That(player.HasStatus(128), Is.False);
+        Assert.That(player.HasStatus(3861), Is.True);
+        Assert.That(player.HasStatus(3862), Is.True);
+
+        JobActions.ClearStatuses(player, action);
+        Assert.That(player.HasStatus(3861), Is.False);
+        Assert.That(player.HasStatus(3862), Is.True);
+
+        player.AddStatus(128, 10f);
+        JobActions.ClearStatuses(player, action);
+        Assert.That(player.HasStatus(128), Is.False);
+    }
 }
