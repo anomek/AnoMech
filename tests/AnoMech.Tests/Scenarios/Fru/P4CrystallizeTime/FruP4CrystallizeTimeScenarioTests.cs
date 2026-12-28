@@ -122,11 +122,21 @@ public class FruP4CrystallizeTimeScenarioTests
             .TeleportAt(27.9f, to: new(-11.1f, 5.2f))
             .ShouldKill(ActionId.LongingOfTheLost, OffTank);
 
+    // OT, still vulnerable from the first wing, takes the second wing's tank-buster hit with no
+    // mitigation up.
     [Test]
     public void SecondWingOnVulnDies()
         => Crystallize(OffTank)
+            .WithMitigationChecks()
             .TeleportAt(58.3f, to: new(-10.44f, -11f))
             .ShouldKill(ActionId.HallowedWingsKnockback, OffTank);
+
+    // C, vulnerable from the first wing, steps in right behind MT for the second.
+    [Test]
+    public void VulnerableNonTankSecondInTheSecondWingDies()
+        => Crystallize(CasterDps)
+            .TeleportAt(58.3f, to: new(2f, -9.2f))
+            .ShouldKill(ActionId.HallowedWingsKnockback, CasterDps);
 
     [Test]
     public void NonTankFrontOfWingDies()

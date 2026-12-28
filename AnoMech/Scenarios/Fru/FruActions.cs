@@ -14,6 +14,7 @@ public static class FruActions
 {
     private static readonly VulnSpec VulnToMagic = VulnerableTo(StatusId.MagicVulnerabilityUp);
     private static readonly VulnSpec VulnToMagicFire = VulnToMagic.VulnerableTo(StatusId.FireResistanceDownII);
+    private static readonly VulnSpec VulnToMagicTankBuster = VulnerableTo(StatusId.MagicVulnerabilityUp, requiredMitigation: 0.4f);
 
     public static readonly EnemyAction Lightsteep = new(ActionId.Lightsteep)
     {
@@ -509,19 +510,21 @@ public static class FruActions
     };
 
     // Hits and pushes everyone in its 40y x 50y rectangle, in order of distance along the Usurper's
-    // facing. The front four take the wing, the first as a tank buster, die to it if they still
-    // carry the first wing's Magic Vuln Up, and gain it; the rest take a lighter hit. Retail tanks
-    // have survived the vulnerable hit under heavy cooldowns, which the sim doesn't model.
+    // facing, for less the further down the line (base ~160k, 70k, 55k, 55k, 40k, 15k, 10k, 10k);
+    // the front four gain Magic Vuln Up, which quadruples a hit. So the first is a tank buster, and
+    // the second too when it carries the first wing's vuln; a vulnerable tank there needs its 40%
+    // personal. Further down, party mitigation covers a vulnerable hit.
     public static readonly EnemyAction HallowedWingsKnockback = new(ActionId.HallowedWingsKnockback)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects =
         [
-            On(Front(4), 
-                    Damage(VulnToMagic, split: WildCharge(front: 1, frontHit: TankBuster)), 
-                    ApplyMagicVuln(6f, atImpact: true, inActionEffect: false)
-            ),
-            On(BehindFront(4), Damage()),
+            On(ByRank(1), Damage(VulnToMagicTankBuster, TankBuster)),
+            On(ByRank(2),
+                On(HavingStatus(StatusId.MagicVulnerabilityUp), Damage(VulnToMagicTankBuster, TankBuster)),
+                On(NotHavingStatus(StatusId.MagicVulnerabilityUp), Damage())),
+            On(BehindFront(2), Damage()),
+            On(Front(4), ApplyMagicVuln(6f, atImpact: true, inActionEffect: false)),
             Knockback(KnockbackId.HallowedWings, 1.36f, ignoresKbi: false),
             DamageFragment,
         ],

@@ -40,8 +40,9 @@ public sealed class FruP2LightRampantState
     {
         var roles = rng.Shuffle(Enum.GetValues<PartyRole>());
         var duties = overrides.Duty.Resolve(playerRole);
-        var baits = duties.Where(d => d.Value == LightRampantDuty.Bait).Select(d => d.Role);
-        var tethers = duties.Where(d => d.Value == LightRampantDuty.Tether).Select(d => d.Role).ToList();
+        var forcedBaits = overrides.HammerBaits ?? [];
+        var baits = forcedBaits.Concat(duties.Where(d => d.Value == LightRampantDuty.Bait).Select(d => d.Role));
+        var tethers = duties.Where(d => d.Value == LightRampantDuty.Tether).Select(d => d.Role).Except(forcedBaits).ToList();
         var puddles = baits.Concat(roles.Where(r => !tethers.Contains(r))).Concat(roles).Distinct().Take(2)
                            .OrderBy(r => Array.IndexOf(PuddlePriority, r)).ToArray();
         InitiallySteeped = overrides.InitiallySteeped ?? rng.Shuffle(Enum.GetValues<PartyRole>()).Take(4).ToList();
