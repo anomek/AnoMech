@@ -26,6 +26,9 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
     private float seraph, dissipation, unionTick, soilTime, soilUntilPulse;
     private int fairy;
     private SimCharacter? unionTarget;
+    private FFXIVClientStructs.FFXIV.Client.Game.Object.GameObjectId unionSource;
+    private readonly HashSet<SimCharacter> soilMembers = [];
+    private readonly HashSet<SimCharacter> soilRegenMembers = [];
     private SimPlayer? owner;
     private Vector3 soil;
     private IDisposable? soilVisual;
@@ -97,7 +100,7 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
             case SummonSeraph when pet.IsAvailable && dissipation <= 0f && seraph <= 0f:
                 StopUnion();
                 seraph = SeraphDuration;
-                if (!pet.Spawn(game.World, player, seraph: true)) seraph = 0f;
+                if (!pet.Spawn(game.World, player, seraph: true, replacePet: true)) seraph = 0f;
                 break;
             case Dissipation when pet.IsAvailable && seraph <= 0f && dissipation <= 0f:
                 StopUnion();
@@ -109,30 +112,28 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
                 Vector3.DistanceSquared(target.Position, pet.Position(player)) <= 30f * 30f:
                 StopUnion();
                 unionTarget = target;
+                unionSource = pet.SourceId;
                 pet.SetUnion(target);
                 pet.Command(7438, target);
-                PulseUnion(player);
+                PulseUnion();
                 break;
             case DissolveUnion:
                 StopUnion();
                 break;
             case 16537 when pet.IsAvailable && dissipation <= 0f:
                 StopUnion();
-                pet.Command(seraph > 0f ? 16550u : 803u);
-                PartyStatusAt(player, seraph > 0f ? (ushort)1874 : (ushort)315, 21f);
+                PartyStatusAt(game.World, player, seraph > 0f ? 16550u : 803u, seraph > 0f ? (ushort)1874 : (ushort)315, 21f);
                 break;
             case 16538 when pet.IsAvailable && dissipation <= 0f:
                 StopUnion();
-                pet.Command(seraph > 0f ? 16551u : 805u);
-                PartyStatusAt(player, seraph > 0f ? (ushort)1875 : (ushort)317, 20f);
+                PartyStatusAt(game.World, player, seraph > 0f ? 16551u : 805u, seraph > 0f ? (ushort)1875 : (ushort)317, 20f);
                 break;
             case 16543 when pet.IsAvailable && seraph <= 0f && dissipation <= 0f:
                 StopUnion();
-                pet.Command(16544);
+                pet.ExecuteArea(game.World, 16544);
                 break;
             case Consolation when pet.IsAvailable && seraph > 0f:
-                pet.Command(16547);
-                foreach (var member in ActionTargets.FriendlyAt(pet.Position(player), 30f))
+                foreach (var member in pet.ExecuteArea(game.World, 16547))
                     ApplyShield(member, player, 1917, 250f);
                 break;
             case 185 or 37015 when target != null:
@@ -182,8 +183,9 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
         if (!initialized) return;
         var delta = game.Paused ? 0f : deltaSeconds * game.EventTimeScale;
         if (delta <= 0f) return;
-        if ((seraph > 0f && (seraph = Math.Max(0f, seraph - delta)) == 0f) ||
-            (dissipation > 0f && (dissipation = Math.Max(0f, dissipation - delta)) == 0f))
+        if (seraph > 0f && (seraph = Math.Max(0f, seraph - delta)) == 0f)
+            pet.Spawn(game.World, player, seraph: false, replacePet: true);
+        if (dissipation > 0f && (dissipation = Math.Max(0f, dissipation - delta)) == 0f)
             pet.Spawn(game.World, player, seraph: false);
 
         if (unionTarget is { } member)
@@ -192,7 +194,7 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
                 Vector3.DistanceSquared(member.Position, pet.Position(player)) > 30f * 30f)
                 StopUnion();
             else if ((unionTick -= delta) <= 0f)
-                PulseUnion(player);
+                PulseUnion();
         }
         TickSoil(game.World, player, delta);
         pet.Tick(player, unionTarget);
@@ -209,20 +211,24 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
             return;
         }
         soilUntilPulse -= delta;
-        if (soilUntilPulse > 0f) return;
+        if (soilAwaitingActivation && soilUntilPulse > 0f) return;
 
         if (soilAwaitingActivation)
         {
             soilAwaitingActivation = false;
             soilVisual = AreaObjects.Spawn(SoilAreaObject, player.EntityId, SoilRadius, world.Coordinates.ToGlobal(soil));
         }
-        soilUntilPulse = SoilInterval + soilUntilPulse % SoilInterval;
-        foreach (var recipient in ActionTargets.FriendlyAt(soil, SoilRadius))
-            ApplySoilPulse(recipient, player.GameObjectId, Math.Min(soilTime, SoilDuration), PlayerJob.Level >= 78);
+        var pulse = soilUntilPulse <= 0f;
+        if (pulse) soilUntilPulse = SoilInterval + soilUntilPulse % SoilInterval;
+        UpdateSoilMembers(ActionTargets.FriendlyAt(world, soil, SoilRadius), player.GameObjectId, pulse, PlayerJob.Level >= 78, soilTime);
     }
 
     private void ClearSoil()
     {
+        if (owner != null)
+            foreach (var member in soilRegenMembers) member.RemoveStatus(SoilRegen, sourceObject: owner.GameObjectId);
+        soilMembers.Clear();
+        soilRegenMembers.Clear();
         soilVisual?.Dispose();
         soilVisual = null;
         soilAwaitingActivation = false;
@@ -288,7 +294,7 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
         WriteGauge();
     }
 
-    private void PulseUnion(SimPlayer player)
+    private void PulseUnion()
     {
         if (unionTarget == null || fairy < FairyCost)
         {
@@ -299,7 +305,7 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
         if (fairy == 0) StopUnion();
         else
         {
-            Refresh(unionTarget, FeyUnion, 0f, source: player);
+            unionTarget.AddStatus(FeyUnion, sourceObject: unionSource);
             unionTick = UnionInterval;
         }
     }
@@ -308,16 +314,17 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
     {
         if (unionTarget != null)
         {
-            if (owner != null) unionTarget.RemoveStatus(FeyUnion, sourceObject: owner.GameObjectId);
+            unionTarget.RemoveStatus(FeyUnion, sourceObject: unionSource);
             pet.SetUnion(null);
         }
         unionTarget = null;
+        unionSource = default;
         unionTick = 0f;
     }
 
-    private void PartyStatusAt(SimPlayer player, ushort status, float seconds, float radius = 30f)
+    private void PartyStatusAt(SimWorld world, SimPlayer player, uint action, ushort status, float seconds)
     {
-        foreach (var member in ActionTargets.FriendlyAt(pet.Position(player), radius))
+        foreach (var member in pet.ExecuteArea(world, action))
             Refresh(member, status, seconds, source: player);
     }
 
@@ -340,11 +347,37 @@ internal sealed unsafe class ScholarStateHandler : IUserActionHandler
             }
     }
 
+    internal void UpdateSoilMembers(IReadOnlyList<SimCharacter> recipients,
+        FFXIVClientStructs.FFXIV.Client.Game.Object.GameObjectId sourceId, bool pulse, bool enhanced, float remaining)
+    {
+        var current = new HashSet<SimCharacter>(recipients);
+        foreach (var member in current)
+        {
+            var entering = !soilMembers.Contains(member);
+            if (entering || pulse)
+                ApplySoilPulse(member, sourceId, remaining, enhanced && pulse);
+            if (enhanced && pulse) soilRegenMembers.Add(member);
+        }
+        if (pulse)
+        {
+            foreach (var member in soilRegenMembers)
+                if (!current.Contains(member)) member.RemoveStatus(SoilRegen, sourceObject: sourceId);
+            soilRegenMembers.IntersectWith(current);
+        }
+        soilMembers.Clear();
+        soilMembers.UnionWith(current);
+    }
+
     internal static void ApplySoilPulse(SimCharacter target,
         FFXIVClientStructs.FFXIV.Client.Game.Object.GameObjectId sourceId, float remaining, bool enhanced)
     {
-        if (target.FindStatus(SoilMitigation, sourceId) is not { RemainingTime: > 2f })
-            target.AddStatus(SoilMitigation, SoilMitigationDuration, sourceObject: sourceId);
+        var mitigation = target.FindStatus(SoilMitigation, sourceId);
+        if (mitigation == null) target.AddStatus(SoilMitigation, SoilMitigationDuration, sourceObject: sourceId);
+        else
+        {
+            mitigation.Refresh(SoilMitigationDuration, mitigation.StatusParam);
+            target.StatusListChanged();
+        }
         if (enhanced && target.FindStatus(SoilRegen, sourceId) == null)
             target.AddStatus(SoilRegen, remaining, sourceObject: sourceId);
     }

@@ -65,8 +65,11 @@ internal static class ActionTargets
             : Plugin.Game?.World.Party.ActiveMembers().FirstOrDefault(member => !member.Dead && (ulong)member.GameObjectId == id);
 
     internal static IReadOnlyList<SimCharacter> FriendlyAt(System.Numerics.Vector3 position, float range)
-        => Plugin.Game?.World.Party.ActiveMembers().Where(member => !member.Dead &&
-            new Placement(position, 0f).DistanceSq(member) <= (range + member.HitboxRadius) * (range + member.HitboxRadius)).ToList() ?? [];
+        => Plugin.Game is { } game ? FriendlyAt(game.World, position, range) : [];
+
+    internal static IReadOnlyList<SimCharacter> FriendlyAt(SimWorld world, System.Numerics.Vector3 position, float range)
+        => world.Party.ActiveMembers().Where(member => !member.Dead &&
+            new Placement(position, 0f).DistanceSq(member) <= (range + member.HitboxRadius) * (range + member.HitboxRadius)).ToList();
 
     private static bool TryGetAction(uint actionId, [NotNullWhen(true)] out ActionRow? action)
         => (action = Natives.Data.Action(actionId)) != null;

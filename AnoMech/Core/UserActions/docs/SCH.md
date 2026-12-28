@@ -50,3 +50,12 @@ Repose, Esuna, Lucid Dreaming, Surecast, Rescue — ➖. Swiftcast ✅ (167 → 
 - **Dissipation (3587)** — grants the +3 Aetherflow but not the Dissipation self-status 791 (30s).
 - **Protraction (25867) / Expedient (25868)** — self-buff statuses (Protraction 2710; Expedience 2712 + Desperate Measures 2711) not granted.
 - **Faerie Gauge unmodelled** — `ScholarGauge.FairyGauge` has no gauge/row; the +10 from Energy Drain/Lustrate/Sacred Soil/Indomitability/Excogitation and the −10/−50 spends (Aetherpact/Summon Seraph) are ignored.
+
+## Native pet hotbar prerequisite
+
+Summon Eos in the actual game before starting a scenario to activate the native pet hotbar.
+The simulated starting faerie does not itself register a native pet hotbar. Place and Heel
+then use the existing simulated pet-order hooks. Seraph and the returning Eos inherit the
+previous pet's position and placed/following state. Pet AoE ranges come from the pet action,
+not the Scholar's action or position. Fey Union uses the pet as the source of the target
+status; native tether VFX require in-client verification.
