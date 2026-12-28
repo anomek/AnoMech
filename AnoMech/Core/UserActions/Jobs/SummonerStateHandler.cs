@@ -152,7 +152,7 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
                     if (OwnsWorld) pet.Tick(game.World, player, (byte)level, carbuncleAvailable: true, delta: 0f);
                     break;
                 case Aegis when OwnsWorld && rotation.CarbuncleAvailable && pet.IsAvailable:
-                    HealerShield.Apply(player, default, RadiantAegis, 200);
+                    HealerShield.Apply(player, default, RadiantAegis, 20);
                     pet.Command(25841, player);
                     break;
                 case 16508 or 16510:

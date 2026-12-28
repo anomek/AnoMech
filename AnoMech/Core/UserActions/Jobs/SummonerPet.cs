@@ -20,6 +20,7 @@ internal sealed class SummonerPet
     private bool showingCarbuncle;
     internal bool IsAvailable => actor is { IsActive: true, PacketSpawnPending: false, PacketSpawnFailed: false };
     private float remaining, signatureDelay, autoDelay;
+    private float carbuncleRetry;
     private uint signature, auto, enkindle;
     private const uint Exodus = 36999;
     private const float ExodusLock = 2.1f, LuxwaveLock = 1.6f;
@@ -34,6 +35,7 @@ internal sealed class SummonerPet
         actor = null;
         showingCarbuncle = false;
         remaining = signatureDelay = autoDelay = 0f;
+        carbuncleRetry = 0f;
         signature = auto = enkindle = 0;
         exodusTarget = null;
         exodusDelay = 0f;
@@ -83,16 +85,24 @@ internal sealed class SummonerPet
 
     public void Tick(SimWorld world, SimPlayer player, byte level, bool carbuncleAvailable, float delta)
     {
+        if (showingCarbuncle && actor is not { IsActive: true, PacketSpawnFailed: false })
+        {
+            Clear();
+            carbuncleRetry = 1f;
+        }
         if (!showingCarbuncle && remaining > 0f)
         {
             remaining = Math.Max(0f, remaining - delta);
             if (remaining <= 0f) Clear();
         }
 
-        if (carbuncleAvailable && !showingCarbuncle && remaining <= 0f)
+        carbuncleRetry -= delta;
+        if (carbuncleAvailable && !showingCarbuncle && remaining <= 0f && carbuncleRetry <= 0f)
         {
+            actor?.Despawn();
             actor = Spawn(world, player, Carbuncle, level);
             showingCarbuncle = actor is { IsActive: true, PacketSpawnFailed: false };
+            carbuncleRetry = 1f;
         }
 
         if (actor is not { IsActive: true, PacketSpawnPending: false, PacketSpawnFailed: false } summon) return;

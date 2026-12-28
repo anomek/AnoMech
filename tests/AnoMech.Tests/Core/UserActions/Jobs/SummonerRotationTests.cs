@@ -1,10 +1,40 @@
 using AnoMech.Core.UserActions.Jobs;
+using AnoMech.Core.UserActions;
+using AnoMech.Core.Native.Interfaces;
 using FFXIVClientStructs.FFXIV.Client.Game.Gauge;
 
 namespace AnoMech.Tests;
 
 public class SummonerRotationTests
 {
+    [TestCase(72)]
+    [TestCase(73)]
+    [TestCase(74)]
+    public void ElementalMpCostsAreSummonerSpecific(int costType)
+    {
+        Assert.That(ManaHandler.BaseMpCost(costType, 3, JobId.Summoner), Is.EqualTo(300));
+        Assert.That(ManaHandler.BaseMpCost(costType, 3, JobId.BlackMage), Is.Zero);
+    }
+
+    [TestCase(70, 1)]
+    [TestCase(80, 1)]
+    [TestCase(90, 2)]
+    [TestCase(100, 2)]
+    public void CarbuncleDefaultAndAegisChargesFollowLevel(int level, int charges)
+    {
+        var rules = CombatStartingRules.ForJob(JobId.Summoner)!;
+        Assert.That(rules.Resources.Single(rule => rule.Key == StartingResource.SmnCarbuncle).Default, Is.EqualTo(1));
+        Assert.That(rules.Recasts.Single(rule => rule.Action == 25799).ChargesAt(level), Is.EqualTo(charges));
+    }
+
+    [Test]
+    public void EmptyAttunementNeverUnderflows()
+    {
+        var rotation = new SummonerRotation();
+        rotation.Reset(true);
+        rotation.SpendAttunement();
+        Assert.That(rotation.Stacks, Is.Zero);
+    }
     [Test]
     public void PresetCanContinueTheSecondSolarWindowIntoPhoenix()
     {
