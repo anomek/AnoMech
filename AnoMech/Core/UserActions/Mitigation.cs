@@ -83,6 +83,7 @@ public readonly record struct Mitigation(
         [1921] = new(ShieldPotency: 375f), // Neutral Sect
         [297] = new(ShieldPotency: 540f), // Galvanize
         [1918] = new(ShieldPotency: 540f), // Catalyze
+        [2702] = new(ShieldHp: 0.20f), // Radiant Aegis
         [1917] = new(ShieldPotency: 250f), // Consolation
         [299] = new(Damage: 0.10f), // Sacred Soil
         [317] = new(Magic: 0.05f), // Fey Illumination

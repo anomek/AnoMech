@@ -17,7 +17,7 @@ public sealed unsafe class UserActions : IUserActions
 {
     private readonly ILocalPlayerInput hooks;
 
-    // OnAction is the action's RESOLUTION — immediately for an instant cast, on completion for a hard
+    // OnAction is the action's RESOLUTION â€” immediately for an instant cast, on completion for a hard
     // cast, and not at all if the cast is interrupted (a spell resolves when its cast bar finishes, not
     // when it starts). In order: ResetHandler first so every other handler's OnScenarioStart lands on
     // the reset; CastTimeHandler before JobActionHandler, which clears the statuses it checks; and
@@ -74,7 +74,7 @@ public sealed unsafe class UserActions : IUserActions
 
     public event Action<PlayerAction>? Acted;
 
-    // The module only acts while the sim zone is loaded — never in a real duty / open
+    // The module only acts while the sim zone is loaded â€” never in a real duty / open
     // world, where the client is server-connected and our synthetic packets/writes
     // would be harmful.
     private static bool SimActive => Plugin.Game?.World.Map.IsInInstance ?? false;
@@ -116,6 +116,7 @@ public sealed unsafe class UserActions : IUserActions
         {
             handlers.OfType<WhiteMageStateHandler>().Single().OnStatusExpired(target, status.StatusId);
             handlers.OfType<AstrologianStateHandler>().Single().OnStatusExpired(target, status);
+            SummonerStateHandler.OnRekindleExpired(target, status);
         }
         if (reason == AnoMech.Core.Game.StatusLossReason.Absorbed)
             SageStateHandler.OnBarrierSpent(target, status.StatusId, status.SourceObject);
@@ -134,6 +135,7 @@ public sealed unsafe class UserActions : IUserActions
         handlers.OfType<WhiteMageStateHandler>().Single().OnSessionEnd();
         handlers.OfType<ScholarStateHandler>().Single().OnSessionEnd();
         handlers.OfType<AstrologianStateHandler>().Single().OnSessionEnd();
+        handlers.OfType<SummonerStateHandler>().Single().OnSessionEnd();
     }
 
     // Called by Game at scenario start.
@@ -142,7 +144,7 @@ public sealed unsafe class UserActions : IUserActions
         pendingResolve = false;
         if (!SimActive) return;
         foreach (var handler in handlers) if (Runs(handler)) handler.OnScenarioStart();
-        if (Enabled) JobStartingState.Apply(handlers.OfType<TimedGaugeHandler>().Single(), handlers.OfType<BlackMageStateHandler>().Single(), handlers.OfType<BardStateHandler>().Single(), handlers.OfType<ScholarStateHandler>().Single());
+        if (Enabled) JobStartingState.Apply(handlers.OfType<TimedGaugeHandler>().Single(), handlers.OfType<BlackMageStateHandler>().Single(), handlers.OfType<BardStateHandler>().Single(), handlers.OfType<ScholarStateHandler>().Single(), handlers.OfType<SummonerStateHandler>().Single());
     }
 
     // Called by Game when the sim zone first loads (a true session start, not a restart within
@@ -179,11 +181,11 @@ public sealed unsafe class UserActions : IUserActions
         var am = ActionManager.Instance();
         if (am == null) return;
         var seq = am->LastUsedActionSequence;
-        if (seq == processedSeq) return; // queued press / re-entrant fire — already handled
+        if (seq == processedSeq) return; // queued press / re-entrant fire â€” already handled
         processedSeq = seq;
 
-        // Effects resolve when the cast finishes. Instant (or made instant) → now; a real cast bar
-        // this action started → deferred to completion (see ResolvePendingCast). The ActionId match
+        // Effects resolve when the cast finishes. Instant (or made instant) â†’ now; a real cast bar
+        // this action started â†’ deferred to completion (see ResolvePendingCast). The ActionId match
         // keeps oGCDs woven during another cast from being mistaken for a hard cast.
         var bc = (BattleChara*)(Plugin.ObjectTable.LocalPlayer?.Address ?? 0);
         bool hardCast = bc != null && bc->CastInfo.IsCasting && bc->CastInfo.TotalCastTime > 0.1f

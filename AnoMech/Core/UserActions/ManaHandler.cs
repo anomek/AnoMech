@@ -9,7 +9,7 @@ internal sealed class ManaHandler : IUserActionHandler
 {
     private const ushort ThinAir = 1217, Freecure = 155;
     private float tick;
-    private static bool UsesMana(JobId job) => job is JobId.Paladin or JobId.WhiteMage or JobId.Sage or JobId.Scholar or JobId.Astrologian;
+    private static bool UsesMana(JobId job) => job is JobId.Paladin or JobId.WhiteMage or JobId.Sage or JobId.Scholar or JobId.Astrologian or JobId.Summoner;
     public void OnScenarioStart() => tick = 0f;
     public void OnSessionEnd() => tick = 0f;
 
@@ -20,7 +20,7 @@ internal sealed class ManaHandler : IUserActionHandler
             Plugin.Game?.Player is not { Dead: false } player) return;
         var sheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>();
         var cost = sheet.TryGetRow(actionId, out var action)
-            ? BaseMpCost(action.PrimaryCostType, action.PrimaryCostValue) : 0;
+            ? BaseMpCost(action.PrimaryCostType, action.PrimaryCostValue, job) : 0;
         if (job == JobId.Paladin && PlayerJob.Level >= 64) cost /= 2;
         if (job == JobId.WhiteMage && cost > 0)
         {
@@ -48,7 +48,8 @@ internal sealed class ManaHandler : IUserActionHandler
         AdjustMana(restore - cost);
     }
 
-    internal static int BaseMpCost(int costType, int costValue) => costType is 3 or 70 ? costValue * 100 : 0;
+    internal static int BaseMpCost(int costType, int costValue, JobId job = default) =>
+        costType is 3 or 70 || job == JobId.Summoner && costType is 72 or 73 or 74 ? costValue * 100 : 0;
 
     public void OnTick(float deltaSeconds)
     {

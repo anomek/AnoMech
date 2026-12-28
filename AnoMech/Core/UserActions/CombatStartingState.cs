@@ -7,7 +7,7 @@ using AnoMech.Core.Native.Implementations;
 namespace AnoMech.Core.UserActions;
 
 public enum StartingResource { Mp, Beast, Oath, Soul, Shroud, Heat, Battery, ConfiteorStep, ConfiteorTime,
-    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress, Addersgall, Addersting, AddersgallProgress, KardiaTarget, BardSong, BardSongSeconds, BardRepertoire, BardSoulVoice, BardCoda, Aetherflow, FaerieGauge, FaerieSummoned, AstNextDraw, AstCardMask }
+    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress, Addersgall, Addersting, AddersgallProgress, KardiaTarget, BardSong, BardSongSeconds, BardRepertoire, BardSoulVoice, BardCoda, Aetherflow, FaerieGauge, FaerieSummoned, AstNextDraw, AstCardMask, SmnAetherflow, SmnCarbuncle, SmnOpening, SmnTranceSeconds, SmnRuby, SmnTopaz, SmnEmerald, SmnElement, SmnAttunement, SmnAttunementSeconds }
 public readonly record struct StartingCharges(int Available, int SecondsToNext);
 public readonly record struct StartingStatus(int Remaining, int Stacks = 0);
 
@@ -35,7 +35,7 @@ public sealed record CombatStartingState
 
 internal static class JobStartingState
 {
-    internal static void Apply(TimedGaugeHandler timers, Jobs.BlackMageStateHandler blackMage, Jobs.BardStateHandler bard, Jobs.ScholarStateHandler scholar)
+    internal static void Apply(TimedGaugeHandler timers, Jobs.BlackMageStateHandler blackMage, Jobs.BardStateHandler bard, Jobs.ScholarStateHandler scholar, Jobs.SummonerStateHandler summoner)
     {
         var job = PlayerJob.Current;
         var level = PlayerJob.Level;
@@ -44,7 +44,7 @@ internal static class JobStartingState
         var preset = Plugin.Config.CombatStartingPresets.GetValueOrDefault(job)?.GetValueOrDefault(level)?.Active;
         if (preset == null)
         {
-            if (job != JobId.Astrologian || level < 30) return;
+            if (job != JobId.Summoner && (job != JobId.Astrologian || level < 30)) return;
             preset = new CombatStartingState();
         }
         var maxMp = (int)Natives.BattleCharas.LocalPlayer.MaxMana;
@@ -87,6 +87,25 @@ internal static class JobStartingState
             if (tribute == 0) statuses.Remove(3670);
             if (!statuses.ContainsKey(3670)) resources[StartingResource.AnguineTribute] = 0;
             else statuses.Remove(3671);
+        }
+        if (job == JobId.Summoner)
+        {
+            var state = new Jobs.SummonerStartingState
+            {
+                CarbuncleSummoned = resources.GetValueOrDefault(StartingResource.SmnCarbuncle, 1) != 0,
+                Opening = (Jobs.SummonerOpening)resources.GetValueOrDefault(StartingResource.SmnOpening),
+                TranceSeconds = resources.GetValueOrDefault(StartingResource.SmnTranceSeconds),
+                RubyArcanum = resources.GetValueOrDefault(StartingResource.SmnRuby) != 0,
+                TopazArcanum = resources.GetValueOrDefault(StartingResource.SmnTopaz) != 0,
+                EmeraldArcanum = resources.GetValueOrDefault(StartingResource.SmnEmerald) != 0,
+                Element = resources.GetValueOrDefault(StartingResource.SmnElement) is var element && element > 0
+                    ? (Jobs.SummonerElement)(element - 1) : null,
+                AttunementStacks = resources.GetValueOrDefault(StartingResource.SmnAttunement),
+                AttunementSeconds = resources.GetValueOrDefault(StartingResource.SmnAttunementSeconds),
+            }.Normalize(level);
+            foreach (var id in statuses.Keys.Where(id => !state.AllowsStatus(id)).ToArray())
+                statuses.Remove(id);
+            summoner.ApplyStartingState(state, level, resources.GetValueOrDefault(StartingResource.SmnAetherflow));
         }
         JobActions.ApplyStartingGauges(resources, timers);
         if (rules.Combos.Any(rule => rule.Action == preset.ComboAction && rule.Level <= level) && preset.ComboTime > 0)

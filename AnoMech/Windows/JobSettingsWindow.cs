@@ -83,7 +83,7 @@ internal sealed class JobSettingsWindow : Window
             var value = draft.Resources.GetValueOrDefault(rule.Key, rule.Key == StartingResource.Mp ? maxMp : rule.Default);
             var min = rule.Min;
             var format = rule.Key is StartingResource.ConfiteorTime or StartingResource.MachinistSummonSeconds ? "%d s" : "%d";
-            if (rule.Key == StartingResource.FaerieSummoned)
+            if (rule.Key is StartingResource.FaerieSummoned or StartingResource.SmnCarbuncle)
             {
                 var summoned = value > 0;
                 ImGui.Checkbox(rule.NameAt(level), ref summoned);

@@ -11,6 +11,7 @@ internal readonly record struct StartingResourceRule(StartingResource Key, strin
     internal int MaxAt(int level, int maxMp) => Key switch
     {
         Mp => maxMp,
+        SmnOpening => level < 80 ? 1 : level < 100 ? 2 : 4,
         Polyglot => level < 80 ? 1 : level < 98 ? 2 : 3,
         RattlingCoils when level < 88 => 2,
         AnguineTribute when level < 96 => 4,
@@ -81,6 +82,24 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
 
     private static readonly Dictionary<JobId, CombatStartingRules> Rules = new()
     {
+        [JobId.Summoner] = new(
+            [new(Mp, "MP", 1, 10000), new(SmnAetherflow, "Aetherflow stacks", 10, 2),
+             new(SmnCarbuncle, "Carbuncle summoned", 2, 1, 1), new(SmnOpening, "Demi opening (0=default, 1=Bahamut, 2=Phoenix, 3=Solar, 4=second Solar)", 70, 4),
+             new(SmnTranceSeconds, "Trance remaining", 6, 15), new(SmnRuby, "Ruby Arcanum", 6, 1),
+             new(SmnTopaz, "Topaz Arcanum", 15, 1), new(SmnEmerald, "Emerald Arcanum", 22, 1),
+             new(SmnElement, "Attunement (0=none, 1=fire, 2=earth, 3=wind)", 6, 3),
+             new(SmnAttunement, "Attunement stacks", 6, 4), new(SmnAttunementSeconds, "Attunement remaining", 6, 30)],
+            [new(25800, "Aethercharge / Trance / Demi-summon", 6, 60),
+             new(25799, "Radiant Aegis", 2, 60, Trait: 88, TraitCharges: 2),
+             new(16508, "Energy Drain / Energy Siphon", 10, 60), new(3582, "Deathflare / Rekindle / Sunflare", 60, 20),
+             new(25801, "Searing Light", 66, 120), new(7429, "Enkindle", 70, 20), new(36997, "Lux Solaris", 100, 60),
+             new(7560, "Addle", 8, 90), ..HealerRole],
+            [new(2702, "Radiant Aegis", 2, 30), new(1204, "Lucid Dreaming", 14, 21),
+             new(167, "Swiftcast", 18, 10), new(2701, "Further Ruin", 62, 60), new(2703, "Searing Light", 66, 20),
+             new(2724, "Ifrit's Favor", 86, 0), new(4403, "Crimson Strike Ready", 86, 0),
+             new(2853, "Titan's Favor", 86, 0), new(2725, "Garuda's Favor", 86, 0),
+             new(3873, "Ruby's Glimmer", 96, 30), new(3874, "Refulgent Lux", 100, 30)]),
+
         [JobId.Astrologian] = new(
             [new(Mp, "MP", 1, 10000), new(AstNextDraw, "Next Draw (0=Astral, 1=Umbral)", 30, 1, 1),
              new(AstCardMask, "Card mask (1=Play I, 2=II, 4=III, 8=Arcana)", 30, 15, 15)],

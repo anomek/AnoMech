@@ -630,18 +630,9 @@ internal static unsafe class JobActions
         [157] = [Status(168, 20f)],
 
         // SMN
-        [25801] = [Status(2703, 20f), Status(3873, 30f)],  // Searing Light + Ruby's Glimmer
-        [36992] = [Status(3874, 30f)],                     // Summon Solar Bahamut → Refulgent Lux
-        [16508] = [Status(2701, 60f)],                     // Energy Drain → Further Ruin
-        [16510] = [Status(2701, 60f)],                     // Energy Siphon → Further Ruin
-        [25838] = [Status(2724, 0f)],                      // Summon Ifrit II → Ifrit's Favor
-        [25840] = [Status(2725, 0f)],                      // Summon Garuda II → Garuda's Favor
-        [25824] = [Status(2853, 0f)],                      // Topaz Rite → Titan's Favor
-        [25833] = [Status(2853, 0f)],                      // Topaz Catastrophe → Titan's Favor
-        [25835] = [Status(4403, 0f)],                      // Crimson Cyclone → Crimson Strike Ready
-        [25831] = [Status(3229, 15f)],                     // Summon Phoenix → Firebird Trance
-        [7427]  = [Status(3228, 15f)],                     // Summon Bahamut → Dreadwyrm Trance
-        [3581]  = [Status(3228, 15f)],                     // Dreadwyrm Trance
+        [25801] = [new OwnedFriendlyStatusEffect(2703, 20f), AtLevel(96, Status(3873, 30f))],
+        [16508] = [AtLevel(62, Status(2701, 60f))],
+        [16510] = [AtLevel(62, Status(2701, 60f))],
 
         // AST
         [37023] = [new OwnedFriendlyStatusEffect(3887, 15f)],
@@ -774,7 +765,7 @@ internal static unsafe class JobActions
         [165] = [ActionId(152)], [3870] = [ActionId(36986), ActionId(36987), ActionId(153), ActionId(7420), ActionId(144), ActionId(7447)],
         // SMN
         [2701] = [ActionId(7426)], [3873] = [ActionId(36991)], [3874] = [ActionId(36997)],
-        [2724] = [ActionId(25835)], [2725] = [ActionId(25837)], [2853] = [ActionId(25836)], [4403] = [ActionId(25885)],
+
         // AST
         [3893] = [ActionId(37029)],
         [3895] = [ActionId(37031)], [2718] = [ActionId(25875)], [815] = [ActionId(3610)], [1224] = [ActionId(8324)], // Sun Sign / Microcosmos / Benefic II / Stellar Detonation consumers
