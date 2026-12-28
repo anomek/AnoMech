@@ -13,6 +13,7 @@ internal sealed class ResetHandler : IUserActionHandler
 
     public void OnScenarioStart()
     {
+        ActLogBridge.NewPull();
         RecastTimes.ClearAll();
         ClearGauge();
         if (Plugin.Game?.Player is { } player) JobActions.ApplyStartingResources(player, rng);
