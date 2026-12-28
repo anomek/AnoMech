@@ -52,7 +52,7 @@ internal sealed class JobSettingsWindow : Window
 
         if (level is not (70 or 80 or 90 or 100) || CombatStartingRules.ForJob(job) is not { } rules)
         {
-            ImGui.TextWrapped("Starting presets are available for Warrior, Paladin, Reaper, Machinist, Viper, Black Mage, White Mage, Sage, Bard, Scholar and Astrologian at levels 70, 80, 90 and 100.");
+            ImGui.TextWrapped("Starting presets are available for Warrior, Paladin, Reaper, Machinist, Viper, Black Mage, White Mage, Sage, Bard, Scholar, Astrologian, Summoner and Dancer at levels 70, 80, 90 and 100.");
             return;
         }
 
@@ -83,12 +83,34 @@ internal sealed class JobSettingsWindow : Window
             var value = draft.Resources.GetValueOrDefault(rule.Key, rule.Key == StartingResource.Mp ? maxMp : rule.Default);
             var min = rule.Min;
             var format = rule.Key is StartingResource.ConfiteorTime or StartingResource.MachinistSummonSeconds ? "%d s" : "%d";
-            if (rule.Key is StartingResource.FaerieSummoned or StartingResource.SmnCarbuncle)
+            if (rule.Key is StartingResource.FaerieSummoned or StartingResource.SmnCarbuncle or StartingResource.SmnRuby or StartingResource.SmnTopaz or StartingResource.SmnEmerald)
             {
                 var summoned = value > 0;
                 ImGui.Checkbox(rule.NameAt(level), ref summoned);
                 JobPresetHelp.Tooltip(JobPresetHelp.Resource(rule.Key));
                 draft.Resources[rule.Key] = summoned ? 1 : 0;
+                continue;
+            }
+            var choices = rule.Key switch
+            {
+                StartingResource.SmnOpening => new[] { "Default", "Bahamut", "Phoenix", "Solar Bahamut", "Second Solar Bahamut" },
+                StartingResource.SmnElement => new[] { "None", "Fire", "Earth", "Wind" },
+                StartingResource.DancerPartner => new[] { "None", "Main tank", "Off tank", "Regen healer", "Shield healer", "Melee 1", "Melee 2", "Physical ranged", "Caster" },
+                StartingResource.DancerDance => new[] { "None", "Standard Step", "Technical Step" },
+                _ => null,
+            };
+            if (choices != null)
+            {
+                var max = Math.Min(choices.Length - 1, rule.MaxAt(level, maxMp));
+                value = Math.Clamp(value, 0, max);
+                if (ImGui.BeginCombo(rule.NameAt(level), choices[value]))
+                {
+                    for (var i = 0; i <= max; i++)
+                        if (ImGui.Selectable(choices[i], value == i)) value = i;
+                    ImGui.EndCombo();
+                }
+                JobPresetHelp.Tooltip(JobPresetHelp.Resource(rule.Key));
+                draft.Resources[rule.Key] = value;
                 continue;
             }
             draft.Resources[rule.Key] = Slider(rule.NameAt(level), value, rule.MaxAt(level, maxMp),

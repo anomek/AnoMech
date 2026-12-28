@@ -13,6 +13,8 @@ namespace AnoMech.Core.UserActions;
 // sees actual, once-per-execution calls.
 internal sealed unsafe class ActionEffectHandler : IUserActionHandler
 {
+    internal Jobs.DancerStateHandler? Dancer { get; set; }
+
     public void OnAction(ActionType actionType, uint actionId)
     {
         if (actionType != ActionType.Action) return;
@@ -23,6 +25,15 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
         var am = ActionManager.Instance();
         if (am == null) return;
         if (Jobs.AstrologianStateHandler.HandlesActionReply(actionId)) return;
+        if (actionId == Jobs.DancerStateHandler.Waltz && Dancer != null && Plugin.Game?.Player is { } dancer)
+        {
+            var targets = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(
+                System.Linq.Enumerable.Distinct(Dancer.WaltzRecipients(dancer)), member => new ActionEffectTarget(member.GameObjectId)));
+            player.ReceiveActionEffect(new ActionEffectData(actionId, ActionType.Action, 0f, (ushort)actionId,
+                0, 0, player.Rotation, player.Position, player.GameObjectId, targets,
+                SourceSequence: am->LastUsedActionSequence));
+            return;
+        }
         if (actionId == Jobs.AstrologianStateHandler.CollectiveUnconscious && Jobs.AstrologianStateHandler.OwnsWorld)
         {
             player.ReceiveActionEffect(Jobs.AstrologianStateHandler.CollectiveEffect(player.GameObjectId,
@@ -51,6 +62,8 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
             PlayerCombo.Seed(viper.Action, viper.Remaining);
         else if (PlayerJob.Current == JobId.Machinist && PlayerCombo.MachinistNextState(actionId, role) is { } shot)
             PlayerCombo.Seed(shot.Action, shot.Remaining);
+        else if (PlayerJob.Current == JobId.Dancer && Jobs.DancerStateHandler.PreservesCombo(actionId) && comboRemaining > 0f)
+            PlayerCombo.Seed(previousCombo, comboRemaining);
         else if (Jobs.PaladinStateHandler.IsConfiteorCombo(actionId) && comboRemaining > 0f)
             PlayerCombo.Seed(previousCombo, comboRemaining);
     }

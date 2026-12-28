@@ -7,7 +7,7 @@ using AnoMech.Core.Native.Implementations;
 namespace AnoMech.Core.UserActions;
 
 public enum StartingResource { Mp, Beast, Oath, Soul, Shroud, Heat, Battery, ConfiteorStep, ConfiteorTime,
-    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress, Addersgall, Addersting, AddersgallProgress, KardiaTarget, BardSong, BardSongSeconds, BardRepertoire, BardSoulVoice, BardCoda, Aetherflow, FaerieGauge, FaerieSummoned, AstNextDraw, AstCardMask, SmnAetherflow, SmnCarbuncle, SmnOpening, SmnTranceSeconds, SmnRuby, SmnTopaz, SmnEmerald, SmnElement, SmnAttunement, SmnAttunementSeconds }
+    LemureShroud, VoidShroud, MachinistSummonSeconds, MachinistSummonBattery, RattlingCoils, SerpentOffering, AnguineTribute, ElementStance, UmbralHearts, AstralSoul, Paradox, Polyglot, EnochianProgress, Lilies, BloodLily, LilyProgress, Addersgall, Addersting, AddersgallProgress, KardiaTarget, BardSong, BardSongSeconds, BardRepertoire, BardSoulVoice, BardCoda, Aetherflow, FaerieGauge, FaerieSummoned, AstNextDraw, AstCardMask, SmnAetherflow, SmnCarbuncle, SmnOpening, SmnTranceSeconds, SmnRuby, SmnTopaz, SmnEmerald, SmnElement, SmnAttunement, SmnAttunementSeconds, DancerFeathers, DancerEsprit, DancerPartner, DancerDance, DancerProgress, DancerDanceSeconds }
 public readonly record struct StartingCharges(int Available, int SecondsToNext);
 public readonly record struct StartingStatus(int Remaining, int Stacks = 0);
 
@@ -35,7 +35,7 @@ public sealed record CombatStartingState
 
 internal static class JobStartingState
 {
-    internal static void Apply(TimedGaugeHandler timers, Jobs.BlackMageStateHandler blackMage, Jobs.BardStateHandler bard, Jobs.ScholarStateHandler scholar, Jobs.SummonerStateHandler summoner)
+    internal static void Apply(TimedGaugeHandler timers, Jobs.BlackMageStateHandler blackMage, Jobs.BardStateHandler bard, Jobs.ScholarStateHandler scholar, Jobs.SummonerStateHandler summoner, Jobs.DancerStateHandler dancer)
     {
         var job = PlayerJob.Current;
         var level = PlayerJob.Level;
@@ -126,6 +126,15 @@ internal static class JobStartingState
                     member is AnoMech.Core.SimObjects.ISimPartyMember party && (int)party.Role == slot - 2) ?? player;
                 Jobs.SageStateHandler.ApplyKardia(player, recipient);
             }
+        }
+        if (job == JobId.Dancer)
+        {
+            var slot = resources.GetValueOrDefault(StartingResource.DancerPartner);
+            var partner = slot > 0 ? Plugin.Game?.World.Party.ActiveMembers().FirstOrDefault(member =>
+                member != player && member is AnoMech.Core.SimObjects.ISimPartyMember party && (int)party.Role == slot - 1) : null;
+            var dance = resources.GetValueOrDefault(StartingResource.DancerDance);
+            dancer.ApplyStartingState(player, partner, dance * 2, resources.GetValueOrDefault(StartingResource.DancerProgress),
+                resources.GetValueOrDefault(StartingResource.DancerDanceSeconds));
         }
         if (job == JobId.Astrologian) Jobs.AstrologianStateHandler.ApplyStartingState(resources);
         if (job == JobId.Scholar) scholar.ApplyStartingState(resources);

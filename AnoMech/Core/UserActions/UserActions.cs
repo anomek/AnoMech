@@ -82,6 +82,7 @@ public sealed unsafe class UserActions : IUserActions
     public UserActions(ILocalPlayerInput hooks)
     {
         handlers.OfType<AutoAttackHandler>().Single().Haste = handlers.OfType<HasteHandler>().Single();
+        handlers.OfType<ActionEffectHandler>().Single().Dancer = handlers.OfType<DancerStateHandler>().Single();
         this.hooks = hooks;
         hooks.ActionExecuted += OnActionExecuted;
         hooks.AdjustActionId = AdjustActionId;
@@ -96,7 +97,11 @@ public sealed unsafe class UserActions : IUserActions
 
     public void OnPartyAction(AnoMech.Core.SimObjects.SimCharacter member, uint actionId)
     {
-        if (Enabled && SimActive) handlers.OfType<ReaperStateHandler>().Single().OnPartyAction(member, actionId);
+        if (Enabled && SimActive)
+        {
+            handlers.OfType<ReaperStateHandler>().Single().OnPartyAction(member, actionId);
+            handlers.OfType<DancerStateHandler>().Single().OnPartyAction(member, actionId);
+        }
     }
 
     public void OnEnemyDefeated(AnoMech.Core.SimObjects.SimEnemy enemy)
@@ -136,6 +141,7 @@ public sealed unsafe class UserActions : IUserActions
         handlers.OfType<ScholarStateHandler>().Single().OnSessionEnd();
         handlers.OfType<AstrologianStateHandler>().Single().OnSessionEnd();
         handlers.OfType<SummonerStateHandler>().Single().OnSessionEnd();
+        handlers.OfType<DancerStateHandler>().Single().OnSessionEnd();
     }
 
     // Called by Game at scenario start.
@@ -144,7 +150,7 @@ public sealed unsafe class UserActions : IUserActions
         pendingResolve = false;
         if (!SimActive) return;
         foreach (var handler in handlers) if (Runs(handler)) handler.OnScenarioStart();
-        if (Enabled) JobStartingState.Apply(handlers.OfType<TimedGaugeHandler>().Single(), handlers.OfType<BlackMageStateHandler>().Single(), handlers.OfType<BardStateHandler>().Single(), handlers.OfType<ScholarStateHandler>().Single(), handlers.OfType<SummonerStateHandler>().Single());
+        if (Enabled) JobStartingState.Apply(handlers.OfType<TimedGaugeHandler>().Single(), handlers.OfType<BlackMageStateHandler>().Single(), handlers.OfType<BardStateHandler>().Single(), handlers.OfType<ScholarStateHandler>().Single(), handlers.OfType<SummonerStateHandler>().Single(), handlers.OfType<DancerStateHandler>().Single());
     }
 
     // Called by Game when the sim zone first loads (a true session start, not a restart within

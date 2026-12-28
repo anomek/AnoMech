@@ -83,6 +83,8 @@ public readonly record struct Mitigation(
         [1921] = new(ShieldPotency: 375f), // Neutral Sect
         [297] = new(ShieldPotency: 540f), // Galvanize
         [1918] = new(ShieldPotency: 540f), // Catalyze
+        [1826] = new(Damage: 0.10f), // Shield Samba
+        [2697] = new(ShieldHp: 0.05f), // Improvised Finish
         [2702] = new(ShieldHp: 0.20f), // Radiant Aegis
         [1917] = new(ShieldPotency: 250f), // Consolation
         [299] = new(Damage: 0.10f), // Sacred Soil
@@ -138,6 +140,8 @@ public readonly record struct Mitigation(
         => id switch
         {
             297 or 1918 or 1917 or 3892 or 1889 or 1921 when param > 0 => new(ShieldPotency: param),
+            2697 when param is >= 5 and <= 10 => new(ShieldHp: param / 100f),
+            1826 when param == 15 => new(Damage: 0.15f),
             1934 when param == 15 => new(Damage: 0.15f),
             1457 when param is 17 or 19 or 21 => new(ShieldHp: param / 100f),
             1174 when param == 20 => new(Damage: 0.20f),

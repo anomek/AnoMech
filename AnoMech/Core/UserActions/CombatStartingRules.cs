@@ -11,6 +11,7 @@ internal readonly record struct StartingResourceRule(StartingResource Key, strin
     internal int MaxAt(int level, int maxMp) => Key switch
     {
         Mp => maxMp,
+        DancerDance when level < 70 => 1,
         SmnOpening => level < 80 ? 1 : level < 100 ? 2 : 4,
         Polyglot => level < 80 ? 1 : level < 98 ? 2 : 3,
         RattlingCoils when level < 88 => 2,
@@ -82,12 +83,32 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
 
     private static readonly Dictionary<JobId, CombatStartingRules> Rules = new()
     {
+        [JobId.Dancer] = new(
+            [new(DancerFeathers, "Fourfold Feathers", 30, 4), new(DancerEsprit, "Esprit", 76, 100),
+             new(DancerPartner, "Dance partner", 60, 8),
+             new(DancerDance, "Active dance", 15, 2),
+             new(DancerProgress, "Completed steps", 15, 4), new(DancerDanceSeconds, "Dance remaining", 15, 15)],
+            [new(15997, "Standard Step / Finishing Move", 15, 30), new(15998, "Technical Step", 70, 120),
+             new(16006, "Closed Position / Ending", 60, 30), new(16011, "Devilment", 62, 120),
+             new(16013, "Flourish", 72, 60), new(16014, "Improvisation", 80, 120),
+             new(16015, "Curing Waltz", 52, 60), new(16012, "Shield Samba", 56, 120, Trait: 88, TraitRecharge: 90),
+             new(16010, "En Avant", 50, 30, Trait: 68, TraitCharges: 2, SecondTrait: 78, SecondTraitCharges: 3),
+             new(7541, "Second Wind", 8, 120), new(7551, "Head Graze", 24, 30), new(7548, "Arm's Length", 32, 120)],
+            [new(1821, "Standard Finish", 15, 60, 2), new(1822, "Technical Finish", 70, 20, 4),
+             new(1825, "Devilment", 62, 20), new(2693, "Silken Symmetry", 20, 30), new(2694, "Silken Flow", 40, 30),
+             new(1820, "Threefold Fan Dance", 66, 30), new(3017, "Flourishing Symmetry", 72, 30),
+             new(3018, "Flourishing Flow", 72, 30), new(2698, "Flourishing Finish", 82, 30),
+             new(2699, "Fourfold Fan Dance", 86, 30), new(2700, "Flourishing Starfall", 90, 20),
+             new(3867, "Last Dance Ready", 92, 30), new(3868, "Finishing Move Ready", 96, 30),
+             new(3869, "Dance of the Dawn Ready", 100, 30)])
+        { Combos = [new(15989, "After Cascade", 1), new(15993, "After Windmill", 15)] },
+
         [JobId.Summoner] = new(
             [new(Mp, "MP", 1, 10000), new(SmnAetherflow, "Aetherflow stacks", 10, 2),
-             new(SmnCarbuncle, "Carbuncle summoned", 2, 1, 1), new(SmnOpening, "Demi opening (0=default, 1=Bahamut, 2=Phoenix, 3=Solar, 4=second Solar)", 70, 4),
+             new(SmnCarbuncle, "Carbuncle summoned", 2, 1, 1), new(SmnOpening, "Demi opening", 70, 4),
              new(SmnTranceSeconds, "Trance remaining", 6, 15), new(SmnRuby, "Ruby Arcanum", 6, 1),
              new(SmnTopaz, "Topaz Arcanum", 15, 1), new(SmnEmerald, "Emerald Arcanum", 22, 1),
-             new(SmnElement, "Attunement (0=none, 1=fire, 2=earth, 3=wind)", 6, 3),
+             new(SmnElement, "Attunement", 6, 3),
              new(SmnAttunement, "Attunement stacks", 6, 4), new(SmnAttunementSeconds, "Attunement remaining", 6, 30)],
             [new(25800, "Aethercharge / Trance / Demi-summon", 6, 60),
              new(25799, "Radiant Aegis", 2, 60, Trait: 88, TraitCharges: 2),
