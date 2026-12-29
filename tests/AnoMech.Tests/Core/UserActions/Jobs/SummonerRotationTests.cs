@@ -217,4 +217,54 @@ public class SummonerRotationTests
         rotation.Tick(15f);
         Assert.That(rotation.MainButton(80), Is.EqualTo(7427u));
     }
+
+    [TestCase(70, 7427u)]
+    [TestCase(80, 25831u)]
+    [TestCase(90, 7427u)]
+    [TestCase(100, 36992u)]
+    public void CarbuncleActionsAreRefusedDuringDemiAndElementalLockout(int level, uint demi)
+    {
+        var rotation = new SummonerRotation();
+        rotation.Reset(carbuncleSummoned: true);
+        rotation.StartMain(level, demi);
+        uint[] blocked = [25798, 25799, 25800, 3581, 7427, 25831, 36992, 25802, 25805, 25838,
+            25803, 25806, 25839, 25804, 25807, 25840];
+        foreach (var action in blocked)
+            Assert.That(SummonerStateHandler.ActionReady(rotation, level, action), Is.False, $"Demi: {action}");
+        rotation.Tick(15f);
+        Assert.That(SummonerStateHandler.ActionReady(rotation, level, 25799), Is.True);
+        rotation.SummonElement(SummonerElement.Fire, level);
+        foreach (var action in blocked)
+            Assert.That(SummonerStateHandler.ActionReady(rotation, level, action), Is.False, $"Primal: {action}");
+        rotation.Tick(level >= 90 ? 6.5f : 3f);
+        Assert.That(SummonerStateHandler.ActionReady(rotation, level, 25799), Is.True);
+        Assert.That(SummonerStateHandler.ActionReady(rotation, level, 25803), Is.True);
+        Assert.That(SummonerStateHandler.ActionReady(rotation, level, 25802), Is.False);
+        Assert.That(SummonerStateHandler.ActionReady(rotation, level, rotation.MainButton(level)), Is.True);
+    }
+
+    [TestCase(70, 7427u, 25820u, 25821u, 3582u, 7429u)]
+    [TestCase(80, 25831u, 16514u, 16515u, 25830u, 16516u)]
+    [TestCase(90, 25831u, 16514u, 16515u, 25830u, 16516u)]
+    [TestCase(100, 36992u, 36994u, 36995u, 36996u, 36998u)]
+    public void DemiReplacementsAndEligibilityFollowActivePhase(int level, uint demi, uint single, uint area, uint flow, uint enkindle)
+    {
+        var rotation = new SummonerRotation();
+        rotation.Reset(carbuncleSummoned: true);
+        rotation.StartMain(level, demi);
+        Assert.That(SummonerStateHandler.DemiReplacement(rotation, level, 3579), Is.EqualTo(single));
+        Assert.That(SummonerStateHandler.DemiReplacement(rotation, level, 25826), Is.EqualTo(area));
+        Assert.That(SummonerStateHandler.DemiReplacement(rotation, level, 25822), Is.EqualTo(flow));
+        Assert.That(SummonerStateHandler.DemiReplacement(rotation, level, 7429) ?? 7429u, Is.EqualTo(enkindle));
+        uint[] actions = [25820, 25821, 3582, 7429, 16514, 16515, 25830, 16516, 36994, 36995, 36996, 36998];
+        foreach (var action in actions)
+            Assert.That(SummonerStateHandler.ActionReady(rotation, level, action),
+                Is.EqualTo(action == single || action == area || action == flow || action == enkindle), $"Action {action}");
+        Assert.That(SummonerStateHandler.DemiReplacement(rotation, level, 25883), Is.Null);
+        rotation.Tick(15f);
+        Assert.That(SummonerStateHandler.DemiReplacement(rotation, level, 3579), Is.Null);
+        Assert.That(SummonerStateHandler.DemiReplacement(rotation, level, 25822), Is.Null);
+        foreach (var action in actions)
+            Assert.That(SummonerStateHandler.ActionReady(rotation, level, action), Is.False);
+    }
 }

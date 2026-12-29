@@ -10,7 +10,7 @@ using FFXIVClientStructs.FFXIV.Client.Game.Gauge;
 
 namespace AnoMech.Core.UserActions.Jobs;
 
-internal sealed unsafe class SummonerStateHandler : IUserActionHandler
+internal sealed unsafe class SummonerStateHandler : IUserActionHandler, IDisposable
 {
     private const uint Carbuncle = 25798, Aegis = 25799, Aethercharge = 25800, Dreadwyrm = 3581;
     private const uint Bahamut = 7427, Phoenix = 25831, Solar = 36992;
@@ -25,12 +25,13 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
     private const ushort RadiantAegis = 2702;
     private const ushort AetherflowStatus = 304;
     private const ushort IfritFavor = 2724, GarudaFavor = 2725, TitanFavor = 2853, StrikeReady = 4403;
-    private const ushort DreadwyrmTrance = 3228, FirebirdTrance = 3229, RefulgentLux = 3874, RubyGlimmer = 3873;
+    private const ushort RefulgentLux = 3874, RubyGlimmer = 3873;
     internal const ushort RekindleStatus = 2704;
     private const AetherFlags Gems = AetherFlags.IfritReady | AetherFlags.TitanReady | AetherFlags.GarudaReady;
 
     private readonly SummonerPet pet = new();
     private readonly SummonerRotation rotation = new();
+    private readonly SummonerGaugeHud gaugeHud = new();
     private bool initialized;
     private IDisposable? slipstreamField;
     private float slipstreamRemaining;
@@ -54,7 +55,14 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
         pet.Clear();
         ClearSlipstream();
         rotation.Reset(carbuncleSummoned: false);
+        gaugeHud.SetCountdown(0, 0, 0);
         initialized = false;
+    }
+
+    public void Dispose()
+    {
+        OnSessionEnd();
+        gaugeHud.Dispose();
     }
 
     internal void ApplyStartingState(SummonerStartingState state, int level, int aetherflow)
@@ -65,8 +73,6 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
         SyncAetherflow(player);
         if (rotation.ActiveDemi is { } demi)
         {
-            if (demi == SummonerDemi.Bahamut) Refresh(player, DreadwyrmTrance, rotation.MainRemaining);
-            if (demi == SummonerDemi.Phoenix) Refresh(player, FirebirdTrance, rotation.MainRemaining);
             if (level >= 70 && OwnsWorld)
                 pet.StartDemi(game.World, player, (byte)level, demi, null, rotation.MainRemaining, carryIn: true);
         }
@@ -107,9 +113,8 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
             return;
 
         var level = PlayerJob.Level;
-        if (MainAction(actionId) && (!rotation.CarbuncleAvailable || rotation.MainRemaining > 0f ||
-            rotation.MainButton(level) != actionId)) return;
-        if (SummonedElement(actionId) is { } gem && !rotation.CanSummonElement(gem)) return;
+        if (ActionReady(rotation, level, actionId) == false ||
+            MainAction(actionId) && rotation.MainButton(level) != actionId) return;
         if (UsedElement(actionId) is { } element && (rotation.Element != element || rotation.Stacks == 0)) return;
         var enemy = rotation.ActiveDemi != null || MainAction(actionId) || SummonedElement(actionId) != null || actionId is Cyclone or Slipstream
             ? game.World.Children.OfType<SimEnemy>().FirstOrDefault(e => e.IsActive && e.Targetable &&
@@ -120,8 +125,6 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
         {
             ClearFavors(player);
             rotation.StartMain(level, actionId);
-            if (actionId is Bahamut or Dreadwyrm) Refresh(player, DreadwyrmTrance, 15f);
-            if (actionId == Phoenix) Refresh(player, FirebirdTrance, 15f);
             if (actionId == Solar) Refresh(player, RefulgentLux, 30f);
             if (OwnsWorld && level >= 70 && rotation.ActiveDemi is { } demi)
                 pet.StartDemi(game.World, player, (byte)level, demi, enemy);
@@ -220,6 +223,64 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
         slipstreamRemaining = 0f;
     }
 
+    public uint? AdjustActionId(uint actionId) => initialized && IsSummoner &&
+        Plugin.Game?.Player is { Dead: false } ? DemiReplacement(rotation, PlayerJob.Level, actionId) : null;
+
+    public uint? AdjustStatefulActionStatus(ActionType type, uint actionId, bool checkRecast, uint native)
+    {
+        if (type != ActionType.Action || !initialized || !IsSummoner ||
+            Plugin.Game?.Player is not { Dead: false }) return null;
+        var level = PlayerJob.Level;
+        var action = DemiReplacement(rotation, level, actionId) ?? actionId;
+        if (ActionReady(rotation, level, action) == false) return 579u;
+        if (level < 70 || !IsDemiAction(action) || native is not (572 or 579 or 635 or 636) ||
+            Natives.Data.Action(action) is not { ClassJobLevel: > 0 } row || row.ClassJobLevel > level)
+            return null;
+        if (!Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().TryGetRow(action, out var sheet)) return null;
+        if (Natives.BattleCharas.LocalPlayer.Mana < ManaHandler.BaseMpCost(sheet.PrimaryCostType, sheet.PrimaryCostValue, JobId.Summoner))
+            return 568u;
+        var manager = ActionManager.Instance();
+        if (manager == null) return null;
+        return !checkRecast || !manager->IsRecastTimerActive(type, action) ? 0u : null;
+    }
+
+    internal static uint? DemiReplacement(SummonerRotation rotation, int level, uint action)
+    {
+        if (level < 70) return null;
+        return (rotation.ActiveDemi, action) switch
+        {
+            (SummonerDemi.Bahamut, 163 or 172 or 3579) => 25820u,
+            (SummonerDemi.Bahamut, 16511 or 25826) => 25821u,
+            (SummonerDemi.Bahamut, AstralFlow) => Deathflare,
+            (SummonerDemi.Phoenix, 163 or 172 or 3579) when level >= 80 => 16514u,
+            (SummonerDemi.Phoenix, 16511 or 25826) when level >= 80 => 16515u,
+            (SummonerDemi.Phoenix, AstralFlow) when level >= 80 => Rekindle,
+            (SummonerDemi.Phoenix, EnkindleBahamut) when level >= 80 => EnkindlePhoenix,
+            (SummonerDemi.Solar or SummonerDemi.SecondSolar, 163 or 172 or 3579) when level >= 100 => 36994u,
+            (SummonerDemi.Solar or SummonerDemi.SecondSolar, 16511 or 25826) when level >= 100 => 36995u,
+            (SummonerDemi.Solar or SummonerDemi.SecondSolar, AstralFlow) when level >= 100 => Sunflare,
+            (SummonerDemi.Solar or SummonerDemi.SecondSolar, EnkindleBahamut) when level >= 100 => EnkindleSolar,
+            _ => null,
+        };
+    }
+
+    internal static bool? ActionReady(SummonerRotation rotation, int level, uint action) => action switch
+    {
+        Carbuncle => rotation.PetAway <= 0f,
+        Aegis => rotation.CarbuncleAvailable && (level < 70 || rotation.MainRemaining <= 0f),
+        _ when MainAction(action) => rotation.CarbuncleAvailable && rotation.MainRemaining <= 0f,
+        _ when SummonedElement(action) is { } gem => rotation.CanSummonElement(gem),
+        Deathflare => level >= 60 && rotation.ActiveDemi == SummonerDemi.Bahamut,
+        25820 or 25821 or EnkindleBahamut => level >= 70 && rotation.ActiveDemi == SummonerDemi.Bahamut,
+        16514 or 16515 or Rekindle or EnkindlePhoenix => level >= 80 && rotation.ActiveDemi == SummonerDemi.Phoenix,
+        36994 or 36995 or Sunflare or EnkindleSolar => level >= 100 &&
+            rotation.ActiveDemi is SummonerDemi.Solar or SummonerDemi.SecondSolar,
+        _ => null,
+    };
+
+    private static bool IsDemiAction(uint action) => action is Deathflare or 25820 or 25821 or EnkindleBahamut or
+        16514 or 16515 or Rekindle or EnkindlePhoenix or 36994 or 36995 or Sunflare or EnkindleSolar;
+
     private static bool MainAction(uint action) => action is Aethercharge or Dreadwyrm or Bahamut or Phoenix or Solar;
     private static SummonerElement? SummonedElement(uint action) => action switch
     {
@@ -254,6 +315,8 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler
     private void WriteGauge()
     {
         var summonTimer = (ushort)MathF.Ceiling(rotation.MainRemaining * 1000f);
+        gaugeHud.SetCountdown(PlayerJob.Level >= 70 ? rotation.DemiHudPhase : 0, summonTimer,
+            SummonerRotation.TranceDurationSeconds * 1000);
         using var edit = JobGaugeEdit.Begin();
         if (edit.Gauge == null) return;
         ref var gauge = ref edit.Gauge->Summoner;

@@ -252,6 +252,7 @@ public sealed unsafe class UserActions : IUserActions
         hooks.AdjustActionStatus = null;
         hooks.AdjustStatefulActionStatus = null;
         hooks.HandlePetOrder = null;
+        foreach (var handler in handlers.OfType<IDisposable>()) handler.Dispose();
     }
 
     // Each takes the first handler's answer, and none outside the sim.
