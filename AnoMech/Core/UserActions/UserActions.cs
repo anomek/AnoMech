@@ -85,6 +85,7 @@ public sealed unsafe class UserActions : IUserActions
         handlers.OfType<ActionEffectHandler>().Single().Dancer = handlers.OfType<DancerStateHandler>().Single();
         this.hooks = hooks;
         hooks.ActionExecuted += OnActionExecuted;
+        hooks.AdjustActionHighlight = AdjustActionHighlight;
         hooks.AdjustActionId = AdjustActionId;
         hooks.AdjustCastTime = AdjustCastTime;
         hooks.AdjustActionStatus = AdjustActionStatus;
@@ -247,6 +248,7 @@ public sealed unsafe class UserActions : IUserActions
     public void Dispose()
     {
         hooks.ActionExecuted -= OnActionExecuted;
+        hooks.AdjustActionHighlight = null;
         hooks.AdjustActionId = null;
         hooks.AdjustCastTime = null;
         hooks.AdjustActionStatus = null;
@@ -256,6 +258,14 @@ public sealed unsafe class UserActions : IUserActions
     }
 
     // Each takes the first handler's answer, and none outside the sim.
+    private bool? AdjustActionHighlight(ActionType type, uint actionId)
+    {
+        if (!Enabled || !SimActive) return null;
+        foreach (var handler in handlers)
+            if (handler.AdjustActionHighlight(type, actionId) is { } adjusted) return adjusted;
+        return null;
+    }
+
     private uint? AdjustActionId(uint actionId)
     {
         if (!SimActive) return null;

@@ -267,4 +267,28 @@ public class SummonerRotationTests
         foreach (var action in actions)
             Assert.That(SummonerStateHandler.ActionReady(rotation, level, action), Is.False);
     }
+
+    [TestCase(70, 7427u)]
+    [TestCase(80, 25831u)]
+    [TestCase(90, 7427u)]
+    [TestCase(100, 36992u)]
+    public void ElementHighlightsAreSuppressedOnlyWhileUnavailable(int level, uint demi)
+    {
+        var rotation = new SummonerRotation();
+        rotation.Reset(carbuncleSummoned: true);
+        rotation.StartMain(level, demi);
+        uint[] summons = [25802, 25805, 25838, 25803, 25806, 25839, 25804, 25807, 25840];
+        foreach (var action in summons)
+            Assert.That(SummonerStateHandler.ElementHighlight(rotation, action), Is.False);
+        rotation.Tick(15f);
+        foreach (var action in summons)
+            Assert.That(SummonerStateHandler.ElementHighlight(rotation, action), Is.Null);
+        rotation.SummonElement(SummonerElement.Fire, level);
+        foreach (var action in summons)
+            Assert.That(SummonerStateHandler.ElementHighlight(rotation, action), Is.False);
+        rotation.Tick(level >= 90 ? 6.5f : 3f);
+        Assert.That(SummonerStateHandler.ElementHighlight(rotation, 25803), Is.Null);
+        Assert.That(SummonerStateHandler.ElementHighlight(rotation, 25802), Is.False);
+        Assert.That(SummonerStateHandler.ElementHighlight(rotation, 25799), Is.Null);
+    }
 }

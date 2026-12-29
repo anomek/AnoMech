@@ -223,6 +223,13 @@ internal sealed unsafe class SummonerStateHandler : IUserActionHandler, IDisposa
         slipstreamRemaining = 0f;
     }
 
+    public bool? AdjustActionHighlight(ActionType type, uint actionId) =>
+        type == ActionType.Action && initialized && IsSummoner && Plugin.Game?.Player is { Dead: false }
+            ? ElementHighlight(rotation, actionId) : null;
+
+    internal static bool? ElementHighlight(SummonerRotation rotation, uint actionId) =>
+        SummonedElement(actionId) is { } element && !rotation.CanSummonElement(element) ? false : null;
+
     public uint? AdjustActionId(uint actionId) => initialized && IsSummoner &&
         Plugin.Game?.Player is { Dead: false } ? DemiReplacement(rotation, PlayerJob.Level, actionId) : null;
 

@@ -123,7 +123,9 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     private readonly Hook<ActionManager.Delegates.GetAdjustedActionId> adjustedActionIdHook;
     private readonly Hook<ActionManager.Delegates.GetAdjustedCastTime> adjustedCastTimeHook;
     private readonly Hook<ActionManager.Delegates.GetActionStatus> actionStatusHook;
+    private readonly Hook<ActionManager.Delegates.IsActionHighlighted> actionHighlightedHook;
 
+    public Func<ActionType, uint, bool?>? AdjustActionHighlight { get; set; }
     public Func<uint, uint?>? AdjustActionId { get; set; }
     public Func<ActionType, uint, int?>? AdjustCastTime { get; set; }
     public Func<ActionType, uint, bool, uint?>? AdjustActionStatus { get; set; }
@@ -151,6 +153,8 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
             ActionManager.Addresses.GetAdjustedCastTime.Value, AdjustedCastTimeDetour);
         actionStatusHook = hook.HookFromAddress<ActionManager.Delegates.GetActionStatus>(
             ActionManager.Addresses.GetActionStatus.Value, ActionStatusDetour);
+        actionHighlightedHook = hook.HookFromAddress<ActionManager.Delegates.IsActionHighlighted>(
+            ActionManager.Addresses.IsActionHighlighted.Value, ActionHighlightedDetour);
 
         if (Plugin.SigScanner.TryScanText("E8 ?? ?? ?? ?? EB 3D 8B 93 ?? ?? ?? ??", out var groundCommand))
         {
@@ -167,6 +171,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         adjustedActionIdHook.Enable();
         adjustedCastTimeHook.Enable();
         actionStatusHook.Enable();
+        actionHighlightedHook.Enable();
     }
 
     public void Dispose()
@@ -178,6 +183,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         cancelCastHook?.Dispose();
         adjustedActionIdHook?.Dispose();
         adjustedCastTimeHook?.Dispose();
+        actionHighlightedHook?.Dispose();
         actionStatusHook?.Dispose();
         groundCommandHook?.Dispose();
     }
@@ -208,6 +214,20 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         catch (Exception e)
         {
             Plugin.Log.Error($"[LocalPlayerInputHooks] AdjustCastTime: {e.Message}");
+            return native;
+        }
+    }
+
+    private bool ActionHighlightedDetour(ActionManager* self, ActionType actionType, uint actionId)
+    {
+        var native = actionHighlightedHook.Original(self, actionType, actionId);
+        try
+        {
+            return AdjustActionHighlight?.Invoke(actionType, actionId) ?? native;
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Error($"[LocalPlayerInputHooks] AdjustActionHighlight: {e.Message}");
             return native;
         }
     }
