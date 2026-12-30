@@ -10,6 +10,11 @@ public interface ILocalPlayerInput : IDisposable
     // Raised after the player successfully executes an action: type, action id, target id.
     event Action<ActionType, uint, ulong>? ActionExecuted;
 
+    // World position captured before the current resolved action; valid during its callback only.
+    System.Numerics.Vector3? ActionOrigin => null;
+
+    System.Numerics.Vector3? ActionLocation => null;
+
     bool MovementInputActive { get; }
     bool IsJumping { get; }
     bool IsAutoAttacking { get; }
@@ -32,7 +37,11 @@ public interface ILocalPlayerInput : IDisposable
     // action can't be used, to stand in for state the firewall keeps from it; null keeps the game's
     // own answer. AdjustActionStatus is asked only about a refusal, and 0 lifts it; its flag says
     // whether a running recast counts (a press) or not (the hotbar, which shows it as a sweep).
+    Func<ActionType, uint, bool?>? AdjustActionHighlight { get; set; }
     Func<uint, uint?>? AdjustActionId { get; set; }
     Func<ActionType, uint, int?>? AdjustCastTime { get; set; }
     Func<ActionType, uint, bool, uint?>? AdjustActionStatus { get; set; }
+    // A state-dependent action can be invalid even if the client reports success; this hook sees the raw result.
+    Func<ActionType, uint, bool, uint, uint?>? AdjustStatefulActionStatus { get; set; }
+    Func<uint, System.Numerics.Vector3?, bool>? HandlePetOrder { get; set; }
 }

@@ -44,7 +44,7 @@ internal sealed unsafe class SetGaugeEffect(ResourceGauge gauge, int value) : IA
     {
         if (!ctx.CasterIsPlayer) return;
         using var edit = JobGaugeEdit.Begin();
-        if (edit.Gauge != null) gauge.Add(edit.Gauge, value - gauge.Read(edit.Gauge));
+        if (edit.Gauge != null) gauge.Set(edit.Gauge, value);
     }
 }
 
@@ -76,12 +76,16 @@ internal sealed class DispelEffect : IActionEffect
 }
 
 // Leaf: grant a status to the action's friendly recipients (see ActionTargets).
-internal sealed class TargetStatusEffect(ushort statusId, float duration, ushort? statusParam = null) : IActionEffect
+internal sealed class TargetStatusEffect(ushort statusId, float duration, ushort? statusParam = null, ushort incompatible = 0, ushort secondIncompatible = 0) : IActionEffect
 {
     public void Apply(ActionContext ctx)
     {
         foreach (var member in ActionTargets.Friendly(ctx))
+        {
+            if ((incompatible != 0 && member.HasStatus(incompatible)) ||
+                (secondIncompatible != 0 && member.HasStatus(secondIncompatible))) continue;
             member.AddStatus(statusId, duration, statusParam);
+        }
     }
 }
 
@@ -132,5 +136,92 @@ internal sealed class RandomEffect(float chance, IActionEffect[] inner) : IActio
     {
         if (ctx.Rng.NextSingle() >= chance) return;
         foreach (var e in inner) e.Apply(ctx);
+    }
+}
+
+internal sealed class LevelEffect(int level, IActionEffect[] inner) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (ctx.CasterIsPlayer && PlayerJob.Level < level) return;
+        foreach (var effect in inner) effect.Apply(ctx);
+    }
+}
+
+internal sealed class BelowLevelEffect(int level, IActionEffect[] inner) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (!ctx.CasterIsPlayer || PlayerJob.Level >= level) return;
+        foreach (var effect in inner) effect.Apply(ctx);
+    }
+}
+
+internal sealed class RecastReductionEffect(float seconds, uint[] actionIds) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (!ctx.CasterIsPlayer) return;
+        foreach (var actionId in actionIds) RecastTimes.Advance(actionId, seconds);
+    }
+}
+
+// Extend an existing timed status without resetting accumulated duration.
+internal sealed class StatusExtensionEffect(ushort statusId, float seconds, float maximum, bool existingOnly) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        var existing = ctx.Caster.FindStatus(statusId);
+        if (existing == null && existingOnly) return;
+        ctx.Caster.AddStatus(statusId, Math.Min(maximum, (existing?.RemainingTime ?? 0f) + seconds));
+    }
+}
+
+internal sealed class OnHostileHitEffect(IActionEffect inner) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        if (ActionTargets.Hostile(ctx).Count > 0) inner.Apply(ctx);
+    }
+}
+
+// DoT presentation only, keyed by its actual caster; no outgoing damage simulation.
+internal sealed class OwnedBarrierEffect(ushort statusId) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        foreach (var target in ActionTargets.Friendly(ctx))
+        {
+            var owner = ctx.Caster.GameObjectId;
+            if (statusId == Jobs.SageStateHandler.PrognosisBarrier &&
+                target.FindStatus(Jobs.SageStateHandler.DiagnosisBarrier, owner) != null) continue;
+            if (statusId == Jobs.SageStateHandler.DiagnosisBarrier)
+                target.RemoveStatus(Jobs.SageStateHandler.PrognosisBarrier, sourceObject: owner);
+            target.RemoveStatus(statusId, sourceObject: owner);
+            target.AddStatus(statusId, 30f, sourceObject: owner);
+        }
+    }
+}
+
+internal sealed class DamageOverTimeEffect(ushort statusId, float duration, ushort incompatible = 0, ushort secondIncompatible = 0, bool targetCentered = false) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        foreach (var target in ActionTargets.Hostile(ctx.ActionId, ctx.TargetId, ctx.Caster, targetCentered))
+        {
+            if (incompatible != 0) target.RemoveStatus(incompatible, sourceObject: ctx.Caster.GameObjectId);
+            if (secondIncompatible != 0) target.RemoveStatus(secondIncompatible, sourceObject: ctx.Caster.GameObjectId);
+            target.AddStatus(statusId, duration, sourceObject: ctx.Caster.GameObjectId);
+        }
+    }
+}
+
+internal sealed class PartyBuffEffect(ushort statusId, float duration, float range, ushort? statusParam = null) : IActionEffect
+{
+    public void Apply(ActionContext ctx)
+    {
+        foreach (var member in ActionTargets.FriendlyWithin(ctx.Caster, range))
+            if (!member.Dead)
+                member.AddStatus(statusId, duration, statusParam, sourceObject: ReferenceEquals(member, ctx.Caster) ? default : ctx.Caster.GameObjectId);
     }
 }

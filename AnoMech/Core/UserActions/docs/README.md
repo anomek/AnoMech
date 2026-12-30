@@ -1,66 +1,73 @@
-# UserActions coverage — overview
+# UserActions coverage - overview
 
-How completely the `UserActions` module resolves each job's **client-observable, non-damage**
-behaviour (job gauges, status grants/procs, combo advancement, button swaps, cast interrupts).
-Damage, healing, and mitigation numbers are out of scope by design.
+`UserActions` resolves client-observable rotation and practice mechanics: job gauges,
+resource spend/gain, combo progression, statuses, cooldowns, cast times and action
+availability. Damage and healing potency simulation is not a goal. Mitigation and
+barriers participate in the existing survival-threshold checks, not a numerical HP engine.
 
-Two layers resolve a player's own actions client-side:
-- **Data table** (`JobActions.cs`) — per-action scalar gauge writes, status grants, linear-combo
-  gates, proc chances, status clears, gauge spends (`CostGauges`, keyed on `(job, costType)`), and
-  passive/decay gauges (`TimedGauges`).
-- **Per-job state handlers** (`Jobs/<Job>StateHandler.cs`, one `IUserActionHandler` each) — the
-  non-scalar gauge state a scalar can't hold: bitfields, packed bytes, enums, arrays. Present for
-  SAM (Sen/Kaeshi), BLM (elemental gauge), SMN (trance/attunement), AST (cards), MNK (beast
-  chakra/nadi), PCT (canvas/motifs), DNC (dance steps), VPR (serpent/dread combos).
+## Architecture
 
-One doc per job in this folder lists every action with a ✅/⚠️/❌/➖ mark and a short list of what
-doesn't work. Marks: ✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate.
+- `JobActions.cs` remains the data-driven table for scalar costs, procs, status grants,
+  clears and combo conditions. Level-dependent limits and traits are applied at the synced level.
+- `IUserActionHandler` implementations keep the state that needs a lifecycle: packed gauges,
+  channels, summon actors and timed transitions. Shared mana, timed gauges, recasts, haste,
+  targeting and shield helpers avoid repeating the same mechanics in each job.
+- `CombatStartingRules` and `CombatStartingState` define job- and level-specific named
+  starting presets. Job Settings is available for the jobs below at levels 70, 80, 90 and 100.
+  Native action adjustment is preferred; bounded handler overrides are used for actions
+  that demonstrably fail against simulated state.
 
-## Per-job state
+## Expanded job coverage
 
-| Job | Remaining gaps |
-|-----|----------------|
-| DRG | none (fully simulated) |
-| GNB | Bloodfest temporary cartridge cap→6 not modelled (cosmetic) |
-| BLM | Paradox's Firestarter grant |
-| DNC | Improvisation → Rising Rhythm status |
-| PCT | Rainbow Bright never granted |
-| SMN | Arcanum (Ifrit/Titan/Garuda-Ready) summon-select bits |
-| VPR | Last Lash press count unconfirmed |
-| RDM | unbalanced-mana coupling |
-| PLD | Holy Spirit/Circle double-consume Divine Might + a Requiescat stack |
-| SGE | Addersting never generated (Toxikon unusable) |
-| WHM | none (fully simulated) |
-| SAM | Meditate's channeled Meditation/Kenki build; Hagakure adds no Kenki |
-| WAR | Lv96 Burgeoning Fury → Wrathful → Primal Wrath chain; Defiance icon |
-| MCH | Flamethrower channel; Hypercharge over-drains Heat; Full Metal Field clears Reassembled |
-| DRK | Blood Weapon never generates Blood; Dark Arts is a status only, not the gauge flag |
-| MNK | Chakra from crits (Deep Meditation, Enhanced Brotherhood) |
-| BRD | Apex Arrow's Soul Voice spend and Blast Arrow gate; Codas |
-| RPR | Shadow/Whorl of Death KO-gated Soul over-generates; Plentiful Harvest unreachable solo (party mechanic) |
-| SCH | Emergency Tactics/Protraction/Expedient/Dissipation self-buffs; Faerie Gauge unmodelled |
-| AST | card set per draw unverified; Synastry/Collective Unconscious/Horoscope self-buff icons |
-| NIN | Ten Chi Jin doesn't grey out a spent mudra |
+| Job | Implemented practice mechanics |
+|---|---|
+| WAR | Level-aware Beast and free spends; burst procs, defensive effects, Equilibrium regen, Shake It Off. |
+| PLD | Oath, Divine Might/Requiescat consumption, Confiteor route, mitigation, Passage of Arms channel. |
+| RPR | Soul/Shroud, Sacrifice, Enshroud and follow-up spends, Death's Design and Hellsgate. |
+| MCH | Heat/Battery, proc and free-spend rules, Rook/Queen lifecycle and finishers, Flamethrower, mitigation. |
+| VPR | Synced coil/tribute limits, basic and Reawaken progression, twin and tail windows. |
+| BLM | Elemental stance, Enochian, Polyglot, Paradox, Astral Soul, MP, Ley Lines location/charges/haste. |
+| WHM | Lilies, Blood Lily, MP, Presence of Mind, ground effects and manual/natural Lilybell detonation. |
+| SGE | Gall/Sting, MP, Eukrasia, Kardia, owned shields, Pepsis and layered barriers; optional Unlimited Toxikon. |
+| BRD | Songs, Repertoire, Soul Voice, Coda, Paeon haste, Ballad refunds, Barrage and Hawk's Eye consumption. |
+| SCH | Flow, MP, Faerie Gauge, Eos/Seraph, pet orders and range, Union, Recitation, Soil and shields. |
+| AST | Cards, MP, Lightspeed, Earthly Star, timed releases and Collective Unconscious. |
+| SMN | MP, gems, attunement, elemental/demi actors and cycles, pet lockouts, native demi HUD and actions. |
+| DNC | Dance sequence, proc priority, partner and Esprit, delayed party effects, Improvisation and finish barrier. |
 
-## Recurring open gaps
+## Boundaries and remaining work
 
-- **Spender gauges with no in-sim generation** — SGE Addersting, BRD Soul Voice/Repertoire. These
-  can't be generated in a solo sim at all (SGE Addersting = barrier absorption; RPR Plentiful Harvest
-  needs Immortal Sacrifice = party mechanic), so their spenders sit at 0. RPR Void/Lemure Shroud, MNK
-  Chakra, SAM Meditation, and VPR Anguine Tribute are now generated/spent in-sim.
-- **Cast-time enablers** — Swiftcast (all casters/healers), BLM Triplecast, and RDM Acceleration are
-  granted and consumed by `CastTimeHandler`; cast time is client-side, so the granted status makes the
-  next cast instant. One enabler is consumed per spell in priority order Acceleration → Dualcast →
-  Swiftcast. **RDM Dualcast** is granted (on cast completion) and consumed like the others, but the
-  client ignores a granted Dualcast status for cast time, so `CastTimeHandler` answers the client's
-  cast-time query (`GetAdjustedCastTime`) with 0 for the next spell itself. Duration cast-time
-  reductions (Ley Lines, Lightspeed, Presence of Mind, PCT Inspiration) are granted in the data table
-  and applied by the client.
-  (SCH Seraphism, WHM Divine Caress, and AST Neutral Sect / Earthly Star / Macrocosmos are now wired.)
-- **NIN mudras are tracked by the plugin** — the native Ten/Chi/Jin → Ninjutsu selector reads an
-  internal ordered-sequence value FFXIVClientStructs never exposes, so `NinjaStateHandler` keeps the
-  sequence and answers the client's action-id query (`GetAdjustedActionId`) with the jutsu.
-- **Handler gauge encodings unverified in-game** — the state handlers write documented CS fields, but
-  the exact packed-bit/enum constants the game's `GetAdjustedActionId` reads can't be confirmed without
-  running the client (SMN attunement type codes, AST card sets, BLM stance transitions/Paradox arm,
-  MNK blitz window, VPR `SerpentComboState` layout, PCT creature-cycle, DNC step-array HUD write).
+- Numerical damage, healing, lifesteal, full Cover redirection and a general HP/absorption engine are out of scope.
+  Addersting is generated from eligible owned shields spent by survival-threshold checks; this does not
+  capture every kind of shield break. Unlimited Toxikon is opt-in and defaults off.
+- Party-owned actors and timed effects are resolved in the existing authoritative world (Local/Host).
+  Full peer-owned stateful effects and multiplayer visual parity are not established. No relay schema changes.
+- Dancer passive-bot Esprit is an explicit approximation, not a measured retail generation rate.
+  Existing native pet hotbar availability is required for Scholar Place/Heel: summon Eos in the actual game first.
+- The small Army's Paeon GCD difference observed across sync levels was deferred.
+  No additional BLM-specific tincture implementation or unsupported native highlight override is introduced.
+- The other jobs (DRG, DRK, GNB, MNK, NIN, PCT, RDM, SAM) retain their existing coverage; this change is not an overhaul of them.
+  Their per-job documents describe the earlier implementation and are not a new verification of every action.
+- Older action-by-action tables for the expanded jobs are retained as a historical baseline, not current gap lists;
+  this overview and the revised SMN/DNC notes supersede conflicting entries. Automated tests exercise headless
+  mechanics and packets; native UI, movement, animations, and VFX require in-client validation.
+
+## Earlier coverage outside this change
+
+The following notes are retained from the pre-overhaul overview; these jobs were not
+re-assessed in this change.
+
+| Job | Previously recorded gaps |
+|---|---|
+| DRG | None listed. |
+| GNB | Bloodfest temporary cartridge capacity of six not modeled. |
+| PCT | Rainbow Bright not granted. |
+| RDM | Unbalanced-mana coupling. |
+| SAM | Channeled Meditate resource build; Hagakure Kenki. |
+| DRK | Blood Weapon Blood generation; Dark Arts gauge flag. |
+| MNK | Chakra from crits and party actions. |
+| NIN | Spent mudra highlighting in Ten Chi Jin. |
+
+The existing Red Mage Dualcast cast-time fallback and Ninja mudra sequence/action-id
+fallback remain in place. The native gauge encodings for jobs outside this change have
+not been revalidated.

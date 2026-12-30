@@ -17,7 +17,7 @@ public sealed unsafe class UserActions : IUserActions
 {
     private readonly ILocalPlayerInput hooks;
 
-    // OnAction is the action's RESOLUTION — immediately for an instant cast, on completion for a hard
+    // OnAction is the action's RESOLUTION â€” immediately for an instant cast, on completion for a hard
     // cast, and not at all if the cast is interrupted (a spell resolves when its cast bar finishes, not
     // when it starts). In order: ResetHandler first so every other handler's OnScenarioStart lands on
     // the reset; CastTimeHandler before JobActionHandler, which clears the statuses it checks; and
@@ -27,21 +27,29 @@ public sealed unsafe class UserActions : IUserActions
     [
         new ResetHandler(),
         new CastTimeHandler(),
+        new ManaHandler(),
+        new MachinistStateHandler(), // Capture summon Battery before the generic cost pass.
+        new BlackMageStateHandler(),
+        new ScholarStateHandler(),
         new JobActionHandler(),
+        new PaladinStateHandler(),
+        new ReaperStateHandler(),
         new LimitBreakHandler(),
         new SamuraiStateHandler(),
-        new BlackMageStateHandler(),
         new SummonerStateHandler(),
         new AstrologianStateHandler(),
         new MonkStateHandler(),
         new PictomancerStateHandler(),
         new DancerStateHandler(),
         new ViperStateHandler(),
+        new WhiteMageStateHandler(),
+        new SageStateHandler(),
         new NinjaStateHandler(),
         new BardStateHandler(),
         new ActionEffectHandler(),
         new TimedGaugeHandler(),
         new CastInterruptHandler(),
+        new HasteHandler(),
         new AutoAttackHandler(),
     ];
 
@@ -66,27 +74,76 @@ public sealed unsafe class UserActions : IUserActions
 
     public event Action<PlayerAction>? Acted;
 
-    // The module only acts while the sim zone is loaded — never in a real duty / open
+    // The module only acts while the sim zone is loaded â€” never in a real duty / open
     // world, where the client is server-connected and our synthetic packets/writes
     // would be harmful.
     private static bool SimActive => Plugin.Game?.World.Map.IsInInstance ?? false;
 
     public UserActions(ILocalPlayerInput hooks)
     {
+        handlers.OfType<AutoAttackHandler>().Single().Haste = handlers.OfType<HasteHandler>().Single();
+        handlers.OfType<ActionEffectHandler>().Single().Dancer = handlers.OfType<DancerStateHandler>().Single();
         this.hooks = hooks;
         hooks.ActionExecuted += OnActionExecuted;
+        hooks.AdjustActionHighlight = AdjustActionHighlight;
         hooks.AdjustActionId = AdjustActionId;
         hooks.AdjustCastTime = AdjustCastTime;
         hooks.AdjustActionStatus = AdjustActionStatus;
+        hooks.AdjustStatefulActionStatus = AdjustStatefulActionStatus;
+        hooks.HandlePetOrder = HandlePetOrder;
         // The server shows a swing to the party as it would any action.
         foreach (var autoAttacks in handlers.OfType<AutoAttackHandler>())
             autoAttacks.Swung += (actionId, targetId) => Acted?.Invoke(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, actionId, targetId));
     }
 
+    public void OnPartyAction(AnoMech.Core.SimObjects.SimCharacter member, uint actionId)
+    {
+        if (Enabled && SimActive)
+        {
+            handlers.OfType<ReaperStateHandler>().Single().OnPartyAction(member, actionId);
+            handlers.OfType<DancerStateHandler>().Single().OnPartyAction(member, actionId);
+        }
+    }
+
+    public void OnEnemyDefeated(AnoMech.Core.SimObjects.SimEnemy enemy)
+    {
+        if (Enabled && SimActive) ReaperStateHandler.OnEnemyDefeated(enemy);
+    }
+
+    public void OnDamageTaken(AnoMech.Core.SimObjects.SimCharacter target)
+    {
+        if (Enabled && SimActive) handlers.OfType<WhiteMageStateHandler>().Single().OnDamageTaken(target);
+    }
+
+    public void OnStatusLost(AnoMech.Core.SimObjects.SimCharacter target, AnoMech.Core.SimObjects.SimStatus status, AnoMech.Core.Game.StatusLossReason reason)
+    {
+        if (!Enabled || !SimActive) return;
+        if (reason == AnoMech.Core.Game.StatusLossReason.Expired)
+        {
+            handlers.OfType<WhiteMageStateHandler>().Single().OnStatusExpired(target, status.StatusId);
+            handlers.OfType<AstrologianStateHandler>().Single().OnStatusExpired(target, status);
+            SummonerStateHandler.OnRekindleExpired(target, status);
+        }
+        if (reason == AnoMech.Core.Game.StatusLossReason.Absorbed)
+            SageStateHandler.OnBarrierSpent(target, status.StatusId, status.SourceObject);
+        if (status.StatusId == 3903 && reason is AnoMech.Core.Game.StatusLossReason.Expired or AnoMech.Core.Game.StatusLossReason.Absorbed)
+            WhiteMageStateHandler.ApplyDivineAura(target);
+    }
+
     private bool Runs(IUserActionHandler handler) => Enabled || handler.RunsWhenDisabled;
 
     public void Enable() => Enabled = true;
-    public void Disable() => Enabled = false;
+    public void Disable()
+    {
+        Enabled = false;
+        handlers.OfType<HasteHandler>().Single().OnSessionEnd();
+        handlers.OfType<BlackMageStateHandler>().Single().OnSessionEnd();
+        handlers.OfType<WhiteMageStateHandler>().Single().OnSessionEnd();
+        handlers.OfType<ScholarStateHandler>().Single().OnSessionEnd();
+        handlers.OfType<AstrologianStateHandler>().Single().OnSessionEnd();
+        handlers.OfType<SummonerStateHandler>().Single().OnSessionEnd();
+        handlers.OfType<DancerStateHandler>().Single().OnSessionEnd();
+    }
 
     // Called by Game at scenario start.
     public void OnScenarioStart()
@@ -94,6 +151,7 @@ public sealed unsafe class UserActions : IUserActions
         pendingResolve = false;
         if (!SimActive) return;
         foreach (var handler in handlers) if (Runs(handler)) handler.OnScenarioStart();
+        if (Enabled) JobStartingState.Apply(handlers.OfType<TimedGaugeHandler>().Single(), handlers.OfType<BlackMageStateHandler>().Single(), handlers.OfType<BardStateHandler>().Single(), handlers.OfType<ScholarStateHandler>().Single(), handlers.OfType<SummonerStateHandler>().Single(), handlers.OfType<DancerStateHandler>().Single());
     }
 
     // Called by Game when the sim zone first loads (a true session start, not a restart within
@@ -110,6 +168,8 @@ public sealed unsafe class UserActions : IUserActions
     // Called by Game when the player leaves the sim zone.
     public void OnSessionEnd()
     {
+        foreach (var handler in handlers) handler.OnSessionEnd();
+        pendingResolve = false;
         if (gaugeSnapshot is { } snapshot) JobGaugeEdit.Restore(snapshot);
         gaugeSnapshot = null;
     }
@@ -128,11 +188,11 @@ public sealed unsafe class UserActions : IUserActions
         var am = ActionManager.Instance();
         if (am == null) return;
         var seq = am->LastUsedActionSequence;
-        if (seq == processedSeq) return; // queued press / re-entrant fire — already handled
+        if (seq == processedSeq) return; // queued press / re-entrant fire â€” already handled
         processedSeq = seq;
 
-        // Effects resolve when the cast finishes. Instant (or made instant) → now; a real cast bar
-        // this action started → deferred to completion (see ResolvePendingCast). The ActionId match
+        // Effects resolve when the cast finishes. Instant (or made instant) â†’ now; a real cast bar
+        // this action started â†’ deferred to completion (see ResolvePendingCast). The ActionId match
         // keeps oGCDs woven during another cast from being mistaken for a hard cast.
         var bc = (BattleChara*)(Plugin.ObjectTable.LocalPlayer?.Address ?? 0);
         bool hardCast = bc != null && bc->CastInfo.IsCasting && bc->CastInfo.TotalCastTime > 0.1f
@@ -188,12 +248,24 @@ public sealed unsafe class UserActions : IUserActions
     public void Dispose()
     {
         hooks.ActionExecuted -= OnActionExecuted;
+        hooks.AdjustActionHighlight = null;
         hooks.AdjustActionId = null;
         hooks.AdjustCastTime = null;
         hooks.AdjustActionStatus = null;
+        hooks.AdjustStatefulActionStatus = null;
+        hooks.HandlePetOrder = null;
+        foreach (var handler in handlers.OfType<IDisposable>()) handler.Dispose();
     }
 
     // Each takes the first handler's answer, and none outside the sim.
+    private bool? AdjustActionHighlight(ActionType type, uint actionId)
+    {
+        if (!Enabled || !SimActive) return null;
+        foreach (var handler in handlers)
+            if (handler.AdjustActionHighlight(type, actionId) is { } adjusted) return adjusted;
+        return null;
+    }
+
     private uint? AdjustActionId(uint actionId)
     {
         if (!SimActive) return null;
@@ -216,5 +288,21 @@ public sealed unsafe class UserActions : IUserActions
         foreach (var handler in handlers)
             if (Runs(handler) && handler.AdjustActionStatus(actionType, actionId, checkRecast) is { } adjusted) return adjusted;
         return null;
+    }
+
+    private uint? AdjustStatefulActionStatus(ActionType type, uint id, bool recast, uint native)
+    {
+        if (!Enabled || !SimActive) return null;
+        foreach (var handler in handlers)
+            if (handler.AdjustStatefulActionStatus(type, id, recast, native) is { } adjusted) return adjusted;
+        return null;
+    }
+
+    private bool HandlePetOrder(uint id, System.Numerics.Vector3? position)
+    {
+        if (!Enabled || !SimActive) return false;
+        foreach (var handler in handlers)
+            if (handler.HandlePetOrder(id, position)) return true;
+        return false;
     }
 }

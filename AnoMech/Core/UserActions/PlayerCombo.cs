@@ -42,10 +42,21 @@ internal static unsafe class PlayerCombo
         [7527] = 7504, [45960] = 7504, // Enchanted Riposte
         [7528] = 7512, [45961] = 7512, // Enchanted Zwerchhau
         [7529] = 7516, [45962] = 7516, // Enchanted Redoublement
+        [7411] = 2866, [7412] = 2868, [7413] = 2873, // Heated Machinist combo
         [7526] = 7525,                 // Verholy
     };
 
     private static uint ComboId(uint actionId) => ComboForms.GetValueOrDefault(actionId, actionId);
+
+    // The hotbar's ActionCombo rows point to the base shot IDs at every sync level.
+    internal static (uint Action, float Remaining)? MachinistNextState(uint actionId, ComboRole role)
+        => (ComboId(actionId), role) switch
+        {
+            (2866, ComboRole.Starter) => (2866u, 30f),
+            (2868, ComboRole.Continuation) => (2868u, 30f),
+            (2873, _) or (2868, ComboRole.None) => (0u, 0f),
+            _ => null,
+        };
 
     // The action `actionId` combos from (0 = it isn't a continuation).
     private static uint PrerequisiteOf(uint actionId)
@@ -62,6 +73,8 @@ internal static unsafe class PlayerCombo
         var am = ActionManager.Instance();
         if (am == null) return ComboRole.None;
 
+        if (PlayerJob.Current == JobId.Viper && Jobs.ViperBasicCombo.RoleOf(actionId, am->Combo.Action, am->Combo.Timer) is { } viper) return viper;
+        if (Jobs.PaladinStateHandler.IsConfiteorCombo(actionId)) return ComboRole.None;
         actionId = ComboId(actionId);
         var prereq = PrerequisiteOf(actionId);
         if (prereq != 0)
@@ -77,6 +90,14 @@ internal static unsafe class PlayerCombo
 
     // True while using `actionId` correctly continues the active combo (gets its bonus).
     public static bool IsActiveContinuation(uint actionId) => RoleOf(actionId) == ComboRole.Continuation;
+
+    internal static void Seed(uint actionId, float remaining)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return;
+        am->Combo.Action = remaining > 0f ? actionId : 0;
+        am->Combo.Timer = System.Math.Max(0f, remaining);
+    }
 
     // Whether two action ids denote the same action once level upgrades are applied.
     private static bool Same(ActionManager* am, uint a, uint b)

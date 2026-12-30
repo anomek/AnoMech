@@ -55,13 +55,13 @@ internal sealed unsafe class LevelSync
         if (ilvlSync != 0)
         {
             Plugin.Log.Debug($"Setting up iLvl sync to {ilvlSync}");
-            savedStats = ReadPlayerStats();
+            savedStats = PlayerStats.Read();
             statsSynced = true;
 
             var stats = savedStats;
             foreach (var (baseParamId, value) in GetSyncedAttributes(cfcLevelSync, ilvlSync))
             {
-                if (PacketIndex((uint)baseParamId) is { } index)
+                if (PlayerStats.PacketIndex((uint)baseParamId) is { } index)
                 {
                     stats.Attributes[index] = value;
                 }
@@ -129,41 +129,11 @@ internal sealed unsafe class LevelSync
         PacketDispatcherPointers.HandleStatusEffectListDoublePacket(player->EntityId, &packet, 0);
     }
 
-    private static PlayerStatsPacket ReadPlayerStats()
-    {
-        var packet = new PlayerStatsPacket();
-        var playerState = &UIState.Instance()->PlayerState;
-
-        foreach (var row in Plugin.DataManager.GetExcelSheet<BaseParam>())
-        {
-            if (row.RowId < playerState->Attributes.Length && PacketIndex(row.RowId) is { } index)
-            {
-                packet.Attributes[index] = playerState->Attributes[(int)row.RowId];
-            }
-        }
-
-        var baseStats = &playerState->BaseStrength;
-        for (var i = 0; i < PlayerStatsPacket.BaseStatsCapacity; i++)
-        {
-            packet.BaseStats[i] = baseStats[i];
-        }
-
-        return packet;
-    }
-
-    private static int? PacketIndex(uint baseParamId)
-    {
-        if (!Plugin.DataManager.GetExcelSheet<BaseParam>().TryGetRow(baseParamId, out var row)) return null;
-        int index = row.PacketIndex;
-        return index is >= 0 and < PlayerStatsPacket.AttributesCapacity ? index : null;
-    }
-
     private static Dictionary<int, int> GetSyncedAttributes(byte level, ushort ilvl)
     {
         var stats = new Dictionary<int, int>();
 
         var itemSheet = Plugin.DataManager.GetExcelSheet<Item>();
-        var baseParamSheet = Plugin.DataManager.GetExcelSheet<BaseParam>();
         var paramGrowSheet = Plugin.DataManager.GetExcelSheet<ParamGrow>();
 
         var supportedAttributes = new PlayerAttribute[]
@@ -221,19 +191,14 @@ internal sealed unsafe class LevelSync
 
                 // Add extra stats
                 ApplyExtraStats(stats, GetMateriaStats(inventoryItem));
-                ApplyExtraStats(stats, GetMandervilleWeaponStats(inventoryItem));
             }
             else // Calculate the sync value
             {
-                var resistanceStats = new Dictionary<int, int>();
-
-                var resistanceSheet = Plugin.DataManager.GetExcelSheet<ResistanceWeaponAdjust>();
-                if (resistanceSheet.TryGetRow(itemId, out var _))
-                {
-                    resistanceStats = GetMateriaStats(inventoryItem);
-                }
-
-                var mandervilleStats = GetMandervilleWeaponStats(inventoryItem);
+                // Relic allocations use the materia fields but remain item stats under sync.
+                // MandervilleWeaponEnhance also contains the Phantom weapons.
+                var isRelic = Plugin.DataManager.GetExcelSheet<ResistanceWeaponAdjust>().TryGetRow(itemId, out _) ||
+                    Plugin.DataManager.GetExcelSheet<MandervilleWeaponEnhance>().TryGetRow(itemId, out _);
+                var relicStats = isRelic ? GetMateriaStats(inventoryItem) : new Dictionary<int, int>();
 
                 // Doing this instead of calling ExdModule.GetItemRowById because it's not guaranteed to always return on this frame
                 var dummyItem = new byte[0xA0];
@@ -243,30 +208,18 @@ internal sealed unsafe class LevelSync
                     *(ushort*)(dummyItemPtr + 0x8A) = ilvl;
                     *(dummyItemPtr + 0x9A) = (byte)item.EquipSlotCategory.RowId;
 
-                    for (int x = 0; x < item.BaseParam.Count; x++)
+                    foreach (var attribute in supportedAttributes)
                     {
-                        var baseParam = item.BaseParam[x];
-                        var baseParamId = (int)baseParam.RowId;
+                        var baseParamId = (int)attribute;
+                        var baseValue = 0;
+                        for (int x = 0; x < item.BaseParam.Count; x++)
+                            if (item.BaseParam[x].RowId == (uint)baseParamId)
+                                baseValue += item.BaseParamValue[x];
 
-                        if (!supportedAttributes.Contains((PlayerAttribute)baseParamId))
-                        {
-                            continue;
-                        }
-
-                        var statValue = item.BaseParamValue[x];
-
-                        if (resistanceStats.TryGetValue(baseParamId, out var resistanceStat))
-                        {
-                            statValue += (short)resistanceStat;
-                        }
-
-                        if (mandervilleStats.TryGetValue(baseParamId, out var mandervilleStat))
-                        {
-                            statValue += (short)mandervilleStat;
-                        }
-
+                        var relicValue = relicStats.GetValueOrDefault(baseParamId);
+                        if (baseValue == 0 && relicValue == 0) continue;
                         var statMaxValue = (int)InventoryItem.GetParameterMaxValue((uint)baseParamId, dummyItemPtr);
-                        var syncedValue = int.Min(statValue, statMaxValue);
+                        var syncedValue = SyncedItemSpeed(baseValue, relicValue, statMaxValue);
                         stats[baseParamId] += syncedValue;
 
                         Plugin.Log.Debug($"Item \"{item.Name}\" (ilvl {item.LevelItem.RowId})'s {(PlayerAttribute)baseParamId} was synced to {syncedValue}");
@@ -347,6 +300,7 @@ internal sealed unsafe class LevelSync
             }
 
             var index = inventoryItem.MateriaGrades[i];
+            if (index >= materiaRow.Value.Count) continue;
             var statValue = materiaRow.Value[index];
             var stat = materiaRow.BaseParam.RowId;
             stats[(int)stat] = statValue;
@@ -355,59 +309,8 @@ internal sealed unsafe class LevelSync
         return stats;
     }
 
-    // https://github.com/VioletStardustXIV/XivGearExport/blob/main/XivGearExport/XivGearSet.cs#L447
-    private static Dictionary<int, int> GetMandervilleWeaponStats(InventoryItem inventoryItem)
-    {
-        var stats = new Dictionary<int, int>();
-
-        var statsSheet = Plugin.DataManager.GetExcelSheet<MandervilleWeaponEnhance>();
-        var materiaSheet = Plugin.DataManager.GetExcelSheet<Materia>();
-
-        if (!statsSheet.TryGetRow(inventoryItem.ItemId, out var _))
-        {
-            return stats;
-        }
-
-        for (int i = 0; i < inventoryItem.Materia.Length; i++)
-        {
-            var materiaId = inventoryItem.Materia[i];
-
-            if (materiaId == 0 || !materiaSheet.TryGetRow(materiaId, out var materiaRow))
-            {
-                continue;
-            }
-
-            var index = inventoryItem.MateriaGrades[i];
-            var statValue = materiaRow.Value[index];
-
-            switch (materiaId)
-            {
-                case 1403:
-                    stats[(int)PlayerAttribute.CriticalHit] = statValue;
-                    break;
-                case 1404:
-                    stats[(int)PlayerAttribute.DirectHitRate] = statValue;
-                    break;
-                case 1405:
-                    stats[(int)PlayerAttribute.Determination] = statValue;
-                    break;
-                case 1406:
-                    stats[(int)PlayerAttribute.SkillSpeed] = statValue;
-                    break;
-                case 1407:
-                    stats[(int)PlayerAttribute.SpellSpeed] = statValue;
-                    break;
-                case 1408:
-                    stats[(int)PlayerAttribute.Tenacity] = statValue;
-                    break;
-                case 1409:
-                    stats[(int)PlayerAttribute.Piety] = statValue;
-                    break;
-            }
-        }
-
-        return stats;
-    }
+    internal static int SyncedItemSpeed(int baseValue, int relicValue, int cap) =>
+        int.Min(baseValue + relicValue, cap);
 
     private static void ApplyExtraStats(Dictionary<int, int> stats, Dictionary<int, int> extraStats)
     {

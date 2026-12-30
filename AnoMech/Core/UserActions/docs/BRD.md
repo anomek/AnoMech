@@ -1,5 +1,7 @@
 # Bard (BRD)
 
+> The original action-by-action table and gap list below describe the pre-overhaul baseline. See the [current coverage overview](README.md) for implemented mechanics and remaining boundaries.
+
 _✅ works · ⚠️ partial · ❌ not simulated · ➖ nothing to simulate (pure damage/heal/mitigation, or a native game button-swap)._
 
 ## Actions

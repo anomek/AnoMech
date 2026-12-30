@@ -30,6 +30,7 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
     {
         if (!this.IsAlive() || ActionsLocked) return;
         PlayAction(actionId);
+        Natives.UserActions.OnPartyAction(this, actionId);
         JobActions.ApplyEffects(this, actionId, (ulong)(target ?? this).GameObjectId, Random.Shared);
     }
 

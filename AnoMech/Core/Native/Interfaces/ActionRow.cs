@@ -20,4 +20,7 @@ public sealed record ActionRow(
     bool TargetArea,
     bool IsPlayerAction,
     byte ClassJobLevel,
-    uint ClassJobCategory);
+    uint ClassJobCategory)
+{
+    public bool CanTargetHostile { get; init; }
+}

@@ -13,6 +13,8 @@ namespace AnoMech.Core.UserActions;
 // sees actual, once-per-execution calls.
 internal sealed unsafe class ActionEffectHandler : IUserActionHandler
 {
+    internal Jobs.DancerStateHandler? Dancer { get; set; }
+
     public void OnAction(ActionType actionType, uint actionId)
     {
         if (actionType != ActionType.Action) return;
@@ -22,6 +24,36 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
         if (!player.Exists) return;
         var am = ActionManager.Instance();
         if (am == null) return;
+        if (Jobs.AstrologianStateHandler.HandlesActionReply(actionId)) return;
+        if (actionId == Jobs.DancerStateHandler.Waltz && Dancer != null && Plugin.Game?.Player is { } dancer)
+        {
+            var targets = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(
+                System.Linq.Enumerable.Distinct(Dancer.WaltzRecipients(dancer)), member => new ActionEffectTarget(member.GameObjectId)));
+            player.ReceiveActionEffect(new ActionEffectData(actionId, ActionType.Action, 0f, (ushort)actionId,
+                0, 0, player.Rotation, player.Position, player.GameObjectId, targets,
+                SourceSequence: am->LastUsedActionSequence));
+            return;
+        }
+        if (actionId == Jobs.AstrologianStateHandler.CollectiveUnconscious && Jobs.AstrologianStateHandler.OwnsWorld)
+        {
+            player.ReceiveActionEffect(Jobs.AstrologianStateHandler.CollectiveEffect(player.GameObjectId,
+                player.Position, player.Rotation, am->LastUsedActionSequence));
+            return;
+        }
+        if (actionId == Jobs.DancerStateHandler.Improvisation)
+        {
+            player.ReceiveActionEffect(Jobs.DancerStateHandler.ImprovisationEffect(player.GameObjectId,
+                player.Position, player.Rotation, am->LastUsedActionSequence));
+            return;
+        }
+        if (actionId == Jobs.PaladinStateHandler.PassageAction)
+        {
+            player.ReceiveActionEffect(Jobs.PaladinStateHandler.PassageEffect(player.GameObjectId,
+                player.Position, player.Rotation, am->LastUsedActionSequence));
+            return;
+        }
+        var previousCombo = am->Combo.Action;
+        var comboRemaining = am->Combo.Timer;
         // SourceSequence makes the client treat it as that action resolving.
         var target = DeliveryTarget(player);
         player.ReceiveActionEffect(new ActionEffectData(
@@ -32,6 +64,14 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
                 ? new ActionEffectTarget(target)
                 : new ActionEffectTarget(target, [ActionEffectEntry.ActionMarker(actionId, role == ComboRole.Continuation)])],
             SourceSequence: am->LastUsedActionSequence));
+        if (PlayerJob.Current == JobId.Viper && Jobs.ViperBasicCombo.NextState(actionId, role, previousCombo, comboRemaining) is { } viper)
+            PlayerCombo.Seed(viper.Action, viper.Remaining);
+        else if (PlayerJob.Current == JobId.Machinist && PlayerCombo.MachinistNextState(actionId, role) is { } shot)
+            PlayerCombo.Seed(shot.Action, shot.Remaining);
+        else if (PlayerJob.Current == JobId.Dancer && Jobs.DancerStateHandler.PreservesCombo(actionId) && comboRemaining > 0f)
+            PlayerCombo.Seed(previousCombo, comboRemaining);
+        else if (Jobs.PaladinStateHandler.IsConfiteorCombo(actionId) && comboRemaining > 0f)
+            PlayerCombo.Seed(previousCombo, comboRemaining);
     }
 
     // The player's target, as the server delivers it; the player itself when the target isn't a

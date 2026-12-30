@@ -23,6 +23,18 @@ namespace AnoMech.Core.Native.Implementations;
 public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
 {
     public event Action<ActionType, uint, ulong>? ActionExecuted;
+    public Vector3? ActionOrigin { get; private set; }
+    public Vector3? ActionLocation { get; private set; }
+
+    private void NotifyExecuted(ActionType type, uint actionId, ulong targetId, Vector3? origin, Vector3? location = null)
+    {
+        var previous = ActionOrigin;
+        var previousLocation = ActionLocation;
+        ActionOrigin = origin;
+        ActionLocation = location;
+        try { ActionExecuted?.Invoke(type, actionId, targetId); }
+        finally { ActionOrigin = previous; ActionLocation = previousLocation; }
+    }
 
     // --- Player activity signals (read by SimPlayer to drive Party.Player.IsMoving/IsActing) ---
     // The engine's own per-frame movement sample (the signal bossmod reads): input intent, not a
@@ -111,10 +123,17 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     private readonly Hook<ActionManager.Delegates.GetAdjustedActionId> adjustedActionIdHook;
     private readonly Hook<ActionManager.Delegates.GetAdjustedCastTime> adjustedCastTimeHook;
     private readonly Hook<ActionManager.Delegates.GetActionStatus> actionStatusHook;
+    private readonly Hook<ActionManager.Delegates.IsActionHighlighted> actionHighlightedHook;
 
+    public Func<ActionType, uint, bool?>? AdjustActionHighlight { get; set; }
     public Func<uint, uint?>? AdjustActionId { get; set; }
     public Func<ActionType, uint, int?>? AdjustCastTime { get; set; }
     public Func<ActionType, uint, bool, uint?>? AdjustActionStatus { get; set; }
+    public Func<ActionType, uint, bool, uint, uint?>? AdjustStatefulActionStatus { get; set; }
+    public Func<uint, System.Numerics.Vector3?, bool>? HandlePetOrder { get; set; }
+
+    private delegate void GroundCommandDelegate(uint command, Vector3* position, uint param1, uint param2, uint param3, uint param4);
+    private readonly Hook<GroundCommandDelegate>? groundCommandHook;
 
     public LocalPlayerInputHooks(IGameInteropProvider hook)
     {
@@ -134,6 +153,15 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
             ActionManager.Addresses.GetAdjustedCastTime.Value, AdjustedCastTimeDetour);
         actionStatusHook = hook.HookFromAddress<ActionManager.Delegates.GetActionStatus>(
             ActionManager.Addresses.GetActionStatus.Value, ActionStatusDetour);
+        actionHighlightedHook = hook.HookFromAddress<ActionManager.Delegates.IsActionHighlighted>(
+            ActionManager.Addresses.IsActionHighlighted.Value, ActionHighlightedDetour);
+
+        if (Plugin.SigScanner.TryScanText("E8 ?? ?? ?? ?? EB 3D 8B 93 ?? ?? ?? ??", out var groundCommand))
+        {
+            groundCommandHook = hook.HookFromAddress<GroundCommandDelegate>(groundCommand, GroundCommandDetour);
+            groundCommandHook.Enable();
+        }
+        else Plugin.Log.Warning("Could not locate the pet Place confirmation handler.");
 
         rmiWalkHook.Enable();
         updateHook.Enable();
@@ -143,6 +171,7 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         adjustedActionIdHook.Enable();
         adjustedCastTimeHook.Enable();
         actionStatusHook.Enable();
+        actionHighlightedHook.Enable();
     }
 
     public void Dispose()
@@ -154,7 +183,9 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         cancelCastHook?.Dispose();
         adjustedActionIdHook?.Dispose();
         adjustedCastTimeHook?.Dispose();
+        actionHighlightedHook?.Dispose();
         actionStatusHook?.Dispose();
+        groundCommandHook?.Dispose();
     }
 
     // The three below run every frame for every hotbar slot: an override that throws must not take the
@@ -187,12 +218,27 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
         }
     }
 
+    private bool ActionHighlightedDetour(ActionManager* self, ActionType actionType, uint actionId)
+    {
+        var native = actionHighlightedHook.Original(self, actionType, actionId);
+        try
+        {
+            return AdjustActionHighlight?.Invoke(actionType, actionId) ?? native;
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Error($"[LocalPlayerInputHooks] AdjustActionHighlight: {e.Message}");
+            return native;
+        }
+    }
+
     private uint ActionStatusDetour(ActionManager* self, ActionType actionType, uint actionId, ulong targetId, bool checkRecastActive, bool checkCastingActive, uint* outOptExtraInfo)
     {
         var native = actionStatusHook.Original(self, actionType, actionId, targetId, checkRecastActive, checkCastingActive, outOptExtraInfo);
-        if (native == 0) return native;
         try
         {
+            if (AdjustStatefulActionStatus?.Invoke(actionType, actionId, checkRecastActive, native) is { } stateful) return stateful;
+            if (native == 0) return native;
             return AdjustActionStatus?.Invoke(actionType, actionId, checkRecastActive) ?? native;
         }
         catch (Exception e)
@@ -253,19 +299,37 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     private bool UseActionDetour(ActionManager* self, ActionType actionType, uint actionId, ulong targetId, uint extraParam, ActionManager.UseActionMode mode, uint comboRouteId, bool* outOptAreaTargeted)
     {
         RecordRecentAction(actionId, actionType);
+        if (actionType == ActionType.PetAction && actionId == 2 && TryPetOrder(actionId, null)) return true;
         // The hotbar presses the button's own id; what runs is what the button is adjusted to, which
         // the action itself can change (enchanted melee spending the mana its swap depends on).
         var ran = actionType == ActionType.Action ? self->GetAdjustedActionId(actionId) : actionId;
         var sequence = self->LastUsedActionSequence;
+        var origin = Plugin.ObjectTable.LocalPlayer?.Position;
         var result = useActionHook.Original(self, actionType, actionId, targetId, extraParam, mode, comboRouteId, outOptAreaTargeted);
         if (result)
         {
             actionUsedSincePoll = true;
             // A press during the GCD succeeds by queueing; it runs later, through here again. Reporting
             // it now would apply its effects before it runs and can leave it unusable when it does.
-            if (!Queued(self, actionId, ran, sequence)) ActionExecuted?.Invoke(actionType, ran, targetId);
+            if (!Queued(self, actionId, ran, sequence)) NotifyExecuted(actionType, ran, targetId, origin);
         }
         return result;
+    }
+
+    private void GroundCommandDetour(uint command, Vector3* position, uint param1, uint param2, uint param3, uint param4)
+    {
+        if (command == 1800 && param1 == 3 && position != null && TryPetOrder(param1, *position)) return;
+        groundCommandHook!.Original(command, position, param1, param2, param3, param4);
+    }
+
+    private bool TryPetOrder(uint action, Vector3? position)
+    {
+        try { return HandlePetOrder?.Invoke(action, position) == true; }
+        catch (Exception e)
+        {
+            Plugin.Log.Error($"[LocalPlayerInputHooks] Pet order: {e.Message}");
+            return false;
+        }
     }
 
     private static bool Queued(ActionManager* self, uint actionId, uint ran, uint sequence)
@@ -275,11 +339,13 @@ public sealed unsafe class LocalPlayerInputHooks : ILocalPlayerInput
     private bool UseActionLocationDetour(ActionManager* self, ActionType actionType, uint actionId, ulong targetId, Vector3* location, uint extraParam, byte a7)
     {
         var ran = actionType == ActionType.Action ? self->GetAdjustedActionId(actionId) : actionId;
+        var origin = Plugin.ObjectTable.LocalPlayer?.Position;
+        Vector3? executedLocation = location == null ? null : *location;
         var result = useActionLocationHook.Original(self, actionType, actionId, targetId, location, extraParam, a7);
         if (result)
         {
             actionUsedSincePoll = true;
-            ActionExecuted?.Invoke(actionType, ran, targetId);
+            NotifyExecuted(actionType, ran, targetId, origin, executedLocation);
         }
         return result;
     }

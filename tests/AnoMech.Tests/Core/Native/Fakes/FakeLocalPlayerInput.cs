@@ -26,9 +26,12 @@ internal sealed class FakeLocalPlayerInput : ILocalPlayerInput
         SteerSpeed = speed;
     }
 
+    public Func<ActionType, uint, bool?>? AdjustActionHighlight { get; set; }
     public Func<uint, uint?>? AdjustActionId { get; set; }
     public Func<ActionType, uint, int?>? AdjustCastTime { get; set; }
     public Func<ActionType, uint, bool, uint?>? AdjustActionStatus { get; set; }
+    public Func<ActionType, uint, bool, uint, uint?>? AdjustStatefulActionStatus { get; set; }
+    public Func<uint, System.Numerics.Vector3?, bool>? HandlePetOrder { get; set; }
 
     public void Dispose() { }
 }

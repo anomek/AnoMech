@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 
@@ -30,20 +31,45 @@ internal static class ActionTargets
     }
 
     public static IReadOnlyList<SimEnemy> Hostile(ActionContext ctx)
+        => Hostile(ctx.ActionId, ctx.TargetId, ctx.Caster, targetCentered: false);
+
+    public static IReadOnlyList<SimEnemy> Hostile(uint actionId, ulong targetId, SimCharacter caster, bool targetCentered)
     {
-        if (Plugin.Game is not { } game || !TryGetAction(ctx.ActionId, out var action)) return [];
-        var enemies = game.World.Children.OfType<SimEnemy>().Where(e => e.IsActive);
-        switch (action.CastType)
+        if (Plugin.Game is not { } game || !TryGetAction(actionId, out var action)) return [];
+        var enemies = game.World.Children.OfType<SimEnemy>().Where(e => e.IsActive && e.Targetable && !e.Dead && e.SpawnConfig.IsHostile);
+        var selected = enemies.FirstOrDefault(e => (ulong)e.GameObjectId == targetId);
+        if (targetCentered && selected == null) return [];
+        var center = targetCentered ? selected! : caster;
+
+        return action.CastType switch
         {
-            case CastType.SingleTarget:
-                return enemies.Where(e => (ulong)e.GameObjectId == ctx.TargetId).ToList();
-            case CastType.Circle:
-                return enemies.Where(e => InRange(ctx.Caster, e, action.EffectRange)).ToList();
-            default:
-                Plugin.Log.Warning($"ActionTargets: action {ctx.ActionId} has unsupported CastType {action.CastType}; no enemy hit");
-                return [];
+            CastType.SingleTarget => selected == null ? [] : [selected],
+            CastType.Circle or CastType.Circle2 => enemies.Where(e => InRange(center, e, action.EffectRange)).ToList(),
+            CastType.Cone or CastType.Cone2 or CastType.Rectangle or CastType.Rectangle2 => DirectionalHits(),
+            _ => [],
+        };
+
+        IReadOnlyList<SimEnemy> DirectionalHits()
+        {
+            var origin = selected == null ? caster.Placement() : caster.Placement().Face(selected.Position);
+            var query = new AoeQuery(actionId, origin, casterHitboxRadius: caster.HitboxRadius);
+            return enemies.Where(enemy => query.SignedDistance(enemy.Position) <= enemy.HitboxRadius).ToList();
         }
     }
+
+    internal static IReadOnlyList<SimCharacter> FriendlyWithin(SimCharacter caster, float range)
+        => Plugin.Game?.World.Party.ActiveMembers().Where(member => InRange(caster, member, range)).ToList() ?? [];
+
+    internal static SimCharacter? LivingPartyTarget(SimPlayer player, ulong id)
+        => id is 0 or 0xE0000000 || id == (ulong)player.GameObjectId ? player
+            : Plugin.Game?.World.Party.ActiveMembers().FirstOrDefault(member => !member.Dead && (ulong)member.GameObjectId == id);
+
+    internal static IReadOnlyList<SimCharacter> FriendlyAt(System.Numerics.Vector3 position, float range)
+        => Plugin.Game is { } game ? FriendlyAt(game.World, position, range) : [];
+
+    internal static IReadOnlyList<SimCharacter> FriendlyAt(SimWorld world, System.Numerics.Vector3 position, float range)
+        => world.Party.ActiveMembers().Where(member => !member.Dead &&
+            new Placement(position, 0f).DistanceSq(member) <= (range + member.HitboxRadius) * (range + member.HitboxRadius)).ToList();
 
     private static bool TryGetAction(uint actionId, [NotNullWhen(true)] out ActionRow? action)
         => (action = Natives.Data.Action(actionId)) != null;

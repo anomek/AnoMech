@@ -297,6 +297,8 @@ public abstract class SimCharacter : ISimObject, IPositioned
         unannouncedGains.Clear();
     }
 
+    internal void SetMana(uint mana) => SendStatusList(Proxy?.Health ?? 0, mana);
+
     private void SendStatusList(uint health, uint mana)
     {
         statusListChanged = false;
@@ -305,7 +307,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
         foreach (var status in statusList)
             if (status.IsActive && status.Slot >= 0 && !status.Hidden)
                 slots[status.Slot] = new StatusSlot(status.StatusId, status.StatusParam, status.RemainingTime, (status.ShownSource ?? status.SourceObject).ObjectId);
-        var shield = Mitigation.ShieldFraction(statusList.Where(s => s.IsActive).Select(s => s.StatusId));
+        var shield = Mitigation.ShieldFraction(statusList.Where(s => s.IsActive));
         chara.ReceiveStatusList(slots, health, mana, (byte)Math.Clamp(shield * 100f, 0f, 100f));
     }
 
@@ -386,7 +388,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     }
 
     // Split from PlayDeath for a death the client animates later than the server records it.
-    protected bool MarkDead()
+    protected virtual bool MarkDead()
     {
         if (Dead) return false;
         Dead = true;

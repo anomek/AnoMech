@@ -46,7 +46,7 @@ internal sealed class CastTimeHandler : IUserActionHandler
 
     private static bool IsCastTimeSpell(uint actionId)
         => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().TryGetRow(actionId, out var row)
-           && row.ActionCategory.RowId == 2 && row.Cast100ms > 0 && actionId != Foul;
+           && row.ActionCategory.RowId == 2 && row.Cast100ms > 0 && !IntrinsicInstant(actionId);
 
     public void OnAction(ActionType actionType, uint actionId)
     {
@@ -81,7 +81,7 @@ internal sealed class CastTimeHandler : IUserActionHandler
             {
                 var cat = row.ActionCategory.RowId;
                 isAbility = cat == 4;
-                isCastTimeSpell = cat == 2 && row.Cast100ms > 0 && actionId != Foul;
+                isCastTimeSpell = cat == 2 && row.Cast100ms > 0 && !IntrinsicInstant(actionId);
             }
         }
         bool accelReduced = isCastTimeSpell && player.HasStatus(Acceleration) && actionId is 25855 or 25856 or 16526;
@@ -107,8 +107,14 @@ internal sealed class CastTimeHandler : IUserActionHandler
 
     // A spell-specific instant status the player holds that applies to this spell (Acceleration →
     // Verthunder III/Veraero III/Impact; Firestarter → Fire III; Thunderhead → the Thunder line).
+    private static bool IntrinsicInstant(uint actionId) => PlayerJob.Current == JobId.BlackMage &&
+        (actionId is 25797 or 16506 or 144 or 7447 or 153 or 7420 or 36986 or 36987 || actionId == Foul && PlayerJob.Level >= 80 || actionId == 16505 && PlayerJob.Level >= 100);
+
     private static bool SpellSpecific(SimPlayer p, uint actionId)
     {
+        if (PlayerJob.Current == JobId.Scholar && p.HasStatus(3884) && actionId is 37015 or 37016) return true;
+        if (PlayerJob.Current == JobId.Astrologian && p.HasStatus(841) &&
+            Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().TryGetRow(actionId, out var spell) && spell.Cast100ms <= 25) return true;
         if (p.HasStatus(Acceleration) && actionId is 25855 or 25856 or 16526) return true;
         if (p.HasStatus(Firestarter) && actionId == 152) return true;
         if (p.HasStatus(Thunderhead) && actionId is 144 or 7447 or 153 or 7420 or 36986 or 36987) return true;

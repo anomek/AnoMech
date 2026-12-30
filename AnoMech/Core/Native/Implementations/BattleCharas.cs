@@ -103,7 +103,8 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         };
         ref var common = ref packet.Common;
         common.TargetId = 0xE0000000;
-        common.OwnerId = 0xE0000000;
+        common.OwnerId = config.PetOwnerId == 0 ? 0xE0000000 : config.PetOwnerId;
+        if (config.PetOwnerId != 0) common.ObjectType = config.PetId;
         common.TetherTargetId = 0xE0000000;
         common.BaseId = config.BNpcBaseId;
         common.NameId = config.NameId;
@@ -118,7 +119,7 @@ internal sealed unsafe class BattleCharas : IBattleCharas
         common.ModelChara = (ushort)modelCharaId;
         common.CharacterMode = CharacterModes.Normal;
         common.ObjectKind = ObjectKind.BattleNpc;
-        common.SubKind = (byte)BattleNpcSubKind.Combatant;
+        common.SubKind = (byte)(config.PetOwnerId == 0 ? BattleNpcSubKind.Combatant : BattleNpcSubKind.Pet);
         common.Battalion = config.IsHostile ? HostileBattalion : FriendlyBattalion;
         common.Level = config.Level;
         common.ModelAttributeFlags = config.InitialModeAttributeFlags ?? 0;

@@ -26,6 +26,7 @@ internal interface IUserActionHandler
 
     // A scenario started — reset cooldowns/gauges the server would otherwise track.
     void OnScenarioStart() { }
+    void OnSessionEnd() { }
 
     // Per-frame, for continuous behaviour (e.g. cast interruption).
     void OnTick(float deltaSeconds) { }
@@ -33,7 +34,10 @@ internal interface IUserActionHandler
     // Answers for state the client never receives (ILocalPlayerInput): what a button is (Ninjutsu
     // after mudras), a cast time in ms (a spell Dualcast makes instant), and 0 to lift a refusal.
     // null leaves it to the game.
+    bool? AdjustActionHighlight(ActionType actionType, uint actionId) => null;
     uint? AdjustActionId(uint actionId) => null;
     int? AdjustCastTime(ActionType actionType, uint actionId) => null;
     uint? AdjustActionStatus(ActionType actionType, uint actionId, bool checkRecast) => null;
+    uint? AdjustStatefulActionStatus(ActionType actionType, uint actionId, bool checkRecast, uint native) => null;
+    bool HandlePetOrder(uint actionId, System.Numerics.Vector3? position) => false;
 }
