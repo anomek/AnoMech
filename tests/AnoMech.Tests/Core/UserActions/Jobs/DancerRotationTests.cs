@@ -3,6 +3,7 @@ using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.UserActions;
 using AnoMech.Core.UserActions.Jobs;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using System.Numerics;
@@ -11,6 +12,22 @@ namespace AnoMech.Tests;
 
 public class DancerRotationTests
 {
+    [TestCase(70)]
+    [TestCase(80)]
+    [TestCase(90)]
+    [TestCase(100)]
+    public void DefaultPresetPartnersMeleeOneAndPreservesExplicitChoice(int level)
+    {
+        var rule = CombatStartingRules.ForJob(JobId.Dancer)!.Resources.Single(r =>
+            r.Key == StartingResource.DancerPartner && r.Level <= level);
+        var preset = new CombatStartingState();
+        Assert.That(preset.Resources.GetValueOrDefault(rule.Key, rule.Default), Is.EqualTo((int)PartyRole.MeleeDpsA + 1));
+        preset.Resources[rule.Key] = 0;
+        Assert.That(preset.Resources.GetValueOrDefault(rule.Key, rule.Default), Is.Zero);
+        preset.Resources[rule.Key] = (int)PartyRole.MeleeDpsB + 1;
+        Assert.That(preset.Resources.GetValueOrDefault(rule.Key, rule.Default), Is.EqualTo(6));
+    }
+
     [Test]
     public void ImprovisationVisualStartsOnceAfterCapturedDelay()
     {

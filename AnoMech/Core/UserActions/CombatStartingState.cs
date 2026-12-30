@@ -44,7 +44,8 @@ internal static class JobStartingState
         var preset = Plugin.Config.CombatStartingPresets.GetValueOrDefault(job)?.GetValueOrDefault(level)?.Active;
         if (preset == null)
         {
-            if (job != JobId.Summoner && (job != JobId.Astrologian || level < 30)) return;
+            if (job != JobId.Summoner && (job != JobId.Astrologian || level < 30) &&
+                (job != JobId.Dancer || level < 60)) return;
             preset = new CombatStartingState();
         }
         var maxMp = (int)Natives.BattleCharas.LocalPlayer.MaxMana;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AnoMech.Core.Game.Party;
 using static AnoMech.Core.UserActions.StartingResource;
 
 namespace AnoMech.Core.UserActions;
@@ -85,7 +86,7 @@ internal sealed record CombatStartingRules(StartingResourceRule[] Resources, Sta
     {
         [JobId.Dancer] = new(
             [new(DancerFeathers, "Fourfold Feathers", 30, 4), new(DancerEsprit, "Esprit", 76, 100),
-             new(DancerPartner, "Dance partner", 60, 8),
+             new(DancerPartner, "Dance partner", 60, 8, (int)PartyRole.MeleeDpsA + 1),
              new(DancerDance, "Active dance", 15, 2),
              new(DancerProgress, "Completed steps", 15, 4), new(DancerDanceSeconds, "Dance remaining", 15, 15)],
             [new(15997, "Standard Step / Finishing Move", 15, 30), new(15998, "Technical Step", 70, 120),
