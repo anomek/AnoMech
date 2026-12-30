@@ -24,6 +24,8 @@ internal sealed unsafe class DancerStateHandler : IUserActionHandler
     private const ushort TechnicalEsprit = 1848;
     private const float TechnicalBuffDelay = 0.53f, BotGcd = 2.5f;
     internal const ushort ImprovisationChannel = 1827, ImprovisationLoopTimeline = 7001;
+    internal const uint ImprovisationAreaObject = 714;
+    internal const float ImprovisationRadius = 8f, ImprovisationVisualDelay = 0.9f;
     private static bool OwnsWorld => Plugin.Game?.Mode is SessionMode.Local or SessionMode.Host;
 
     private readonly byte[] steps = new byte[4];
@@ -36,6 +38,8 @@ internal sealed unsafe class DancerStateHandler : IUserActionHandler
     private float technicalDelay;
     private int technicalBonus;
     private float improvisationTime;
+    private float improvisationVisualDelay;
+    private IDisposable? improvisationVisual;
     private int rhythm;
     private ActionChannel improvChannel;
 
@@ -115,6 +119,7 @@ internal sealed unsafe class DancerStateHandler : IUserActionHandler
                 break;
             case Improvisation:
                 improvisationTime = 15f;
+                improvisationVisualDelay = ImprovisationVisualDelay;
                 rhythm = 0;
                 improvChannel = ActionChannel.From(player);
                 StartImprovisationStatuses(player);
@@ -165,6 +170,10 @@ internal sealed unsafe class DancerStateHandler : IUserActionHandler
                 StopImprovisation(player);
             else
             {
+                // The retail area object arrives separately from the channel-start reply.
+                if (AdvanceImprovisationVisualDelay(ref improvisationVisualDelay, deltaSeconds) && OwnsWorld)
+                    improvisationVisual = AreaObjects.Spawn(ImprovisationAreaObject, player.EntityId, ImprovisationRadius,
+                        game.World.Coordinates.ToGlobal(improvChannel.Position));
                 var stacks = Math.Clamp((int)((15f - improvisationTime) / 3f), 0, 4);
                 if (stacks != rhythm)
                 {
@@ -341,9 +350,15 @@ internal sealed unsafe class DancerStateHandler : IUserActionHandler
     private void StopImprovisation(SimPlayer player)
     {
         improvisationTime = 0f;
+        improvisationVisualDelay = 0f;
+        improvisationVisual?.Dispose();
+        improvisationVisual = null;
         rhythm = 0;
         ClearImprovisationStatuses(player);
     }
+
+    internal static bool AdvanceImprovisationVisualDelay(ref float remaining, float deltaSeconds)
+        => remaining > 0f && (remaining -= deltaSeconds) <= 0f;
 
     internal static void StartImprovisationStatuses(SimCharacter player)
     {

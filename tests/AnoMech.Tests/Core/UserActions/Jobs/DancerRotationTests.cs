@@ -1,4 +1,5 @@
 using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.UserActions;
 using AnoMech.Core.UserActions.Jobs;
 using AnoMech.Core.Game;
@@ -10,6 +11,33 @@ namespace AnoMech.Tests;
 
 public class DancerRotationTests
 {
+    [Test]
+    public void ImprovisationVisualStartsOnceAfterCapturedDelay()
+    {
+        var remaining = DancerStateHandler.ImprovisationVisualDelay;
+        Assert.That(DancerStateHandler.AdvanceImprovisationVisualDelay(ref remaining, 0.5f), Is.False);
+        Assert.That(DancerStateHandler.AdvanceImprovisationVisualDelay(ref remaining, 0.41f), Is.True);
+        Assert.That(DancerStateHandler.AdvanceImprovisationVisualDelay(ref remaining, 0.1f), Is.False);
+        remaining = 0f;
+        Assert.That(DancerStateHandler.AdvanceImprovisationVisualDelay(ref remaining, 1f), Is.False);
+    }
+
+    [Test]
+    public void ImprovisationVisualUsesCapturedAreaObject()
+    {
+        var position = new Vector3(1, 2, 3);
+        var packet = AreaObjects.BuildPacket(DancerStateHandler.ImprovisationAreaObject, 0x4000FC00, 123,
+            DancerStateHandler.ImprovisationRadius, position);
+        Assert.Multiple(() =>
+        {
+            Assert.That(packet.BaseId, Is.EqualTo(714u));
+            Assert.That(packet.OwnerId, Is.EqualTo(123u));
+            Assert.That(packet.ObjectKind, Is.EqualTo((byte)ObjectKind.AreaObject));
+            Assert.That(packet.Radius, Is.EqualTo(8f));
+            Assert.That(new Vector3(packet.PositionX, packet.PositionY, packet.PositionZ), Is.EqualTo(position));
+        });
+    }
+
     [Test]
     public void ImprovisationChannelAndRhythmClearWithoutRemovingRegen()
     {
