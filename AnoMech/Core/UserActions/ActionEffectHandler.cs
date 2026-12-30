@@ -40,6 +40,12 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
                 player.Position, player.Rotation, am->LastUsedActionSequence));
             return;
         }
+        if (actionId == Jobs.DancerStateHandler.Improvisation)
+        {
+            player.ReceiveActionEffect(Jobs.DancerStateHandler.ImprovisationEffect(player.GameObjectId,
+                player.Position, player.Rotation, am->LastUsedActionSequence));
+            return;
+        }
         if (actionId == Jobs.PaladinStateHandler.PassageAction)
         {
             player.ReceiveActionEffect(Jobs.PaladinStateHandler.PassageEffect(player.GameObjectId,

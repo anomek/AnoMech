@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using Dalamud.Game.ClientState.Conditions;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.Object;
 
 namespace AnoMech.Core.UserActions.Jobs;
 
@@ -21,7 +23,7 @@ internal sealed unsafe class DancerStateHandler : IUserActionHandler
     internal const ushort SambaBuff = 1826, ImprovisationRegen = 2695, RisingRhythm = 2696, ImprovisedBarrier = 2697;
     private const ushort TechnicalEsprit = 1848;
     private const float TechnicalBuffDelay = 0.53f, BotGcd = 2.5f;
-    internal const ushort ImprovisationChannel = 1827;
+    internal const ushort ImprovisationChannel = 1827, ImprovisationLoopTimeline = 7001;
     private static bool OwnsWorld => Plugin.Game?.Mode is SessionMode.Local or SessionMode.Host;
 
     private readonly byte[] steps = new byte[4];
@@ -345,8 +347,15 @@ internal sealed unsafe class DancerStateHandler : IUserActionHandler
 
     internal static void StartImprovisationStatuses(SimCharacter player)
     {
-        Refresh(player, ImprovisationChannel, 15f);
+        Refresh(player, ImprovisationChannel, 15f, ImprovisationLoopTimeline);
         Refresh(player, RisingRhythm, 15f);
+    }
+
+    internal static ActionEffectData ImprovisationEffect(GameObjectId self, Vector3 position, float rotation, ushort sequence)
+    {
+        var channel = new ActionEffectEntry(0x0F, 0, 0, (byte)(ImprovisationLoopTimeline & 0xFF), 0, 0x80, ImprovisationChannel);
+        return new(Improvisation, ActionType.Action, 0.6f, (ushort)Improvisation, 0, 0, rotation, position,
+            AnimationTarget: self, Targets: [new(self, [channel])], SourceSequence: sequence);
     }
 
     internal static void ClearImprovisationStatuses(SimCharacter player)

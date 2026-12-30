@@ -3,6 +3,8 @@ using AnoMech.Core.UserActions;
 using AnoMech.Core.UserActions.Jobs;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
+using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using System.Numerics;
 
 namespace AnoMech.Tests;
 
@@ -17,11 +19,36 @@ public class DancerRotationTests
         DancerStateHandler.StartImprovisationStatuses(player);
         player.AddStatus(2695, 15f);
         Assert.That(player.FindStatus(1827)?.RemainingTime, Is.EqualTo(15f));
+        Assert.That(player.FindStatus(1827)?.StatusParam, Is.EqualTo(7001));
         Assert.That(player.HasStatus(2696), Is.True);
         DancerStateHandler.ClearImprovisationStatuses(player);
         Assert.That(player.HasStatus(1827), Is.False);
         Assert.That(player.HasStatus(2696), Is.False);
         Assert.That(player.HasStatus(2695), Is.True);
+    }
+
+    [Test]
+    public void ImprovisationReplyStartsTheSelfTargetedChannelLoop()
+    {
+        var self = new GameObjectId { ObjectId = 123 };
+        var position = new Vector3(1, 2, 3);
+        var reply = DancerStateHandler.ImprovisationEffect(self, position, 0.5f, 42);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.ActionId, Is.EqualTo(16014u));
+            Assert.That(reply.SpellId, Is.EqualTo(16014));
+            Assert.That(reply.AnimationLock, Is.EqualTo(0.6f));
+            Assert.That(reply.AnimationTarget, Is.EqualTo(self));
+            Assert.That(reply.Position, Is.EqualTo(position));
+            Assert.That(reply.Rotation, Is.EqualTo(0.5f));
+            Assert.That(reply.SourceSequence, Is.EqualTo(42));
+            Assert.That(reply.Targets, Has.Count.EqualTo(1));
+            Assert.That(reply.Targets![0].Id, Is.EqualTo(self));
+            Assert.That(reply.Targets[0].Effects, Is.EqualTo(new[]
+            {
+                new ActionEffectEntry(0x0F, 0, 0, 0x59, 0, 0x80, 1827),
+            }));
+        });
     }
 
     [TestCase(2693, 3017)]
